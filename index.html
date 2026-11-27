@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#101820" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FC27" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>FC 27 Pro Club Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <section id="auth-screen" class="auth-wrap">
+      <div class="brand">
+        <div class="brand-mark">27</div>
+        <div><p class="eyebrow">PRO CLUB MANAGEMENT</p><h1>FC 27 <span>MANAGER</span></h1></div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="tab active" data-mode="login">Giriş yap</button>
+          <button class="tab" data-mode="signup">Takıma katıl</button>
+        </div>
+        <form id="auth-form">
+          <label id="name-label" class="signup-only hidden">Oyuncu adı<input id="player-name" autocomplete="name" placeholder="Oyuncu adın" /></label>
+          <div class="position-inputs signup-only hidden">
+            <label>1. mevki<select id="first-position" data-position-select><option value="">Mevki seç</option></select></label>
+            <label>2. mevki<select id="second-position" data-position-select><option value="">İsteğe bağlı</option></select></label>
+            <label>3. mevki<select id="third-position" data-position-select><option value="">İsteğe bağlı</option></select></label>
+          </div>
+          <label>Kullanıcı adı<input id="username" type="text" autocomplete="username" required minlength="3" maxlength="24" placeholder="ornek_oyuncu" /></label>
+          <label>Şifre<input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="En az 6 karakter" /></label>
+          <button class="primary-btn" id="auth-submit">Giriş yap</button>
+          <p id="auth-message" class="message" aria-live="polite"></p>
+        </form>
+        <p class="muted small">Yeni kayıtlar kaptan onayından sonra takıma erişebilir.</p>
+      </div>
+    </section>
+
+    <section id="pending-screen" class="pending-wrap hidden">
+      <div class="pending-card">
+        <div class="pending-icon">⌛</div><h2>Onay bekleniyor</h2>
+        <p>Kaydın alındı. Kaptan veya yardımcı kaptan üyeliğini onayladığında takım paneline erişebileceksin.</p>
+        <button id="pending-logout" class="secondary-btn">Çıkış yap</button>
+      </div>
+    </section>
+
+    <section id="dashboard-screen" class="hidden">
+      <header class="topbar">
+        <div class="brand compact"><div class="brand-mark">27</div><div><p class="eyebrow">PRO CLUB</p><strong>FC 27 MANAGER</strong></div></div>
+        <div class="top-actions"><span id="user-role" class="role-pill">OYUNCU</span><button id="logout" class="icon-btn" title="Çıkış">↪</button></div>
+      </header>
+      <div class="layout">
+        <aside class="sidebar">
+          <button class="nav-item active" data-page="overview">▦ <span>Genel Bakış</span></button>
+          <button class="nav-item" data-page="players">♙ <span>Oyuncular</span></button>
+          <button class="nav-item" data-page="matches">⚽ <span>Maçlar & Kadrolar</span></button>
+          <button class="nav-item" data-page="calendar">◷ <span>Takvim</span></button>
+          <button class="nav-item" data-page="stats">↗ <span>İstatistikler</span></button>
+          <button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button>
+        </aside>
+        <section class="content">
+          <div class="welcome-row"><div><p class="eyebrow">TAKIM MERKEZİ</p><h2 id="page-title">Genel Bakış</h2><p class="muted" id="welcome-text">Takımının güncel durumu.</p></div><div class="date-chip" id="today"></div></div>
+          <div id="page-content"></div>
+        </section>
+      </div>
+      <nav class="mobile-nav">
+        <button class="active" data-page="overview">▦<small>Ana sayfa</small></button>
+        <button data-page="players">♙<small>Oyuncular</small></button>
+        <button data-page="matches">⚽<small>Maçlar</small></button>
+        <button data-page="calendar">◷<small>Takvim</small></button>
+        <button data-page="stats">↗<small>İstatistik</small></button>
+        <button class="admin-only hidden" data-page="approvals">✓<small>Onaylar <b id="pending-count-m">0</b></small></button>
+      </nav>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+
+  <script>
+    // PWA: Service Worker kaydı. HTTPS veya localhost gerektirir.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .catch((error) => console.error("Service Worker kaydedilemedi:", error));
+      });
+    }
+  </script>
+</body>
+</html>
