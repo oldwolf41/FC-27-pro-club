@@ -189,10 +189,8 @@ async async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp
     x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText(v[0],xx+95,578);
   });
   x.strokeStyle="#35515d";x.beginPath();x.moveTo(96,620);x.lineTo(984,620);x.stroke();
-  x.textAlign="center";x.fillStyle="#f5f8f8";x.font="800 25px Arial";x.fillText(String(played.length)+" MAÇ",270,655);
-  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("ATILAN GOL",650,650);
-  x.fillStyle=accent;x.font="800 26px Arial";x.fillText(String(gf)+"  :  "+String(ga),820,655);
-  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("YENİLEN GOL",820,680);
+  const mini=[["TOPLAM MAÇ",played.length,245],["ATILAN GOL",gf,540],["YENİLEN GOL",ga,835]];
+  mini.forEach(v=>{x.textAlign="center";x.fillStyle="#a9bbc2";x.font="700 15px Arial";x.fillText(v[0],v[2],650);x.fillStyle=v[0]==="ATILAN GOL"?accent:"#f5f8f8";x.font="800 25px Arial";x.fillText(String(v[1]),v[2],682)});
   // MVP feature panel
   roundRect(x,720,64,952,245,28,"#1b3540","#49616b");
   x.fillStyle=accent;x.beginPath();x.arc(160,842,68,0,Math.PI*2);x.fill();
