@@ -344,3 +344,34 @@
  .day-squad-pitch .fm-token{width:clamp(34px,9vw,46px);font-size:12px}
  .day-squad-pitch .fm-name{font-size:8px;padding:3px 5px;max-width:68px}
 }
+
+/* Compact 11 + 3 layout: pitch left, substitutes right */
+.day-squad-mark{font-size:16px;min-width:78px;text-align:center}
+.day-squad-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;align-items:stretch;gap:16px;margin-top:14px}
+.day-squad-pitch{min-width:0;padding:12px;border-radius:18px}
+.day-squad-pitch .pitch-shell{max-width:none;width:100%;margin:0}
+.day-squad-pitch .pitch{height:clamp(390px,42vw,500px);min-height:390px}
+#day-squad-bench{min-width:0}
+#day-squad-bench .bench-panel{height:100%;margin:0;padding:15px 12px;display:flex;flex-direction:column}
+#day-squad-bench .bench-heading{display:block;margin-bottom:14px}
+#day-squad-bench .bench-count{display:inline-block;margin-top:8px}
+#day-squad-bench .bench-grid{grid-template-columns:1fr;gap:12px}
+#day-squad-bench .bench-slot{display:block;padding:10px}
+#day-squad-bench .bench-slot>span{display:block;margin-bottom:7px}
+#day-squad-bench .bench-slot select{width:100%;height:38px}
+.day-squad-pitch .fm-rows{inset:3% 1.5%}
+.day-squad-pitch .fm-slot{max-width:82px}
+.day-squad-pitch .fm-token{width:clamp(38px,4.5vw,54px)}
+.day-squad-pitch .fm-name{font-size:clamp(8px,.9vw,11px);padding:3px 6px}
+@media(max-width:900px){
+ .day-squad-layout{grid-template-columns:minmax(0,1fr) 205px;gap:10px}
+ .day-squad-pitch .fm-name{max-width:70px}
+}
+@media(max-width:650px){
+ .day-squad-layout{grid-template-columns:1fr}
+ .day-squad-pitch .pitch{height:390px;min-height:390px}
+ #day-squad-bench .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #day-squad-bench .bench-slot{padding:7px}
+ #day-squad-bench .bench-slot>span{font-size:9px;min-width:0}
+ #day-squad-bench .bench-slot select{font-size:10px;padding:5px 2px}
+}
