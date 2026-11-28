@@ -514,55 +514,73 @@ async function renderTrackerSettings(){
     teams=[created];
   }
   const active=teams.find(t=>t.is_active);
+  const [rosterRes,mappingRes]=active?await Promise.all([
+    db.from("profiles").select("id,username,display_name").eq("status","approved"),
+    db.from("tracker_player_mappings").select("tracker_player_id,tracker_player_name,player_id").eq("tracker_team_id",active.id)
+  ]):[{data:[],error:null},{data:[],error:null}];
+  if(rosterRes.error||mappingRes.error){content.innerHTML=`<div class="panel"><div class="empty">${escapeHtml((rosterRes.error||mappingRes.error).message)}<br>Supabase'te güncel tracker_migration.sql dosyasını çalıştır.</div></div>`;return}
+  const roster=rosterRes.data||[],savedMappings=mappingRes.data||[];
+  const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("en-US").replace(/[^a-z0-9]/g,"");
+  const findAuto=p=>{
+    const saved=savedMappings.find(x=>x.tracker_player_id===String(p.id)&&x.player_id&&roster.some(r=>r.id===x.player_id));
+    if(saved)return saved.player_id;
+    const key=norm(p.name);
+    const matches=roster.filter(r=>[r.username,r.display_name].some(n=>norm(n)===key));
+    return matches.length===1?matches[0].id:"";
+  };
   content.innerHTML=`
-    <div class="panel">
-      <p class="eyebrow">PRO CLUBS TRACKER</p><h3>Aktif Tracker takımı</h3>
-      ${active?`<div class="grid-cards">
-        <div class="stat-card"><div class="stat-label">Takım</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.team_name)}</div><div class="stat-note">Şu anda bağlı takım</div></div>
-        <div class="stat-card"><div class="stat-label">Club ID</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.club_id)}</div><div class="stat-note">${escapeHtml(active.platform)}</div></div>
-        <div class="stat-card"><div class="stat-label">Division</div><div class="stat-value">${active.division??"—"}</div><div class="stat-note">Tracker lig seviyesi</div></div>
-      </div><p class="muted small"><a href="${escapeHtml(active.tracker_url||"#")}" target="_blank" rel="noopener">Tracker takım sayfasını aç ↗</a></p>`:'<div class="empty">Henüz aktif Tracker takımı yok.</div>'}
-      <p class="muted small">Takım değiştirdiğinde eski bağlantı ve geçmiş kayıtlar korunur. Yeni takım aktif bağlantı olur.</p>
+    <div class="panel"><p class="eyebrow">PRO CLUBS TRACKER</p><h3>Aktif Tracker takımı</h3>
+      ${active?`<div class="grid-cards"><div class="stat-card"><div class="stat-label">Takım</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.team_name)}</div><div class="stat-note">Şu anda bağlı takım</div></div><div class="stat-card"><div class="stat-label">Club ID</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.club_id)}</div><div class="stat-note">${escapeHtml(active.platform)}</div></div><div class="stat-card"><div class="stat-label">Division</div><div class="stat-value">${active.division??"—"}</div><div class="stat-note">Tracker lig seviyesi</div></div></div><p class="muted small"><a href="${escapeHtml(active.tracker_url||"#")}" target="_blank" rel="noopener">Tracker takım sayfasını aç ↗</a></p>`:'<div class="empty">Henüz aktif Tracker takımı yok.</div>'}
+      <p class="muted small">Takım değiştirdiğinde eski bağlantı ve geçmiş kayıtlar korunur.</p>
     </div>
-    <div class="panel">
-      <p class="eyebrow">YENİ TAKIM BAĞLA</p><h3>Tracker takımını değiştir</h3>
-      <form id="tracker-team-form" class="match-form">
-        <label>Yeni takım adı<input id="tracker-team-name" required maxlength="80" placeholder="Takım adı"/></label>
-        <label>Pro Clubs Tracker takım bağlantısı<input id="tracker-team-url" type="url" required placeholder="https://proclubstracker.com/club/123456?platform=common-gen5&div=7"/></label>
-        <button class="action-btn green" id="tracker-save">Takımı bağla</button>
-      </form>
-      <p class="muted small">Tracker takım sayfasının bağlantısını yapıştır. Club ID, platform ve division bilgileri bağlantıdan otomatik okunur.</p>
+    <div class="panel"><p class="eyebrow">YENİ TAKIM BAĞLA</p><h3>Tracker takımını değiştir</h3>
+      <form id="tracker-team-form" class="match-form"><label>Yeni takım adı<input id="tracker-team-name" required maxlength="80" placeholder="Takım adı"/></label><label>Pro Clubs Tracker takım bağlantısı<input id="tracker-team-url" type="url" required placeholder="https://proclubstracker.com/club/123456?platform=common-gen5&div=7"/></label><button class="action-btn green" id="tracker-save">Takımı bağla</button></form>
+      <p class="muted small">Tracker takım sayfasının bağlantısını yapıştır. Club ID, platform ve division otomatik okunur.</p>
     </div>
     <div class="panel"><h3>Önceki takım bağlantıları</h3>
       ${teams.length?`<div class="table-wrap"><table><thead><tr><th>TAKIM</th><th>CLUB ID</th><th>PLATFORM</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${escapeHtml(t.team_name)}</td><td>${escapeHtml(t.club_id)}</td><td>${escapeHtml(t.platform)}</td><td>${t.is_active?'<span class="event-type event-lig">AKTİF</span>':'Pasif'}</td><td>${t.is_active?'<span class="muted small">Kullanımda</span>':`<button class="action-btn" data-activate-tracker="${t.id}">Yeniden etkinleştir</button>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Kayıt yok.</div>'}
     </div>
-    <div class="panel">
-      <div class="row-between"><div><p class="eyebrow">EA FC 27 VERİLERİ</p><h3>Son maçları Tracker'dan getir</h3></div><button class="action-btn green" id="tracker-fetch-matches" ${active?"":"disabled"}>Maçları Getir</button></div>
-      <p class="muted small">EA'nın sunduğu son maçlar alınır. Her maç için lig, turnuva veya antrenman türünü seçip takım kayıtlarına onay bekleyen maç olarak aktarabilirsin. Eski maçlar EA tarafından artık sunulmuyorsa getirilemez.</p>
-      <div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
+    <div class="panel"><div class="row-between"><div><p class="eyebrow">EA FC 27 VERİLERİ</p><h3>Son maçları Tracker'dan getir</h3></div><button class="action-btn green" id="tracker-fetch-matches" ${active?"":"disabled"}>Maçları Getir</button></div>
+      <p class="muted small">Oyuncuları mevcut takım listenle eşleştir. Eşleştirmeleri hatırlayacağız. Her maçı kontrol edip “Onayla ve istatistikleri aktar” dediğinde oyuncu istatistikleri kaydedilecek.</p><div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
     </div>`;
   let fetchedMatches=[];
   const preview=$("tracker-match-preview");
+  const playerOptions=(selected)=>'<option value="">Eşleştirme yok / takım dışı</option>'+roster.map(p=>`<option value="${p.id}" ${p.id===selected?"selected":""}>${escapeHtml(p.display_name||p.username||"Oyuncu")}${p.username?" (@"+escapeHtml(p.username)+")":""}</option>`).join("");
   const drawPreview=()=>{
     if(!fetchedMatches.length){preview.innerHTML='<div class="empty">Tracker şu anda maç kaydı döndürmedi.</div>';return}
-    preview.innerHTML=`<div class="row-between"><span class="muted small">${fetchedMatches.length} maç bulundu · Oyuncu verileri maç kaydına dahil</span><span class="muted small">Her maç ayrı aktarılır</span></div><div class="match-card-list">${fetchedMatches.map((m,i)=>`<article class="match-card">
+    preview.innerHTML=`<div class="row-between"><span class="muted small">${fetchedMatches.length} maç bulundu</span><span class="muted small">Yeşil otomatik eşleşmeler kayıtlı adla bulundu</span></div><div class="match-card-list">${fetchedMatches.map((m,i)=>`<article class="match-card">
       <div class="match-card-top"><span class="event-type">${escapeHtml(m.sourceLabel)}</span><span class="match-date-label">${displayDateTime(m.matchDate)}</span></div>
-      <div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${m.playerCount} oyuncu verisi · ${m.playerGoals} gol · ${m.playerAssists} asist</p></div><div class="match-score">${m.goalsFor} – ${m.goalsAgainst}</div></div>
-      <details class="small"><summary>Oyuncu performanslarını gör</summary><div class="table-wrap"><table><thead><tr><th>OYUNCU</th><th>GOL</th><th>ASİST</th><th>RATING</th></tr></thead><tbody>${m.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.rating===null?"—":p.rating}</td></tr>`).join("")||'<tr><td colspan="4">Oyuncu verisi yok</td></tr>'}</tbody></table></div></details>
-      <div class="row-between" style="margin-top:12px"><label style="margin:0;flex:1">Maç türü<select data-tracker-type="${i}"><option value="league" ${m.defaultType==="league"?"selected":""}>Lig</option><option value="tournament" ${m.defaultType==="tournament"?"selected":""}>Turnuva</option><option value="training" ${m.defaultType==="training"?"selected":""}>Antrenman</option></select></label><button class="action-btn green" data-import-tracker-match="${i}" ${m.alreadyImported?"disabled":""}>${m.alreadyImported?"Zaten aktarıldı":"Onay bekleyenlere aktar"}</button></div>
+      <div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${m.players.length} oyuncu verisi · ${m.playerGoals} gol · ${m.playerAssists} asist</p></div><div class="match-score">${m.goalsFor} – ${m.goalsAgainst}</div></div>
+      <div class="table-wrap"><table><thead><tr><th>TRACKER OYUNCUSU</th><th>GOL</th><th>ASİST</th><th>RATING</th><th>TAKIM OYUNCUSU</th></tr></thead><tbody>${m.players.map((p,j)=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.rating===null?"—":p.rating}</td><td><select data-map-match="${i}" data-map-player="${j}" aria-label="Eşleştir ${escapeHtml(p.name)}">${playerOptions(p.mappedPlayerId)}</select></td></tr>`).join("")||'<tr><td colspan="5">Oyuncu verisi yok</td></tr>'}</tbody></table></div>
+      <div class="row-between" style="margin-top:12px"><label style="margin:0;flex:1">Maç türü<select data-tracker-type="${i}"><option value="league" ${m.defaultType==="league"?"selected":""}>Lig</option><option value="tournament" ${m.defaultType==="tournament"?"selected":""}>Turnuva</option><option value="training" ${m.defaultType==="training"?"selected":""}>Antrenman</option></select></label><button class="action-btn green" data-import-tracker-match="${i}" ${m.alreadyImported?"disabled":""}>${m.alreadyImported?"Zaten aktarıldı":"Eşleştir, onayla ve istatistikleri aktar"}</button></div>
+      <p class="muted small">Eşleştirilmeyen oyuncuların istatistikleri aktarılmaz. Maçın kendisi yine kaydedilir.</p>
     </article>`).join("")}</div>`;
+    preview.querySelectorAll("[data-map-player]").forEach(sel=>sel.addEventListener("change",()=>{const m=fetchedMatches[Number(sel.dataset.mapMatch)],p=m.players[Number(sel.dataset.mapPlayer)];p.mappedPlayerId=sel.value||"";}));
     preview.querySelectorAll("[data-import-tracker-match]").forEach(btn=>btn.addEventListener("click",async()=>{
       const i=Number(btn.dataset.importTrackerMatch),m=fetchedMatches[i],type=preview.querySelector(`[data-tracker-type="${i}"]`).value;
       if(!m||m.alreadyImported)return;
+      const chosen=m.players.filter(p=>p.mappedPlayerId);
+      const duplicateIds=chosen.map(p=>p.mappedPlayerId);
+      if(new Set(duplicateIds).size!==duplicateIds.length){toast("Aynı takım oyuncusu maçta birden fazla Tracker oyuncusuna eşleştirilemez.");return}
+      if(!confirm(`${m.opponent} maçı ${chosen.length} eşleşmiş oyuncunun istatistikleriyle onaylanıp aktarılsın mı?`))return;
       btn.disabled=true;btn.textContent="Aktarılıyor…";
-      const {error:insertError}=await db.from("matches").insert({
+      const {data:match,error:insertError}=await db.from("matches").insert({
         opponent:m.opponent,match_type:type,match_date:m.matchDate,competition:`Tracker · ${m.sourceLabel}`,
         home_away:null,goals_for:m.goalsFor,goals_against:m.goalsAgainst,formation:"4-3-3",lineup:[],
         created_by:currentUser.id,source:"tracker",tracker_team_id:active.id,tracker_match_id:m.matchId,
-        review_status:"pending",raw_payload:m.raw,imported_at:new Date().toISOString()
-      });
+        review_status:"approved",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),
+        raw_payload:m.raw,imported_at:new Date().toISOString()
+      }).select("id").single();
       if(insertError){btn.disabled=false;btn.textContent="Tekrar dene";toast(insertError.message);return}
-      fetchedMatches[i].alreadyImported=true;drawPreview();toast("Maç onay bekleyen kayıtlara aktarıldı.");
+      const mappingRows=m.players.filter(p=>p.mappedPlayerId).map(p=>({tracker_team_id:active.id,tracker_player_id:String(p.id),tracker_player_name:p.name,player_id:p.mappedPlayerId,updated_by:currentUser.id,updated_at:new Date().toISOString()}));
+      if(mappingRows.length){
+        const {error:mappingError}=await db.from("tracker_player_mappings").upsert(mappingRows,{onConflict:"tracker_team_id,tracker_player_id"});
+        if(mappingError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Oyuncu eşleştirmeleri kaydedilemedi: "+mappingError.message);return}
+        const statsRows=chosen.map(p=>({match_id:match.id,player_id:p.mappedPlayerId,played:Number(p.playedSeconds||0)>0||true,goals:Number(p.goals||0),assists:Number(p.assists||0),rating:p.rating===null?null:Number(p.rating)}));
+        const {error:statsError}=await db.from("player_stats").upsert(statsRows,{onConflict:"match_id,player_id"});
+        if(statsError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Maç istatistikleri kaydedilemedi: "+statsError.message);return}
+      }
+      fetchedMatches[i].alreadyImported=true;drawPreview();toast(`Maç onaylandı. ${chosen.length} oyuncunun istatistikleri aktarıldı.`);
     }));
   };
   if(active)$("tracker-fetch-matches").addEventListener("click",async()=>{
@@ -573,22 +591,18 @@ async function renderTrackerSettings(){
       const {data:existing,error:existingError}=await db.from("matches").select("tracker_match_id").eq("tracker_team_id",active.id).eq("source","tracker");
       if(existingError)throw existingError;
       const known=new Set((existing||[]).map(x=>x.tracker_match_id));
-      fetchedMatches=(body.matches||[]).map(m=>({...m,alreadyImported:known.has(m.matchId)}));
-      if(!fetchedMatches.length)preview.innerHTML='<div class="empty">EA bu takım için şu anda maç döndürmedi. Biraz sonra tekrar deneyebilirsin.</div>';
-      else drawPreview();
+      fetchedMatches=(body.matches||[]).map(m=>({...m,alreadyImported:known.has(m.matchId),players:(m.players||[]).map(p=>({...p,mappedPlayerId:findAuto(p)}))}));
+      if(!fetchedMatches.length)preview.innerHTML='<div class="empty">EA bu takım için şu anda maç döndürmedi.</div>';else drawPreview();
       toast(`${fetchedMatches.length} maç bulundu.`);
     }catch(err){preview.innerHTML=`<div class="empty">${escapeHtml(err.message)}</div>`;toast("Tracker bağlantısında hata oluştu.");}
     finally{btn.disabled=false;btn.textContent="Maçları Getir"}
   });
   $("tracker-team-form").addEventListener("submit",async e=>{
-    e.preventDefault();
-    const name=$("tracker-team-name").value.trim(),raw=$("tracker-team-url").value.trim();
-    let url;try{url=new URL(raw)}catch{toast("Geçerli bir Tracker bağlantısı gir.");return}
+    e.preventDefault();const name=$("tracker-team-name").value.trim(),raw=$("tracker-team-url").value.trim();let url;try{url=new URL(raw)}catch{toast("Geçerli bir Tracker bağlantısı gir.");return}
     const match=url.pathname.match(/\/club\/(\d+)/),platform=url.searchParams.get("platform")||"common-gen5",divisionRaw=url.searchParams.get("div");
     if(!match){toast("Bağlantıda /club/TAKIM_ID bulunamadı.");return}
     if(!["common-gen5","current-gen","old-gen"].includes(platform)){toast("Platform bilgisi tanınmadı. Tracker bağlantısını kontrol et.");return}
-    const division=divisionRaw&&/^\d+$/.test(divisionRaw)?Number(divisionRaw):null;
-    const btn=$("tracker-save");btn.disabled=true;
+    const division=divisionRaw&&/^\d+$/.test(divisionRaw)?Number(divisionRaw):null,btn=$("tracker-save");btn.disabled=true;
     const {error:deactivateError}=await db.from("tracker_teams").update({is_active:false,updated_at:new Date().toISOString()}).eq("is_active",true);
     if(deactivateError){btn.disabled=false;toast(deactivateError.message);return}
     const {error:insertError}=await db.from("tracker_teams").insert({team_name:name,club_id:match[1],platform,division,tracker_url:url.toString(),is_active:true,created_by:currentUser.id});
@@ -604,7 +618,6 @@ async function renderTrackerSettings(){
     toast("Tracker takımı değiştirildi.");await renderTrackerSettings();
   }));
 }
-
 if(configured){
   db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser){setTimeout(()=>loadUser().catch(e=>toast(e.message)),0)}});
   db.auth.getSession().then(({data})=>{if(data.session)loadUser().catch(e=>toast(e.message))});
