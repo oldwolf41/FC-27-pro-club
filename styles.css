@@ -64,3 +64,12 @@
 /* ===== Mobil bütünleşme ===== */
 .mobile-nav b{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:3px;padding:0 4px;border-radius:99px;background:var(--green);color:#132018;font-size:9px;font-weight:800}.mobile-nav b.zero{display:none}
 @media(max-width:620px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 32px);text-align:center}.topbar{padding-top:env(safe-area-inset-top);height:calc(64px + env(safe-area-inset-top))}.mobile-nav button{min-width:44px;min-height:44px}.mobile-nav small{white-space:nowrap}input,select,textarea{font-size:16px}.action-btn,.delete-btn{min-height:38px}.table-wrap{-webkit-overflow-scrolling:touch}html{-webkit-text-size-adjust:100%}body{overscroll-behavior-y:none}}
+
+/* Organization match MVP badge */
+.match-mvp-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 13px;padding:10px 12px;border:1px solid #3d5542;border-radius:11px;background:linear-gradient(100deg,#1a3028,#14252b)}
+.match-mvp-label{color:var(--green);font-size:10px;font-weight:900;letter-spacing:.06em}
+.match-mvp-row strong{color:#f5f8f6;font-size:13px;font-weight:800}
+.match-mvp-rating{color:var(--green);font-size:12px;font-weight:900}
+.match-mvp-row small{margin-left:auto;color:#a9bbc2;font-size:11px;font-weight:700}
+.match-mvp-pending{color:#899ba2;font-size:11px;font-weight:700}
+@media(max-width:560px){.match-mvp-row{gap:7px}.match-mvp-row small{width:100%;margin-left:0}}
