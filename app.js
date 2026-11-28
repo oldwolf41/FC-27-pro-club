@@ -158,7 +158,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
     const scorers=stats.filter(v=>Number(v.goals||0)>0).sort((a,b)=>Number(b.goals||0)-Number(a.goals||0));
     const rated=stats.filter(v=>v.rating!==null&&v.rating!==undefined).sort((a,b)=>Number(b.rating)-Number(a.rating));
     const best=rated[0]||null;
-    const h=Math.max(178,106+Math.max(scorers.length,1)*32);
+    const h=Math.max(202,170+Math.max(scorers.length,1)*32);
     return {match:m,scorers,best,height:h};
   });
   const height=390+rows.reduce((n,r)=>n+r.height+16,0)+90;
