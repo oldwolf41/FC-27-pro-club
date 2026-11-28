@@ -446,24 +446,31 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id])),counts={};
   const rows=FORMATIONS[formation]||FORMATIONS["4-3-3"];
   rows.forEach((row,rowIndex)=>{
-    const y=py+ph*(rows.length===1?.5:.12+(rowIndex/(rows.length-1))*.76);
-    const gap=row.length>=5?8:14,cardW=Math.min(174,(pw-48-(row.length-1)*gap)/row.length),cardH=100,total=row.length*cardW+(row.length-1)*gap,startX=px+(pw-total)/2;
+    const y=py+ph*(rows.length===1?.5:.10+(rowIndex/(rows.length-1))*.80);
+    const gap=row.length>=5?10:16,cardW=Math.min(142,(pw-60-(row.length-1)*gap)/row.length),cardH=150,total=row.length*cardW+(row.length-1)*gap,startX=px+(pw-total)/2;
     row.forEach((pos,index)=>{
       counts[pos]=(counts[pos]||0)+1;
       const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]),x=startX+index*(cardW+gap),cy=y-cardH/2;
-      // FUT-inspired card: average rating, position, player name and rarity frame
-      const rating=player&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):null;
-      const tier=rating===null?"#60727a":rating>=8?"#d7b65e":rating>=7?"#b7c6d0":"#b97848";
-      const tierDark=rating===null?"#243b46":rating>=8?"#493b20":rating>=7?"#34434d":"#472d20";
-      roundRect(ctx,x+3,cy+5,cardW,cardH,13,"#06131dbb","#00000000");
-      roundRect(ctx,x,cy,cardW,cardH,13,tierDark,tier);
-      const shine=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);shine.addColorStop(0,"#ffffff20");shine.addColorStop(.45,"#ffffff05");shine.addColorStop(1,"#00000022");roundRect(ctx,x+3,cy+3,cardW-6,cardH-6,11,shine,"#ffffff18");
-      ctx.fillStyle=tier;ctx.font="900 25px Arial";ctx.fillText(rating===null?"--":rating.toFixed(1),x+11,cy+30);
-      ctx.fillStyle="#f4e8c8";ctx.font="900 11px Arial";ctx.fillText(pos,x+12,cy+49);
-      ctx.fillStyle="#d6e0e4";ctx.font="700 9px Arial";ctx.fillText(POSITION_GROUPS[pos]||"PLAYER",x+42,cy+48);
-      ctx.strokeStyle=tier;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+10,cy+57);ctx.lineTo(x+cardW-10,cy+57);ctx.stroke();
-      ctx.fillStyle="#fff";ctx.font="900 14px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"BOŞ",cardW-20),x+10,cy+78);
-      ctx.fillStyle="#d3c49a";ctx.font="800 9px Arial";ctx.fillText(player?(player.shirt_number?"#"+player.shirt_number+" · ORT. RATING":"ORT. RATING"):"OYUNCU SEÇİLMEDİ",x+10,cy+92);
+      // Portrait FUT-style card with large rating and player portrait initials
+      const rating=player&&averageRatings[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):null;
+      const tier=rating===null?"#82939b":rating>=8?"#f0d47b":rating>=7?"#dce5e8":"#c98d61";
+      const base=rating===null?"#30434d":rating>=8?"#8a6b2e":rating>=7?"#617681":"#75472f";
+      const cardGrad=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);cardGrad.addColorStop(0,base);cardGrad.addColorStop(.48,rating>=8?"#5d4b2c":rating>=7?"#3e5661":"#533728");cardGrad.addColorStop(1,"#172a34");
+      roundRect(ctx,x+3,cy+5,cardW,cardH,13,"#020a10aa","#00000000");
+      roundRect(ctx,x,cy,cardW,cardH,13,cardGrad,tier);
+      ctx.save();ctx.beginPath();ctx.roundRect(x+4,cy+4,cardW-8,cardH-8,10);ctx.clip();
+      const sheen=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);sheen.addColorStop(0,"#ffffff38");sheen.addColorStop(.35,"#ffffff08");sheen.addColorStop(1,"#00000045");ctx.fillStyle=sheen;ctx.fillRect(x,cy,cardW,cardH);
+      ctx.fillStyle=tier;ctx.font="900 25px Arial";ctx.fillText(rating===null?"--":rating.toFixed(1),x+10,cy+30);
+      ctx.fillStyle="#fff4d1";ctx.font="900 12px Arial";ctx.textAlign="right";ctx.fillText(pos,x+cardW-9,cy+29);ctx.textAlign="left";
+      // stylized portrait area; roster does not currently store real player photos
+      const cx=x+cardW/2,avatarY=cy+77,avatarR=Math.min(31,cardW*.25);
+      ctx.beginPath();ctx.arc(cx,avatarY,avatarR+3,0,Math.PI*2);ctx.fillStyle=tier;ctx.fill();
+      ctx.beginPath();ctx.arc(cx,avatarY,avatarR,0,Math.PI*2);ctx.fillStyle="#0d2630";ctx.fill();
+      const initials=(player?.display_name||player?.username||"??").trim().split(/\\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase();
+      ctx.fillStyle="#f5f7f7";ctx.font="900 23px Arial";ctx.textAlign="center";ctx.fillText(initials||"?",cx,avatarY+8);ctx.textAlign="left";
+      ctx.fillStyle="#fff";ctx.font="900 13px Arial";ctx.textAlign="center";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"BOŞ",cardW-12),cx,cy+124);
+      ctx.fillStyle=tier;ctx.font="800 10px Arial";ctx.fillText(player?(player.shirt_number?"FORMA #"+player.shirt_number:"PRO CLUB"):"BOŞ SLOT",cx,cy+141);
+      ctx.textAlign="left";ctx.restore();
     });
   });
   ctx.restore();
