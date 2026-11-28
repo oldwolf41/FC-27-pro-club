@@ -18,7 +18,10 @@ module.exports = async function handler(req, res) {
     if(!/^[0-9a-f-]{36}$/i.test(playerId)) return res.status(400).json({error:"Oyuncu kimliği geçersiz."});
     const callerRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(caller.id)}&select=id,role,status`,{headers});
     const callerRows=await callerRes.json();
-    if(!callerRes.ok||!callerRows[0]||callerRows[0].status!=="approved"||!["captain","assistant"].includes(callerRows[0].role)) return res.status(403).json({error:"Bu işlem yalnızca kaptan ve yardımcı kaptana açık."});
+    if(!callerRes.ok) return res.status(502).json({error:"Yetki kontrolünde profil bilgisi okunamadı."});
+    if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
+    if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
+    if(!["owner","captain","assistant"].includes(callerRows[0].role)) return res.status(403).json({error:`Bu işlem yalnızca takım sahibi, kaptan ve yardımcı kaptana açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
     if(playerId===caller.id) return res.status(400).json({error:"Kendi hesabını bu ekrandan değiştiremez veya silemezsin."});
     const targetRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,role,username,status`,{headers});
     const targets=await targetRes.json(), target=targets[0];
