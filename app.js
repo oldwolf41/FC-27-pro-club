@@ -224,7 +224,7 @@ async function createResultPosterPng(match,roster,statRows){
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Günün Kadrosu"};
+  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro Hazırla"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="approvals"){await renderApprovals();return}
   if(page==="tracker"){await renderTrackerSettings();return}
@@ -410,21 +410,28 @@ function drawFormation(formation,players,lineup,editable){
 }function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function fitCanvasText(ctx,text,maxWidth){let value=String(text||"");while(value.length&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-1);return value===text?value:value.slice(0,Math.max(0,value.length-1))+"…"}
 function lineupShareText(formation,players,lineup,squadDate){const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id]));const counts={};return [`FC 27 PRO CLUB — KADRO ${formation}`,squadDate?`Kadro günü: ${displayDateTime(squadDate)}`:"Kadro günü belirtilmedi",...FORMATIONS[formation].flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]);return `${pos}: ${player?.display_name||player?.username||"Boş"}`}))].join("\n")}
-async function createLineupPng(formation,players,lineup,squadDate,match=null){
-  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext("2d");
+async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle=""){
+  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1600;const ctx=canvas.getContext("2d");
   const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#0b1621");bg.addColorStop(.52,"#152b37");bg.addColorStop(1,"#0d1b27");ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
   ctx.fillStyle="#a7f36b";ctx.font="800 22px Arial";ctx.fillText("FC 27  /  PRO CLUB",64,68);
   const typeNames={league:"LİG",tournament:"TURNUVA",training:"ANTRENMAN"};
   roundRect(ctx,786,42,230,46,18,"#233b45");ctx.fillStyle="#a7f36b";ctx.font="800 17px Arial";ctx.textAlign="center";ctx.fillText(match?(typeNames[match.match_type]||"MAÇ").toUpperCase():"TAKIM KADROSU",901,71);ctx.textAlign="left";
-  ctx.fillStyle="#f5f8f6";ctx.font="800 42px Arial";ctx.fillText(fitCanvasText(ctx,match?.opponent||"TAKIM KADROSU",820),64,133);
+  ctx.fillStyle="#f5f8f6";ctx.font="800 42px Arial";ctx.fillText(fitCanvasText(ctx,organizationTitle||match?.opponent||"TAKIM KADROSU",820),64,133);
   ctx.fillStyle="#a8b8bf";ctx.font="600 19px Arial";ctx.fillText(`${displayDateTime(squadDate)}${match?.competition?`   ·   ${match.competition}`:""}`,64,171);
   roundRect(ctx,64,198,952,104,22,"#1b303a","#35515d");ctx.fillStyle="#a7f36b";ctx.font="800 30px Arial";ctx.fillText("İLK 11",90,244);ctx.fillStyle="#a8b8bf";ctx.font="600 17px Arial";ctx.fillText("MAÇ KADROSU",90,273);ctx.fillStyle="#fff";ctx.font="800 36px Arial";ctx.textAlign="right";ctx.fillText(match&&match.goals_for!==null&&match.goals_against!==null?`${match.goals_for}  –  ${match.goals_against}`:formation,985,257);ctx.textAlign="left";
-  const px=64,py=328,pw=952,ph=900;roundRect(ctx,px,py,pw,ph,28,"#14523a","#89cf75");
+  const px=64,py=328,pw=952,ph=780;roundRect(ctx,px,py,pw,ph,28,"#14523a","#89cf75");
   for(let i=0;i<12;i++){ctx.fillStyle=i%2===0?"#ffffff09":"#001a100a";ctx.fillRect(px,py+i*ph/12,pw,ph/12)}
   ctx.strokeStyle="#e6ffe355";ctx.lineWidth=3;ctx.strokeRect(px+18,py+18,pw-36,ph-36);ctx.beginPath();ctx.moveTo(px+18,py+ph/2);ctx.lineTo(px+pw-18,py+ph/2);ctx.stroke();ctx.beginPath();ctx.arc(540,py+ph/2,98,0,Math.PI*2);ctx.stroke();ctx.strokeRect(294,py+18,492,116);ctx.strokeRect(294,py+ph-134,492,116);ctx.strokeRect(416,py+18,248,56);ctx.strokeRect(416,py+ph-74,248,56);
   const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id])),counts={};
   FORMATIONS[formation].forEach((row,rowIndex)=>{const y=py+ph*(0.12+(row.length?rowIndex/(Math.max(1,FORMATIONS[formation].length-1))*0.76:0));const cardW=Math.min(188,(pw-44)/row.length-10),cardH=110,total=row.length*cardW+(row.length-1)*12,startX=px+(pw-total)/2;row.forEach((pos,index)=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]),x=startX+index*(cardW+12),cy=y-cardH/2;roundRect(ctx,x,cy,cardW,cardH,18,"#10232bf2","#a7f36b");ctx.beginPath();ctx.arc(x+34,cy+34,21,0,Math.PI*2);ctx.fillStyle="#a7f36b";ctx.fill();ctx.fillStyle="#102019";ctx.font="800 14px Arial";ctx.textAlign="center";ctx.fillText(pos,x+34,cy+39);ctx.textAlign="left";ctx.fillStyle="#c4d1d2";ctx.font="700 12px Arial";ctx.fillText(POSITION_GROUPS[pos]||"",x+63,cy+39);ctx.fillStyle="#fff";ctx.font="800 17px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"Boş",cardW-24),x+12,cy+76);ctx.fillStyle=player?"#a7f36b":"#9aabae";ctx.font="600 12px Arial";ctx.fillText(player?(player.shirt_number?`#${player.shirt_number}`:"KADRODA"):"SEÇİLMEDİ",x+12,cy+97)})});
-  ctx.fillStyle="#91a7af";ctx.font="600 16px Arial";ctx.textAlign="center";ctx.fillText("FC 27 PRO CLUB  ·  TAKIM KADROSU",540,1294);ctx.textAlign="left";
+  roundRect(ctx,64,1140,952,330,26,"#1b303a","#35515d");
+  ctx.fillStyle="#a7f36b";ctx.font="800 25px Arial";ctx.fillText("YEDEK KULÜBESİ",94,1188);
+  ctx.fillStyle="#91a7af";ctx.font="600 15px Arial";ctx.fillText("OYUNA GİRMEYE HAZIR",94,1216);
+  const benchPlayers=(substitutes||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean);
+  const benchCols=2,benchRows=Math.max(1,Math.ceil(Math.max(benchPlayers.length,1)/benchCols));
+  benchPlayers.forEach((p,i)=>{const col=i%benchCols,row=Math.floor(i/benchCols),bx=94+col*455,by=1248+row*58;roundRect(ctx,bx,by,420,46,13,"#10232b","#385563");ctx.fillStyle="#a7f36b";ctx.font="800 14px Arial";ctx.fillText(String(i+1).padStart(2,"0"),bx+15,by+29);ctx.fillStyle="#fff";ctx.font="700 17px Arial";ctx.fillText(fitCanvasText(ctx,p.display_name||p.username||"Oyuncu",300),bx+55,by+29)});
+  if(!benchPlayers.length){ctx.fillStyle="#91a7af";ctx.font="600 17px Arial";ctx.fillText("Henüz yedek oyuncu seçilmedi",94,1280)}
+  ctx.fillStyle="#91a7af";ctx.font="600 16px Arial";ctx.textAlign="center";ctx.fillText("FC 27 PRO CLUB  ·  TAKIM KADROSU",540,1545);ctx.textAlign="left";
   return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro görseli oluşturulamadı.")),"image/png"));
 }
 function downloadBlob(blob,filename){const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -455,24 +462,58 @@ async function renderSquad(){
 }
 async function renderDaySquad(){
  const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
- const [rosterRes,compRes,matchRes]=await Promise.all([db.from("profiles").select("id,username,display_name,shirt_number,first_position,second_position,third_position").eq("status","approved").order("display_name"),db.from("team_competitions").select("id,event_type,title,starts_at").order("starts_at",{ascending:false}),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,formation,lineup,goals_for,goals_against").not("competition_id","is",null).order("match_date",{ascending:false})]);
- const error=rosterRes.error||compRes.error||matchRes.error;if(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message)+'</div></div>';return}
- const players=sortPlayersByPosition(rosterRes.data||[]),comps=compRes.data||[],matches=matchRes.data||[];
- if(!comps.length){content.innerHTML='<div class="panel"><h3>Günün Kadrosu</h3><div class="empty">Önce Organizasyon bölümünden bir organizasyon oluşturmalısın.</div></div>';return}
- content.innerHTML='<div class="panel day-squad-panel"><p class="eyebrow">MAÇ GÜNÜ TAKTİĞİ</p><h3>Günün Kadrosu</h3><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Maç<select id="day-squad-match" disabled><option value="">Önce organizasyon seç</option></select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon ve maç seç.</div></div></div>';
- const compSelect=$("day-squad-competition"),matchSelect=$("day-squad-match"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
- function drawSelectedMatch(){
-  const match=matches.find(m=>String(m.id)===String(matchSelect.value));if(!match){editor.innerHTML='<div class="empty">Bu organizasyonda maç bulunamadı.</div>';formationSelect.disabled=true;return}
-  const formation=match.formation||"4-3-3",lineup=match.lineup||[];formationSelect.disabled=!manager;formationSelect.value=formation;
-  editor.innerHTML='<div class="squad-toolbar"><div><span class="formation-pill">'+escapeHtml(match.opponent)+'</span><p class="muted small">'+displayDateTime(match.match_date)+'</p></div></div><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div><div class="squad-actions"><button id="day-share-lineup" class="action-btn green">WhatsApp\'ta paylaş</button><button id="day-download-lineup" class="action-btn">PNG indir</button>'+(manager?'<button id="day-save-lineup" class="action-btn">Kadroyu maça kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'</div>';
-  drawFormation(formation,players,lineup,manager);const currentLineup=()=>manager?lineupFromPitch():lineup;
-  $("day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(manager?formationSelect.value:formation,players,currentLineup(),match.match_date,match);downloadBlob(blob,"gunun-kadrosu.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
-  $("day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(manager?formationSelect.value:formation,players,currentLineup(),match.match_date,match);await sharePng(blob,"gunun-kadrosu.png",match.opponent+" kadrosu")}catch(err){toast(err.message)}});
-  if(manager){formationSelect.onchange=()=>drawFormation(formationSelect.value,players,currentLineup(),true);$("day-save-lineup").addEventListener("click",async()=>{const selected=lineupFromPitch(),ids=selected.map(x=>x.player_id).filter(Boolean);if(new Set(ids).size!==ids.length){toast("Aynı oyuncuyu iki kez seçemezsin.");return}const {error}=await db.from("matches").update({formation:formationSelect.value,lineup:selected}).eq("id",match.id);if(error){toast(error.message);return}toast("Günün kadrosu maça kaydedildi.")})}
+ const [rosterRes,compRes]=await Promise.all([
+  db.from("profiles").select("id,username,display_name,shirt_number,first_position,second_position,third_position").eq("status","approved").order("display_name"),
+  db.from("team_competitions").select("id,event_type,title,starts_at,squad_formation,squad_lineup,squad_substitutes").order("starts_at",{ascending:false})
+ ]);
+ const error=rosterRes.error||compRes.error;if(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message)+'</div></div>';return}
+ const players=sortPlayersByPosition(rosterRes.data||[]),comps=compRes.data||[];
+ if(!comps.length){content.innerHTML='<div class="panel"><h3>Kadro Hazırla</h3><div class="empty">Önce Organizasyon bölümünden bir organizasyon oluşturmalısın.</div></div>';return}
+ content.innerHTML='<div class="panel day-squad-panel"><div class="day-squad-heading"><div><p class="eyebrow">TAKIM TAKTİĞİ</p><h3>Kadro Hazırla</h3><p class="muted small">Her organizasyonun formasyonu ve kadrosu ayrı kaydedilir.</p></div><span class="day-squad-mark">11 + 7</span></div><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon seç.</div></div></div>';
+ const compSelect=$("day-squad-competition"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
+ let activeComp=null,activeLineup=[],activeSubs=[];
+ function selectedIds(){return [...lineupFromPitch().map(x=>x.player_id).filter(Boolean),...Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean)]}
+ function drawBench(saved=[]){
+  const used=new Set(lineupFromPitch().map(x=>x.player_id).filter(Boolean));
+  editor.querySelectorAll("[data-sub-slot]").forEach(x=>{if(x.value)used.add(x.value)});
+  const options='<option value="">Yedek oyuncu seç</option>'+players.map(p=>'<option value="'+p.id+'">'+escapeHtml(p.display_name||p.username||"Oyuncu")+'</option>').join("");
+  const benchHtml='<section class="bench-panel"><div class="bench-heading"><div><span class="bench-kicker">YEDEK KULÜBESİ</span><h4>Yedek oyuncular</h4></div><span class="bench-count">7 KİŞİ</span></div><div class="bench-grid">'+Array.from({length:7},(_,i)=>'<label class="bench-slot"><span>'+(i+1)+'. YEDEK</span><select data-sub-slot="'+i+'">'+options+'</select></label>').join("")+'</div></section>';
+  const old=editor.querySelector(".bench-panel");if(old)old.remove();
+  editor.insertAdjacentHTML("beforeend",benchHtml);
+  editor.querySelectorAll("[data-sub-slot]").forEach((sel,i)=>{sel.value=saved[i]||"";sel.addEventListener("change",()=>syncBench())});
+  syncBench();
  }
- compSelect.addEventListener("change",()=>{const list=matches.filter(m=>String(m.competition_id)===String(compSelect.value));matchSelect.innerHTML='<option value="">Maç seç</option>'+list.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.opponent)+' · '+displayDateTime(m.match_date)+'</option>').join("");matchSelect.disabled=!list.length;formationSelect.disabled=true;editor.innerHTML=list.length?'<div class="empty">Şimdi maç seç.</div>':'<div class="empty">Bu organizasyonda maç yok.</div>'});
- matchSelect.addEventListener("change",drawSelectedMatch);
+ function syncBench(){
+  const xi=new Set(lineupFromPitch().map(x=>x.player_id).filter(Boolean)),subs=Array.from(editor.querySelectorAll("[data-sub-slot]")),used=new Set();
+  subs.forEach(sel=>{if(sel.value&&(xi.has(sel.value)||used.has(sel.value)))sel.value="";if(sel.value)used.add(sel.value)});
+  subs.forEach(sel=>Array.from(sel.options).forEach(o=>{if(o.value)o.disabled=(xi.has(o.value)||used.has(o.value))&&o.value!==sel.value}));
+ }
+ function drawSelectedOrg(){
+  activeComp=comps.find(c=>String(c.id)===String(compSelect.value));
+  if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
+  const formation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
+  formationSelect.value=formation;formationSelect.disabled=!manager;
+  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+formation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div class="day-squad-actions">'+(manager?'<button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
+  drawFormation(formation,players,activeLineup,manager);
+  drawBench(activeSubs);
+  const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
+  if(manager){
+   formationSelect.onchange=()=>{activeLineup=lineupFromPitch();drawFormation(formationSelect.value,players,activeLineup,true);drawBench(activeSubs)};
+   editor.querySelector("#day-save-lineup").addEventListener("click",async()=>{
+    const lineup=getLineup(),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
+    if(lineup.filter(x=>x.player_id).length!==11){toast("İlk 11'deki tüm mevkileri doldur.");return}
+    if(new Set(ids).size!==ids.length){toast("Bir oyuncuyu ilk 11 ve yedeklerde tekrar seçemezsin.");return}
+    const {error}=await db.from("team_competitions").update({squad_formation:formationSelect.value,squad_lineup:lineup,squad_substitutes:subs}).eq("id",activeComp.id);
+    if(error){toast(error.message);return}
+    activeComp.squad_formation=formationSelect.value;activeComp.squad_lineup=lineup;activeComp.squad_substitutes=subs;activeLineup=lineup;activeSubs=subs;toast("Organizasyon kadrosu ve formasyonu kaydedildi.");
+   });
+  }
+  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(formationSelect.value,players,getLineup(),null,null,getSubs(),activeComp.title);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(formationSelect.value,players,getLineup(),null,null,getSubs(),activeComp.title);await sharePng(blob,"organizasyon-kadrosu.png",activeComp.title+" kadrosu")}catch(err){toast(err.message)}});
+ }
+ compSelect.addEventListener("change",drawSelectedOrg);
 }
+
 async function renderMatches(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role),[compsRes,matchesRes]=await Promise.all([db.from("team_competitions").select("id,event_type,title,starts_at,location,note,status").order("starts_at",{ascending:false}),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,location,home_away,goals_for,goals_against,formation,lineup").order("match_date",{ascending:false})]);
   const error=compsRes.error||matchesRes.error;if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}<br>Güncel username_migration.sql dosyasını Supabase’te çalıştır.</div>`;return}
