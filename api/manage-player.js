@@ -10,7 +10,9 @@ module.exports = async function handler(req, res) {
   if(!url||!anon||!service) return res.status(500).json({error:"Vercel ortam değişkenleri eksik: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY."});
   const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token) return res.status(401).json({error:"Oturum doğrulanamadı."});
-  const headers={"apikey":service,"Authorization":`Bearer ${service}`,"Content-Type":"application/json"};
+  // Supabase sb_secret_* keys are API keys, not JWTs: send them only as apikey.
+  // Do not place a secret key in Authorization: Bearer.
+  const headers={"apikey":service,"Content-Type":"application/json"};
   try {
     const who=await fetch(`${url}/auth/v1/user`,{headers:{"apikey":anon,"Authorization":`Bearer ${token}`}});
     if(!who.ok) return res.status(401).json({error:"Oturum geçersiz veya süresi dolmuş."});
