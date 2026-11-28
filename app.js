@@ -159,7 +159,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
     const rated=stats.filter(v=>v.rating!==null&&v.rating!==undefined).sort((a,b)=>Number(b.rating)-Number(a.rating));
     return {match:m,scorers,best:rated[0]||null,height:Math.max(154,122+Math.max(scorers.length,1)*27)};
   });
-  const height=555+rows.reduce((n,r)=>n+r.height+16,0)+90;
+  const height=580+rows.reduce((n,r)=>n+r.height+16,0)+90;
   const cv=document.createElement("canvas");cv.width=1080;cv.height=height;
   const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
   const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,"#07111c");bg.addColorStop(.55,"#102633");bg.addColorStop(1,"#08131e");x.fillStyle=bg;x.fillRect(0,0,1080,height);
@@ -170,12 +170,12 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   x.fillStyle="#9eb2bb";x.font="600 18px Arial";x.fillText("ORGANİZASYON SONUÇLARI",180,119);
   x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
   x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,64,280,952,160,24,"#1b3540","#49616b");
-  x.fillStyle=accent;x.font="800 18px Arial";x.textAlign="left";x.fillText("🏆 ORGANİZASYON MVP",96,112+280);
-  x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",820),96,165+280);
-  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("Rating ortalaması",96,205+280);
-  x.fillStyle=accent;x.font="800 26px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",300,205+280);
-  let y=465;
+  roundRect(x,64,280,952,190,24,"#1b3540","#49616b");
+  x.fillStyle=accent;x.font="800 18px Arial";x.textAlign="left";x.fillText("🏆 ORGANİZASYON MVP",96,105+280);
+  x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",820),96,145+280);
+  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("Rating ortalaması",96,177+280);
+  x.fillStyle=accent;x.font="800 26px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",300,177+280);
+  let y=490;
   rows.forEach(({match,scorers,best,height:cardH})=>{
     roundRect(x,y,952,cardH,18,"#142e3a","#35515d");
     const won=Number(match.goals_for)>Number(match.goals_against),draw=Number(match.goals_for)===Number(match.goals_against);
