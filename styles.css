@@ -256,3 +256,6 @@
  .mobile-nav{overflow-x:auto;justify-content:flex-start}
  .mobile-nav button{flex:0 0 auto;min-width:58px}
 }
+
+.competition-poster-top{display:inline-flex;align-items:center;gap:7px;margin:10px 0 14px;padding:10px 16px}
+.competition-mvp{max-width:520px}
