@@ -170,7 +170,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   x.fillStyle="#9eb2bb";x.font="600 18px Arial";x.fillText("ORGANİZASYON SONUÇLARI",180,119);
   x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
   x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,280,64,952,190,24,"#1b3540","#49616b");
+  roundRect(x,64,280,952,190,24,"#1b3540","#49616b");
   x.fillStyle=accent;x.font="800 18px Arial";x.textAlign="left";x.fillText("🏆 ORGANİZASYON MVP",96,112+280);
   x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",820),96,165+280);
   x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("Rating ortalaması",96,205+280);
