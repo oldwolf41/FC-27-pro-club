@@ -288,7 +288,7 @@ function openPlayerPicker({pos,players,usedIds,currentId,onPick}){
   const list=overlay.querySelector(".picker-list"),search=overlay.querySelector(".picker-search");
   const onKey=e=>{if(e.key==="Escape")close()};
   function close(){overlay.remove();document.removeEventListener("keydown",onKey)}
-  const sorted=[...players].sort((a,b)=>(playerGroups(b).has(group)-playerGroups(a).has(group))||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr"));
+  const sorted=sortPlayersByPosition(players).sort((a,b)=>(playerGroups(b).has(group)-playerGroups(a).has(group)));
   const renderList=()=>{
     const q=search.value.trim().toLocaleLowerCase("tr-TR");
     list.innerHTML=sorted.filter(p=>!q||(p.display_name||p.username||"").toLocaleLowerCase("tr-TR").includes(q)).map(p=>{
@@ -346,7 +346,7 @@ async function renderSquad(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
   const [rosterRes,settingsRes]=await Promise.all([db.from("profiles").select("id,username,display_name,shirt_number,first_position,second_position,third_position").eq("status","approved").order("display_name"),db.from("team_settings").select("formation,lineup,squad_date").eq("id",true).maybeSingle()]);
   if(rosterRes.error||settingsRes.error){content.innerHTML=`<div class="empty">${escapeHtml((rosterRes.error||settingsRes.error).message)}<br>Supabase’te username_migration.sql dosyasını çalıştır.</div>`;return}
-  const players=rosterRes.data||[],saved=settingsRes.data?.lineup||[],formation=settingsRes.data?.formation||"4-3-3",squadDate=settingsRes.data?.squad_date||null;
+  const players=sortPlayersByPosition(rosterRes.data||[]),saved=settingsRes.data?.lineup||[],formation=settingsRes.data?.formation||"4-3-3",squadDate=settingsRes.data?.squad_date||null;
   content.innerHTML=`<div class="panel squad-panel"><div class="squad-toolbar"><div><p class="eyebrow">TAKTİK PANOSU</p><h3>İlk 11</h3></div>${manager?`<div class="squad-controls"><label class="formation-choice">Formasyon<select id="formation-select">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${f===formation?"selected":""}>${f}</option>`).join("")}</select></label><label class="formation-choice">Kadro günü<input id="squad-date" type="datetime-local" value="${localDateTimeInput(squadDate||new Date())}" required></label></div>`:`<div class="squad-view-meta"><span class="formation-pill">${formation}</span><span>${squadDate?displayDateTime(squadDate):"Kadro günü belirlenmedi"}</span></div>`}</div><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div><div class="squad-actions"><button id="share-lineup" class="action-btn green">WhatsApp’ta paylaş</button><button id="download-lineup" class="action-btn">PNG indir</button>${manager?'<button id="save-lineup" class="action-btn">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenlemesini kaptan veya yardımcı kaptan yapabilir.</span>'}</div></div>`;
   drawFormation(formation,players,saved,manager);
   const selectedLineup=()=>manager?lineupFromPitch():saved;
