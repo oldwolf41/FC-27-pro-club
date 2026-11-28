@@ -451,26 +451,28 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
     row.forEach((pos,index)=>{
       counts[pos]=(counts[pos]||0)+1;
       const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]),x=startX+index*(cardW+gap),cy=y-cardH/2;
-      // Portrait FUT-style card with large rating and player portrait initials
+      // Premium FUT shield card: rating, position, portrait silhouette and player name
       const rating=player&&averageRatings[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):null;
-      const tier=rating===null?"#82939b":rating>=8?"#f0d47b":rating>=7?"#dce5e8":"#c98d61";
-      const base=rating===null?"#30434d":rating>=8?"#8a6b2e":rating>=7?"#617681":"#75472f";
-      const cardGrad=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);cardGrad.addColorStop(0,base);cardGrad.addColorStop(.48,rating>=8?"#5d4b2c":rating>=7?"#3e5661":"#533728");cardGrad.addColorStop(1,"#172a34");
-      roundRect(ctx,x+3,cy+5,cardW,cardH,13,"#020a10aa","#00000000");
-      roundRect(ctx,x,cy,cardW,cardH,13,cardGrad,tier);
-      ctx.save();ctx.beginPath();ctx.roundRect(x+4,cy+4,cardW-8,cardH-8,10);ctx.clip();
-      const sheen=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);sheen.addColorStop(0,"#ffffff38");sheen.addColorStop(.35,"#ffffff08");sheen.addColorStop(1,"#00000045");ctx.fillStyle=sheen;ctx.fillRect(x,cy,cardW,cardH);
-      ctx.fillStyle=tier;ctx.font="900 25px Arial";ctx.fillText(rating===null?"--":rating.toFixed(1),x+10,cy+30);
-      ctx.fillStyle="#fff4d1";ctx.font="900 12px Arial";ctx.textAlign="right";ctx.fillText(pos,x+cardW-9,cy+29);ctx.textAlign="left";
-      // stylized portrait area; roster does not currently store real player photos
-      const cx=x+cardW/2,avatarY=cy+77,avatarR=Math.min(31,cardW*.25);
-      ctx.beginPath();ctx.arc(cx,avatarY,avatarR+3,0,Math.PI*2);ctx.fillStyle=tier;ctx.fill();
-      ctx.beginPath();ctx.arc(cx,avatarY,avatarR,0,Math.PI*2);ctx.fillStyle="#0d2630";ctx.fill();
-      const initials=(player?.display_name||player?.username||"??").trim().split(/\\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase();
-      ctx.fillStyle="#f5f7f7";ctx.font="900 23px Arial";ctx.textAlign="center";ctx.fillText(initials||"?",cx,avatarY+8);ctx.textAlign="left";
-      ctx.fillStyle="#fff";ctx.font="900 13px Arial";ctx.textAlign="center";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"BOŞ",cardW-12),cx,cy+124);
-      ctx.fillStyle=tier;ctx.font="800 10px Arial";ctx.fillText(player?(player.shirt_number?"FORMA #"+player.shirt_number:"PRO CLUB"):"BOŞ SLOT",cx,cy+141);
-      ctx.textAlign="left";ctx.restore();
+      const gold=rating!==null&&rating>=8,silver=rating!==null&&rating>=7&&rating<8;
+      const edge=rating===null?"#91a4aa":gold?"#ffe39a":silver?"#e8f1f5":"#e4ad7e";
+      const dark=rating===null?"#263d48":gold?"#725524":silver?"#526c7b":"#70452f";
+      const face=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);face.addColorStop(0,gold?"#d5b66b":silver?"#b9cbd4":rating===null?"#536b75":"#c18b63");face.addColorStop(.38,dark);face.addColorStop(1,"#101f2a");
+      // shield silhouette
+      ctx.save();ctx.beginPath();ctx.moveTo(x+8,cy);ctx.lineTo(x+cardW-8,cy);ctx.lineTo(x+cardW,cy+13);ctx.lineTo(x+cardW-5,cy+cardH-25);ctx.lineTo(x+cardW/2,cy+cardH);ctx.lineTo(x+5,cy+cardH-25);ctx.lineTo(x,cy+13);ctx.closePath();ctx.fillStyle="#020a10aa";ctx.fill();ctx.translate(0,-3);
+      ctx.beginPath();ctx.moveTo(x+8,cy);ctx.lineTo(x+cardW-8,cy);ctx.lineTo(x+cardW,cy+13);ctx.lineTo(x+cardW-5,cy+cardH-25);ctx.lineTo(x+cardW/2,cy+cardH);ctx.lineTo(x+5,cy+cardH-25);ctx.lineTo(x,cy+13);ctx.closePath();ctx.fillStyle=face;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=2.5;ctx.stroke();
+      ctx.save();ctx.beginPath();ctx.moveTo(x+9,cy+7);ctx.lineTo(x+cardW-9,cy+7);ctx.lineTo(x+cardW-8,cy+cardH-28);ctx.lineTo(x+cardW/2,cy+cardH-8);ctx.lineTo(x+8,cy+cardH-28);ctx.closePath();ctx.clip();
+      const shine=ctx.createLinearGradient(x,cy,x+cardW,cy+cardH);shine.addColorStop(0,"#ffffff66");shine.addColorStop(.32,"#ffffff08");shine.addColorStop(1,"#00000055");ctx.fillStyle=shine;ctx.fillRect(x,cy,cardW,cardH);
+      ctx.fillStyle="#101923";ctx.font="900 25px Arial";ctx.fillText(rating===null?"--":rating.toFixed(1),x+10,cy+30);
+      ctx.fillStyle="#fff4d6";ctx.font="900 12px Arial";ctx.textAlign="right";ctx.fillText(pos,x+cardW-10,cy+28);ctx.textAlign="left";
+      ctx.fillStyle="#f8e9c5";ctx.font="700 8px Arial";ctx.fillText((POSITION_GROUPS[pos]||"PRO CLUB").toUpperCase(),x+10,cy+43);
+      // Generic football-player silhouette because profiles have no portrait image field
+      const cx=x+cardW/2,pyPortrait=cy+87;
+      ctx.beginPath();ctx.arc(cx,pyPortrait-21,15,0,Math.PI*2);ctx.fillStyle="#172a34";ctx.fill();
+      ctx.beginPath();ctx.moveTo(cx-31,pyPortrait+25);ctx.quadraticCurveTo(cx-29,pyPortrait-8,cx,pyPortrait-7);ctx.quadraticCurveTo(cx+29,pyPortrait-8,cx+31,pyPortrait+25);ctx.closePath();ctx.fillStyle="#172a34";ctx.fill();
+      ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,pyPortrait-21,15,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font="900 12px Arial";ctx.textAlign="center";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"BOŞ",cardW-14),cx,cy+126);
+      ctx.fillStyle=edge;ctx.font="800 9px Arial";ctx.fillText(player?(player.shirt_number?"#"+player.shirt_number+"  ·  VENOM FC":"VENOM FC"):"BOŞ SLOT",cx,cy+140);
+      ctx.textAlign="left";ctx.restore();ctx.restore();
     });
   });
   ctx.restore();
