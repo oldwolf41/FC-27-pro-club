@@ -128,3 +128,40 @@
 .competition-row-side .is-completed{color:#a9bbc2}
 .competition-row-arrow{font-size:24px;color:var(--green);line-height:1}
 @media(max-width:600px){.competition-list-row{padding:10px;gap:7px}.competition-row-open{grid-template-columns:65px minmax(0,1fr) 16px;gap:9px}.competition-row-kind{min-width:0;font-size:9px;padding:5px 6px}.competition-row-main strong{font-size:13px}.competition-row-main small{font-size:10px}.competition-row-side{grid-column:2;grid-row:2;display:flex;justify-content:flex-start;gap:10px}.competition-row-arrow{grid-column:3;grid-row:1 / span 2}.competition-list-row>.delete-btn{padding:7px 8px}}
+
+
+/* Compact organization match rows and two-column match highlights */
+.competition-detail .match-card-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:10px 0 16px}
+.competition-detail .match-card{display:block;width:100%;max-width:100%;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(110deg,#182832,#111e27);box-sizing:border-box}
+.competition-detail .match-card-top{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:7px}
+.competition-detail .match-card-top .match-date-label{margin-left:auto;white-space:nowrap}
+.competition-detail .match-card-top .match-lineup-toggle{flex:0 0 auto;margin-left:4px;padding:7px 10px;font-size:11px}
+.competition-detail .match-card-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.competition-detail .match-card-main>div:first-child{min-width:0}
+.competition-detail .match-card-main h4{margin:0 0 3px;font-size:15px}
+.competition-detail .match-card-main p{margin:0;font-size:10px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.competition-detail .match-card-main .match-score{flex:0 0 auto;font-size:22px}
+.competition-detail .match-score-edit{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0 0}
+.competition-detail .match-score-edit input{width:58px;min-width:0;padding:7px}
+.competition-detail .match-score-edit .action-btn{padding:7px 10px;font-size:11px}
+.match-highlights{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:12px;margin-top:11px;padding-top:10px;border-top:1px solid #ffffff18}
+.match-scorers,.match-best{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.match-scorers>b,.match-best>b{font-size:10px;font-weight:900;letter-spacing:.04em;color:var(--green)}
+.match-scorers>span{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font-size:11px;color:#e8eff0}
+.match-scorers>span strong{flex:0 0 auto;color:var(--green);font-size:10px}
+.match-scorers>small,.match-best>small{font-size:10px;color:var(--muted)}
+.match-best{align-items:flex-end;text-align:right;justify-content:flex-end}
+.match-best>strong{max-width:100%;font-size:13px;overflow-wrap:anywhere;color:#f5f8f6}
+.match-best>small{color:var(--green);font-weight:800}
+.competition-detail .match-card-actions{display:flex;justify-content:flex-end;margin-top:8px}
+@media(max-width:560px){
+ .competition-detail .match-card{padding:10px}
+ .competition-detail .match-card-top{gap:6px;flex-wrap:wrap}
+ .competition-detail .match-card-top .match-date-label{font-size:10px}
+ .competition-detail .match-card-top .match-lineup-toggle{margin-left:auto;padding:6px 8px;font-size:10px}
+ .competition-detail .match-card-main h4{font-size:14px}
+ .competition-detail .match-card-main .match-score{font-size:19px}
+ .match-highlights{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:8px}
+ .match-scorers>span{font-size:10px}
+ .match-best>strong{font-size:11px}
+}
