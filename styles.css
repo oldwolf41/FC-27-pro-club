@@ -392,3 +392,5 @@
 .overall-rating.rating-silver{background:linear-gradient(135deg,#536c79,#c3d1d8);color:#10212a}
 .overall-rating.rating-bronze{background:linear-gradient(135deg,#6f472f,#c58b60);color:#fff0e3}
 .stats-footnote{margin:12px 0 0}
+
+.stats-sort-btn{display:inline-flex;align-items:center;gap:7px;padding:5px 2px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;letter-spacing:.04em;cursor:pointer;white-space:nowrap}.stats-sort-btn:hover,.stats-sort-btn.sort-active{color:var(--green)}.sort-arrow{font-size:12px;opacity:.75}.stats-username{display:block;margin-top:3px;color:var(--muted);font-size:10px}.stats-table th{white-space:nowrap}
