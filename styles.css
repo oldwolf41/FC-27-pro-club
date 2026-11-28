@@ -73,3 +73,23 @@
 .match-mvp-row small{margin-left:auto;color:#a9bbc2;font-size:11px;font-weight:700}
 .match-mvp-pending{color:#899ba2;font-size:11px;font-weight:700}
 @media(max-width:560px){.match-mvp-row{gap:7px}.match-mvp-row small{width:100%;margin-left:0}}
+
+
+/* Organization list: clean vertical rows */
+.competition-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.competition-card{display:flex;align-items:stretch;gap:10px;padding:0;border:1px solid var(--line);border-radius:13px;background:linear-gradient(110deg,#182833,#111e27);overflow:hidden}
+.competition-open{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding:13px 15px;text-align:left}
+.competition-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.competition-open strong{display:block;font:700 16px 'Space Grotesk';white-space:normal;overflow-wrap:anywhere}
+.competition-meta{display:block;font-size:11px;white-space:normal;line-height:1.45}
+.competition-count{display:flex;align-items:center;justify-content:space-between;align-self:flex-start;gap:8px;margin-top:3px;padding:5px 9px;border:1px solid #3a574b;border-radius:8px;background:#172d28;color:var(--green);font-size:11px;font-weight:800}
+.competition-status{padding:4px 8px;border-radius:20px;font-size:10px;font-weight:800;white-space:nowrap}
+.competition-status.is-active{color:#b9f28a;background:#243a2a;border:1px solid #456b3b}
+.competition-status.is-completed{color:#b9c8d0;background:#263641;border:1px solid #465b68}
+.competition-card>.delete-btn{align-self:center;margin-right:10px;flex:0 0 auto}
+@media(max-width:700px){
+ .competition-card{gap:5px}
+ .competition-open{padding:12px 11px}
+ .competition-open strong{font-size:15px}
+ .competition-card>.delete-btn{margin-right:7px;padding:7px 9px}
+}
