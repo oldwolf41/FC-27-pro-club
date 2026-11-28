@@ -27,7 +27,11 @@ module.exports = async function handler(req, res) {
   };
 
   try {
-    // Impit reproduces a real browser TLS/HTTP fingerprint; a User-Agent alone is not enough for EA/Akamai.\n    const { Impit } = await import("impit");\n    const browserClient = new Impit({ browser: "chrome" });\n    const output = [];\n    for (const type of matchTypes) {
+    // Impit reproduces a real browser TLS/HTTP fingerprint; a User-Agent alone is not enough for EA/Akamai.
+    const { Impit } = await import("impit");
+    const browserClient = new Impit({ browser: "chrome" });
+    const output = [];
+    for (const type of matchTypes) {
       const url = new URL("https://proclubs.ea.com/api/fc/clubs/matches");
       url.searchParams.set("platform", platform);
       url.searchParams.set("clubIds", clubId);
