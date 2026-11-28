@@ -576,7 +576,7 @@ async function renderTrackerSettings(){
       if(mappingRows.length){
         const {error:mappingError}=await db.from("tracker_player_mappings").upsert(mappingRows,{onConflict:"tracker_team_id,tracker_player_id"});
         if(mappingError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Oyuncu eşleştirmeleri kaydedilemedi: "+mappingError.message);return}
-        const statsRows=chosen.map(p=>({match_id:match.id,player_id:p.mappedPlayerId,played:Number(p.playedSeconds||0)>0||true,goals:Number(p.goals||0),assists:Number(p.assists||0),rating:p.rating===null?null:Number(p.rating)}));
+        const statsRows=chosen.map(p=>({match_id:match.id,player_id:p.mappedPlayerId,played:true,goals:Number(p.goals||0),assists:Number(p.assists||0),rating:p.rating===null?null:Number(p.rating)}));
         const {error:statsError}=await db.from("player_stats").upsert(statsRows,{onConflict:"match_id,player_id"});
         if(statsError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Maç istatistikleri kaydedilemedi: "+statsError.message);return}
       }
