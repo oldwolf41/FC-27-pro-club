@@ -165,3 +165,22 @@
  .match-scorers>span{font-size:10px}
  .match-best>strong{font-size:11px}
 }
+
+
+/* Keep organization match cards compact instead of stretching across the page */
+.competition-detail .match-card-list{width:min(100%,900px);margin:12px auto 18px;display:flex;flex-direction:column;gap:10px}
+.competition-detail .match-card-list>.match-card{width:100%;max-width:100%;box-sizing:border-box;min-height:0;padding:12px 14px}
+.competition-detail .match-card-top{min-height:30px}
+.competition-detail .match-card-main{min-height:48px}
+.competition-detail .match-highlights{margin-top:8px;padding-top:8px}
+.competition-detail .match-card-actions{margin-top:6px}
+.competition-detail .match-poster-button{flex:0 0 auto;padding:7px 10px;font-size:11px}
+.competition-detail .match-card-top .match-lineup-toggle{margin-left:auto}
+@media(max-width:600px){
+ .competition-detail .match-card-list{width:100%;gap:8px}
+ .competition-detail .match-card-list>.match-card{padding:10px}
+ .competition-detail .match-card-top{flex-wrap:wrap}
+ .competition-detail .match-card-top .match-date-label{margin-left:0}
+ .competition-detail .match-card-top .match-lineup-toggle{margin-left:auto}
+ .competition-detail .match-poster-button{padding:6px 8px;font-size:10px}
+}
