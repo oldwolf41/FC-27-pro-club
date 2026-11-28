@@ -146,7 +146,7 @@ async function createPlayerCardPng(p,t){
   x.globalAlpha=.7;x.font="700 18px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),320,908);x.globalAlpha=1;
   return blobOf(cv);
 }
-async async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
+async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
   const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
   const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
   const played=(matches||[]).filter(m=>m.goals_for!==null&&m.goals_against!==null);
