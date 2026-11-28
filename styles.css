@@ -93,3 +93,21 @@
  .competition-open strong{font-size:15px}
  .competition-card>.delete-btn{margin-right:7px;padding:7px 9px}
 }
+
+
+/* Organization matches: one vertical card per match + lineup toggle */
+.competition-detail .match-card-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.competition-detail .match-card{width:100%;min-width:0}
+.competition-detail .match-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.competition-detail .match-date-label{justify-self:end}
+.competition-detail .match-lineup-toggle{white-space:nowrap;padding:8px 12px;font-size:11px}
+.competition-detail .match-card-main{align-items:center}
+.competition-detail .match-card-actions{justify-content:flex-end;margin-top:8px}
+.competition-detail #match-stats-panel{width:100%;margin-top:14px}
+.competition-detail #match-stats-panel:empty{display:none}
+.competition-detail #match-stats-panel .match-stats-panel{margin:0;padding:14px}
+@media(max-width:560px){
+ .competition-detail .match-card-top{grid-template-columns:auto minmax(0,1fr);gap:8px}
+ .competition-detail .match-lineup-toggle{grid-column:2;justify-self:end}
+ .competition-detail .match-date-label{justify-self:end}
+}
