@@ -442,12 +442,23 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
     row.forEach((pos,index)=>{
       counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]),x=x0+index*(nodeW+gap),yy=y-nodeH/2;
       const rating=player&&averageRatings[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):null;
-      ctx.fillStyle="#10251ddd";ctx.fillRect(x+3,yy+4,nodeW,nodeH);ctx.fillStyle="#d7e0e8";ctx.fillRect(x,yy,nodeW,nodeH);ctx.strokeStyle="#344d63";ctx.lineWidth=2;ctx.strokeRect(x,yy,nodeW,nodeH);
-      ctx.fillStyle="#263d54";ctx.fillRect(x+2,yy+2,nodeW-4,20);
-      ctx.fillStyle=C.yellow;ctx.font="bold 12px Arial";ctx.fillText(pos,x+9,yy+16);
-      ctx.textAlign="right";ctx.fillStyle="#f7f9fc";ctx.font="bold 13px Arial";ctx.fillText(rating===null?"—":rating.toFixed(1),x+nodeW-8,yy+16);ctx.textAlign="left";
-      ctx.fillStyle="#182a3d";ctx.font="bold 14px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"BOŞ",nodeW-14),x+8,yy+46);
-      ctx.fillStyle="#52667a";ctx.font="11px Arial";ctx.fillText(player?(player.shirt_number?"FORMA  #"+player.shirt_number:"KADRODA"):"BOŞ POZİSYON",x+8,yy+64);
+      const cx=x+nodeW/2,cy=yy+42,radius=Math.min(45,(nodeW-12)/2);
+      // CM-style tactical player marker: circular initials, role tag, display name and account username
+      ctx.save();ctx.shadowColor="#07140f99";ctx.shadowBlur=12;ctx.shadowOffsetY=5;
+      ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fillStyle="#a9f36b";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#f0ffe0";ctx.stroke();ctx.restore();
+      ctx.fillStyle="#173426";ctx.font="900 22px Arial";ctx.textAlign="center";
+      const initials=player?(player.display_name||player.username||"?").trim().split(/\\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase():"—";
+      ctx.fillText(initials,cx,cy+7);
+      if(rating!==null){ctx.fillStyle="#173426";ctx.font="900 11px Arial";ctx.fillText(rating.toFixed(1),cx,cy+radius-8)}
+      const badgeW=34,badgeH=22,bx=cx+radius-19,by=cy+radius-10;
+      roundRect(ctx,bx,by,badgeW,badgeH,8,"#071b12","#a9f36b");ctx.fillStyle="#a9f36b";ctx.font="900 11px Arial";ctx.textAlign="center";ctx.fillText(pos,bx+badgeW/2,by+15);
+      const display=player?.display_name||player?.username||"Boş";
+      const user=player?.username?("@"+player.username):"";
+      const labelY=cy+radius+14,labelW=Math.min(nodeW-2,Math.max(82,ctx.measureText(display).width+22));
+      roundRect(ctx,cx-labelW/2,labelY,labelW,27,12,"#071b12","#315a42");
+      ctx.fillStyle="#ffffff";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.fillText(fitCanvasText(ctx,display,labelW-12),cx,labelY+18);
+      if(user){const userW=Math.min(nodeW-2,Math.max(82,ctx.measureText(user).width+18));roundRect(ctx,cx-userW/2,labelY+29,userW,21,9,"#142c24","#315a42");ctx.fillStyle="#c8dfd0";ctx.font="11px Arial";ctx.fillText(fitCanvasText(ctx,user,userW-10),cx,labelY+43)}
+      ctx.textAlign="left";
     });
   });
   // Compact classic squad data table
