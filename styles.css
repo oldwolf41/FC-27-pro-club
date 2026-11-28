@@ -375,3 +375,20 @@
  #day-squad-bench .bench-slot>span{font-size:9px;min-width:0}
  #day-squad-bench .bench-slot select{font-size:10px;padding:5px 2px}
 }
+
+
+/* General player rating presentation */
+.stats-panel{border:1px solid #294653;background:linear-gradient(145deg,#132a36,#0c1c27);box-shadow:0 16px 38px #00000024}
+.stats-panel .eyebrow{margin:0 0 5px;color:#a7f36b;font-size:10px;font-weight:900;letter-spacing:2px}
+.stats-table{border-collapse:separate;border-spacing:0 7px}
+.stats-table thead th{color:#8da7b1;font-size:10px;letter-spacing:1px;border:0;padding:10px 14px}
+.stats-table tbody tr{background:#102631}
+.stats-table tbody td{border-top:1px solid #294653;border-bottom:1px solid #294653;padding:13px 14px}
+.stats-table tbody td:first-child{border-left:1px solid #294653;border-radius:11px 0 0 11px}
+.stats-table tbody td:last-child{border-right:1px solid #294653;border-radius:0 11px 11px 0}
+.stats-table tbody tr:hover{background:#183744}
+.overall-rating{display:inline-flex;min-width:48px;justify-content:center;padding:6px 10px;border-radius:8px;font-weight:900;font-variant-numeric:tabular-nums;background:#344650;color:#dce7eb}
+.overall-rating.rating-gold{background:linear-gradient(135deg,#725a26,#d6b65f);color:#fff7dc}
+.overall-rating.rating-silver{background:linear-gradient(135deg,#536c79,#c3d1d8);color:#10212a}
+.overall-rating.rating-bronze{background:linear-gradient(135deg,#6f472f,#c58b60);color:#fff0e3}
+.stats-footnote{margin:12px 0 0}
