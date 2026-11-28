@@ -495,7 +495,7 @@ async function renderDaySquad(){
   formationSelect.value=activeFormation;formationSelect.disabled=false;
   editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
   drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager);
-  drawBench(activeSubs);wireBenchSync();
+  drawBench(activeSubs);
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
 
   if(manager){
