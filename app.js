@@ -498,7 +498,7 @@ async function renderDaySquad(){
   drawBench(activeSubs);wireBenchSync();
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
   if(manager){
-   formationSelect.onchange=()=>{activeLineup=lineupFromPitch();drawFormation(formationSelect.value,players,activeLineup,true);drawBench(activeSubs);wireBenchSync()}
+   formationSelect.onchange=()=>{activeLineup=lineupFromPitch();editor.querySelector(".formation-pill").textContent=formationSelect.value;drawFormation(formationSelect.value,players,activeLineup,true);drawBench(activeSubs);wireBenchSync()}
    editor.querySelector("#day-save-lineup").addEventListener("click",async()=>{
     const lineup=getLineup(),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
     if(lineup.filter(x=>x.player_id).length!==11){toast("İlk 11'deki tüm mevkileri doldur.");return}
