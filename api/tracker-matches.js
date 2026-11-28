@@ -27,14 +27,13 @@ module.exports = async function handler(req, res) {
   };
 
   try {
-    const output = [];
-    for (const type of matchTypes) {
+    // Impit reproduces a real browser TLS/HTTP fingerprint; a User-Agent alone is not enough for EA/Akamai.\n    const { Impit } = await import("impit");\n    const browserClient = new Impit({ browser: "chrome" });\n    const output = [];\n    for (const type of matchTypes) {
       const url = new URL("https://proclubs.ea.com/api/fc/clubs/matches");
       url.searchParams.set("platform", platform);
       url.searchParams.set("clubIds", clubId);
       url.searchParams.set("matchType", type.api);
       url.searchParams.set("maxResultCount", "10");
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+      const response = await browserClient.fetch(url.toString(), { headers, signal: AbortSignal.timeout(20000) });
       if (!response.ok) {
         const detail = response.status === 403
           ? "EA erişimi reddetti (403). EA geçici olarak sunucu isteklerini engelliyor olabilir."
