@@ -464,7 +464,7 @@ async function renderCompetition(competitionId){
   const ranking=[...byPlayer.entries()].map(([id,v])=>({id,avg:v.sum/v.count,count:v.count})).sort((a,b)=>b.avg-a.avg||b.count-a.count);
   const computedMvp=ranking[0]||null,mvpId=c.mvp_player_id||computedMvp?.id||null,mvp=roster.find(p=>p.id===mvpId),closed=c.status==="completed";
   const perMatchMvp=new Map();
-  ratedRows.forEach(st=>{
+  statRows.forEach(st=>{
     const old=perMatchMvp.get(String(st.match_id));
     if(!old||Number(st.rating)>Number(old.rating))perMatchMvp.set(String(st.match_id),st);
   });
