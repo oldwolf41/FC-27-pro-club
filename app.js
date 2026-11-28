@@ -477,7 +477,51 @@ async function renderTrackerSettings(){
     </div>
     <div class="panel"><h3>Önceki takım bağlantıları</h3>
       ${teams.length?`<div class="table-wrap"><table><thead><tr><th>TAKIM</th><th>CLUB ID</th><th>PLATFORM</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${escapeHtml(t.team_name)}</td><td>${escapeHtml(t.club_id)}</td><td>${escapeHtml(t.platform)}</td><td>${t.is_active?'<span class="event-type event-lig">AKTİF</span>':'Pasif'}</td><td>${t.is_active?'<span class="muted small">Kullanımda</span>':`<button class="action-btn" data-activate-tracker="${t.id}">Yeniden etkinleştir</button>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Kayıt yok.</div>'}
+    </div>
+    <div class="panel">
+      <div class="row-between"><div><p class="eyebrow">EA FC 27 VERİLERİ</p><h3>Son maçları Tracker'dan getir</h3></div><button class="action-btn green" id="tracker-fetch-matches" ${active?"":"disabled"}>Maçları Getir</button></div>
+      <p class="muted small">EA'nın sunduğu son maçlar alınır. Her maç için lig, turnuva veya antrenman türünü seçip takım kayıtlarına onay bekleyen maç olarak aktarabilirsin. Eski maçlar EA tarafından artık sunulmuyorsa getirilemez.</p>
+      <div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
     </div>`;
+  let fetchedMatches=[];
+  const preview=$("tracker-match-preview");
+  const drawPreview=()=>{
+    if(!fetchedMatches.length){preview.innerHTML='<div class="empty">Tracker şu anda maç kaydı döndürmedi.</div>';return}
+    preview.innerHTML=`<div class="row-between"><span class="muted small">${fetchedMatches.length} maç bulundu · Oyuncu verileri maç kaydına dahil</span><span class="muted small">Her maç ayrı aktarılır</span></div><div class="match-card-list">${fetchedMatches.map((m,i)=>`<article class="match-card">
+      <div class="match-card-top"><span class="event-type">${escapeHtml(m.sourceLabel)}</span><span class="match-date-label">${displayDateTime(m.matchDate)}</span></div>
+      <div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${m.playerCount} oyuncu verisi · ${m.playerGoals} gol · ${m.playerAssists} asist</p></div><div class="match-score">${m.goalsFor} – ${m.goalsAgainst}</div></div>
+      <details class="small"><summary>Oyuncu performanslarını gör</summary><div class="table-wrap"><table><thead><tr><th>OYUNCU</th><th>GOL</th><th>ASİST</th><th>RATING</th></tr></thead><tbody>${m.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.rating===null?"—":p.rating}</td></tr>`).join("")||'<tr><td colspan="4">Oyuncu verisi yok</td></tr>'}</tbody></table></div></details>
+      <div class="row-between" style="margin-top:12px"><label style="margin:0;flex:1">Maç türü<select data-tracker-type="${i}"><option value="league" ${m.defaultType==="league"?"selected":""}>Lig</option><option value="tournament" ${m.defaultType==="tournament"?"selected":""}>Turnuva</option><option value="training" ${m.defaultType==="training"?"selected":""}>Antrenman</option></select></label><button class="action-btn green" data-import-tracker-match="${i}" ${m.alreadyImported?"disabled":""}>${m.alreadyImported?"Zaten aktarıldı":"Onay bekleyenlere aktar"}</button></div>
+    </article>`).join("")}</div>`;
+    preview.querySelectorAll("[data-import-tracker-match]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const i=Number(btn.dataset.importTrackerMatch),m=fetchedMatches[i],type=preview.querySelector(`[data-tracker-type="${i}"]`).value;
+      if(!m||m.alreadyImported)return;
+      btn.disabled=true;btn.textContent="Aktarılıyor…";
+      const {error:insertError}=await db.from("matches").insert({
+        opponent:m.opponent,match_type:type,match_date:m.matchDate,competition:`Tracker · ${m.sourceLabel}`,
+        home_away:null,goals_for:m.goalsFor,goals_against:m.goalsAgainst,formation:"4-3-3",lineup:[],
+        created_by:currentUser.id,source:"tracker",tracker_team_id:active.id,tracker_match_id:m.matchId,
+        review_status:"pending",raw_payload:m.raw,imported_at:new Date().toISOString()
+      });
+      if(insertError){btn.disabled=false;btn.textContent="Tekrar dene";toast(insertError.message);return}
+      fetchedMatches[i].alreadyImported=true;drawPreview();toast("Maç onay bekleyen kayıtlara aktarıldı.");
+    }));
+  };
+  if(active)$("tracker-fetch-matches").addEventListener("click",async()=>{
+    const btn=$("tracker-fetch-matches");btn.disabled=true;btn.textContent="Getiriliyor…";preview.innerHTML='<div class="empty">EA sunucusundan maçlar ve oyuncu performansları alınıyor…</div>';
+    try{
+      const response=await fetch(`/api/tracker-matches?clubId=${encodeURIComponent(active.club_id)}&platform=${encodeURIComponent(active.platform)}`);
+      const body=await response.json();if(!response.ok)throw new Error(body.error||"Tracker verileri alınamadı.");
+      const {data:existing,error:existingError}=await db.from("matches").select("tracker_match_id").eq("tracker_team_id",active.id).eq("source","tracker");
+      if(existingError)throw existingError;
+      const known=new Set((existing||[]).map(x=>x.tracker_match_id));
+      fetchedMatches=(body.matches||[]).map(m=>({...m,alreadyImported:known.has(m.matchId)}));
+      if(!fetchedMatches.length)preview.innerHTML='<div class="empty">EA bu takım için şu anda maç döndürmedi. Biraz sonra tekrar deneyebilirsin.</div>';
+      else drawPreview();
+      toast(`${fetchedMatches.length} maç bulundu.`);
+    }catch(err){preview.innerHTML=`<div class="empty">${escapeHtml(err.message)}</div>`;toast("Tracker bağlantısında hata oluştu.");}
+    finally{btn.disabled=false;btn.textContent="Maçları Getir"}
+  });
   $("tracker-team-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const name=$("tracker-team-name").value.trim(),raw=$("tracker-team-url").value.trim();
