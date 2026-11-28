@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     if(!Array.isArray(callerRows)) return res.status(502).json({error:"Supabase profil yanıtı beklenen formatta değil."});
     if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
     if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
-    if(!["owner","captain","assistant"].includes(callerRows[0].role)) return res.status(403).json({error:`Bu işlem yalnızca takım sahibi, kaptan ve yardımcı kaptana açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
+    if(callerRows[0].role!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
     if(playerId===caller.id) return res.status(400).json({error:"Kendi hesabını bu ekrandan değiştiremez veya silemezsin."});
     const targetRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,role,username,status`,{headers});
     const targets=await targetRes.json(), target=targets[0];
