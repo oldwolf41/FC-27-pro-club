@@ -184,3 +184,32 @@
  .competition-detail .match-card-top .match-lineup-toggle{margin-left:auto}
  .competition-detail .match-poster-button{padding:6px 8px;font-size:10px}
 }
+
+
+/* Compact match rows: scorer and MVP summaries share one line */
+.competition-detail .match-card-list{width:min(100%,820px);max-width:820px;margin:10px auto 16px;display:flex;flex-direction:column;gap:8px}
+.competition-detail .match-card-list>.match-card{width:100%;max-width:100%;min-width:0;min-height:0;padding:10px 13px;margin:0;box-sizing:border-box}
+.competition-detail .match-card-top{margin-bottom:5px}
+.competition-detail .match-card-main{margin:2px 0}
+.competition-detail .match-card-main .match-score{font-size:20px}
+.competition-detail .match-score-edit{margin:6px 0 0;padding:0}
+.competition-detail .match-score-edit input{width:48px;padding:5px 7px}
+.competition-detail .match-highlights{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.8fr);align-items:center;gap:12px;margin-top:7px;padding-top:7px}
+.competition-detail .match-scorers,.competition-detail .match-best{display:flex;flex-direction:row;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.competition-detail .match-scorers>b,.competition-detail .match-best>b{font-size:10px;white-space:nowrap}
+.competition-detail .match-scorers>span,.competition-detail .match-best>span{display:inline;font-size:11px;line-height:1.4;color:#e8eff0;overflow-wrap:anywhere}
+.competition-detail .match-scorers>span strong,.competition-detail .match-best>span strong{font-size:10px;color:var(--green);white-space:nowrap}
+.competition-detail .match-best{justify-content:flex-end;text-align:right}
+.competition-detail .match-card-actions{margin-top:5px}
+.competition-detail .match-card-actions .delete-btn{padding:5px 9px;font-size:10px}
+.competition-detail .competition-mvp{max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 12px;margin-top:10px}
+.competition-detail .competition-mvp>span{white-space:nowrap}
+.competition-detail .competition-mvp>strong{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .competition-detail .match-card-list{width:100%;max-width:100%}
+ .competition-detail .match-highlights{grid-template-columns:minmax(0,1fr);gap:5px}
+ .competition-detail .match-best{justify-content:flex-start;text-align:left}
+ .competition-detail .match-card-top{gap:6px}
+ .competition-detail .match-card-top .match-date-label{margin-left:auto}
+ .competition-detail .competition-mvp{gap:6px}
+}
