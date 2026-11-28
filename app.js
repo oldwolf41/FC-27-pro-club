@@ -155,7 +155,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   x.fillStyle=accent;x.font="800 28px Arial";x.fillText("ORGANİZASYON TAMAMLANDI",540,280);
   x.fillStyle="#fff";x.font="800 58px Arial";x.fillText(fitCanvasText(x,comp.title,940),540,370);
   const played=matches.filter(m=>m.goals_for!==null&&m.goals_against!==null),w=played.filter(m=>m.goals_for>m.goals_against).length,d=played.filter(m=>m.goals_for===m.goals_against).length,l=played.length-w-d,gf=played.reduce((a,m)=>a+m.goals_for,0),ga=played.reduce((a,m)=>a+m.goals_against,0);
-  const stats=[["MAÇ",played.length],["G",w],["B",d],["M",l],["A",gf],["Y",ga]];stats.forEach((v,i)=>{const xx=90+i*180;x.fillStyle="#203944";roundRect(x,445+i%3*0,xx,80,70,16,"#203944");x.fillStyle=accent;x.font="800 30px Arial";x.fillText(String(v[1]),xx+40,490);x.fillStyle="#b7c7cd";x.font="700 15px Arial";x.fillText(v[0],xx+40,515)});
+  const stats=[["MAÇ",played.length],["G",w],["B",d],["M",l],["A",gf],["Y",ga]];stats.forEach((v,i)=>{const xx=55+i*165;x.fillStyle="#203944";roundRect(x,xx,445,150,92,16,"#203944");x.fillStyle=accent;x.font="800 30px Arial";x.fillText(String(v[1]),xx+75,485);x.fillStyle="#b7c7cd";x.font="700 15px Arial";x.fillText(v[0],xx+75,515)});
   roundRect(x,590,64,952,270,28,"#1b303a","#35515d");
   x.fillStyle=accent;x.font="800 25px Arial";x.fillText("🏆 ORGANİZASYON MVP",540,660);
   x.fillStyle="#fff";x.font="800 48px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP",850),540,740);
