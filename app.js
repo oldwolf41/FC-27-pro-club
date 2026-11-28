@@ -182,7 +182,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   let y=1010;
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 25px Arial";x.fillText("GOL VE ASİST KRALLIĞI",64,y);y+=28;
   const panelH=listRows*42+28;
-  roundRect(x, y, 464, panelH, 18,"#142e3a","#2c4a56");roundRect(x,y,952,panelH,18,"#142e3a","#2c4a56");
+  roundRect(x, y, 464, panelH, 18,"#142e3a","#2c4a56");roundRect(x, y, 552, panelH, 464, 18,"#142e3a","#2c4a56");
   const drawList=(title,rows,left,right)=>{x.textAlign="left";x.fillStyle=accent;x.font="800 19px Arial";x.fillText(title,left,y+30);rows.forEach((v,i)=>{const yy=y+68+i*42;x.fillStyle="#f5f8f8";x.font="700 18px Arial";x.textAlign="left";x.fillText(fitCanvasText(x,v.name,right-left-85),left,yy);x.textAlign="right";x.fillStyle=accent;x.fillText(String(v.value),right,yy)});if(!rows.length){x.fillStyle="#8fa6af";x.font="600 17px Arial";x.fillText("Kayıt yok",left,y+68)}};
   drawList("GOLLER",scorers,88,490);drawList("ASİSTLER",assisters,570,990);y+=panelH+38;
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 25px Arial";x.fillText("MAÇ SONUÇLARI",64,y);y+=24;
@@ -460,7 +460,7 @@ async function renderCompetition(competitionId){
   const error=compRes.error||matchesRes.error||statsRes.error;if(error){panel.innerHTML=`<div class="panel"><div class="empty">${escapeHtml(error.message)}</div></div>`;return}
   const c=compRes.data,typeNames={league:"Lig",tournament:"Turnuva",training:"Antrenman"},matches=matchesRes.data||[],rosterRes=await db.from("profiles").select("id,display_name,username").eq("status","approved"),roster=rosterRes.data||[];
   const allMatchStats=(statsRes.data||[]).filter(x=>x.played!==false&&matches.some(m=>String(m.id)===String(x.match_id)));const statRows=allMatchStats.filter(x=>x.rating!==null);
-  const byPlayer=new Map();ratedRows.forEach(x=>{const v=byPlayer.get(x.player_id)||{sum:0,count:0};v.sum+=Number(x.rating);v.count++;byPlayer.set(x.player_id,v)});
+  const byPlayer=new Map();statRows.forEach(x=>{const v=byPlayer.get(x.player_id)||{sum:0,count:0};v.sum+=Number(x.rating);v.count++;byPlayer.set(x.player_id,v)});
   const ranking=[...byPlayer.entries()].map(([id,v])=>({id,avg:v.sum/v.count,count:v.count})).sort((a,b)=>b.avg-a.avg||b.count-a.count);
   const computedMvp=ranking[0]||null,mvpId=c.mvp_player_id||computedMvp?.id||null,mvp=roster.find(p=>p.id===mvpId),closed=c.status==="completed";
   const perMatchMvp=new Map();
