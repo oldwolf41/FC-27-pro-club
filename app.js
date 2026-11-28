@@ -549,13 +549,10 @@ async function renderDaySquad(){
   drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager);
   drawBench(activeSubs);
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
-  async function getOrganizationAverageRatings(){
-   const {data:orgMatches,error:matchError}=await db.from("matches").select("id").eq("competition_id",activeComp.id);
-   if(matchError)throw matchError;
-   const ids=(orgMatches||[]).map(m=>m.id);if(!ids.length)return {};
-   const {data:ratings,error:ratingError}=await db.from("player_stats").select("player_id,rating,played").in("match_id",ids).not("rating","is",null);
-   if(ratingError)throw ratingError;
-   const grouped={};(ratings||[]).forEach(r=>{if(r.played===false||r.rating===null)return;(grouped[r.player_id]??=[]).push(Number(r.rating))});
+  async function getOverallAverageRatings(){
+   const {data:ratings,error}=await db.from("player_stats").select("player_id,rating,played").not("rating","is",null);
+   if(error)throw error;
+   const grouped={};(ratings||[]).forEach(r=>{if(r.played===false||r.rating===null||r.rating===undefined)return;(grouped[r.player_id]??=[]).push(Number(r.rating))});
    return Object.fromEntries(Object.entries(grouped).map(([id,values])=>[id,values.reduce((a,b)=>a+b,0)/values.length]));
   }
 
@@ -570,8 +567,8 @@ async function renderDaySquad(){
     activeComp.squad_formation=activeFormation;activeComp.squad_lineup=lineup;activeComp.squad_substitutes=subs;activeLineup=lineup;activeSubs=subs;toast("Organizasyon kadrosu ve formasyonu kaydedildi.");
    });
   }
-  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOrganizationAverageRatings());downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
-  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOrganizationAverageRatings());await sharePng(blob,"organizasyon-kadrosu.png",activeComp.title+" kadrosu")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());await sharePng(blob,"organizasyon-kadrosu.png",activeComp.title+" kadrosu")}catch(err){toast(err.message)}});
  }
  formationSelect.addEventListener("change",()=>{if(!activeComp)return;const previous=lineupFromPitch("formation-pitch");activeFormation=formationSelect.value;activeLineup=previous.filter(x=>{const slots=[];const counts={};FORMATIONS[activeFormation].flat().forEach(pos=>{counts[pos]=(counts[pos]||0)+1;slots.push(pos+"-"+counts[pos])});return slots.includes(x.slot_id)});const pill=editor.querySelector(".formation-pill");if(pill)pill.textContent=activeFormation;drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager);drawBench(activeSubs);});
  formationSelect.addEventListener("input",()=>formationSelect.dispatchEvent(new Event("change"))); compSelect.addEventListener("change",drawSelectedOrg);
