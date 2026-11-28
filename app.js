@@ -157,9 +157,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
     const stats=(statRows||[]).filter(v=>String(v.match_id)===String(m.id)&&v.played!==false);
     const scorers=stats.filter(v=>Number(v.goals||0)>0).sort((a,b)=>Number(b.goals||0)-Number(a.goals||0));
     const rated=stats.filter(v=>v.rating!==null&&v.rating!==undefined).sort((a,b)=>Number(b.rating)-Number(a.rating));
-    const best=rated[0]||null;
-    const h=Math.max(202,170+Math.max(scorers.length,1)*32);
-    return {match:m,scorers,best,height:h};
+    return {match:m,scorers,best:rated[0]||null,height:Math.max(202,170+Math.max(scorers.length,1)*32)};
   });
   const height=590+rows.reduce((n,r)=>n+r.height+16,0)+90;
   const cv=document.createElement("canvas");cv.width=1080;cv.height=height;
@@ -172,7 +170,12 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   x.fillStyle="#9eb2bb";x.font="600 18px Arial";x.fillText("ORGANİZASYON SONUÇLARI",180,119);
   x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
   x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,64,280,952,190,24,"#1b3540","#49616b");\n  x.fillStyle=accent;x.font="800 18px Arial";x.textAlign="left";x.fillText("🏆 ORGANİZASYON MVP",96,112);\n  x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",820),96,165);\n  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("Rating ortalaması",96,205);\n  x.fillStyle=accent;x.font="800 26px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",300,205);\n  let y=500;
+  roundRect(x,280,64,952,190,24,"#1b3540","#49616b");
+  x.fillStyle=accent;x.font="800 18px Arial";x.textAlign="left";x.fillText("🏆 ORGANİZASYON MVP",96,112+280);
+  x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",820),96,165+280);
+  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("Rating ortalaması",96,205+280);
+  x.fillStyle=accent;x.font="800 26px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",300,205+280);
+  let y=500;
   rows.forEach(({match,scorers,best,height:cardH})=>{
     roundRect(x,y,952,cardH,18,"#142e3a","#35515d");
     const won=Number(match.goals_for)>Number(match.goals_against),draw=Number(match.goals_for)===Number(match.goals_against);
@@ -180,12 +183,11 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
     x.fillStyle="#f5f8f8";x.font="800 25px Arial";x.fillText(fitCanvasText(x,match.opponent||"Rakip",500),88,y+66);
     x.textAlign="right";x.fillStyle=won?accent:draw?"#ffd27a":"#ff9999";x.font="800 36px Arial";x.fillText(`${match.goals_for} – ${match.goals_against}`,990,y+59);
     x.strokeStyle="#35515d";x.beginPath();x.moveTo(88,y+86);x.lineTo(992,y+86);x.stroke();
-    const left=88,right=990,base=y+116;
-    x.textAlign="left";x.fillStyle=accent;x.font="800 17px Arial";x.fillText("⚽ GOL ATANLAR",left,base);
-    x.textAlign="left";x.fillStyle=accent;x.font="800 17px Arial";x.fillText("🏅 MAÇIN MVP'Sİ",600,base);
-    if(scorers.length){
-      scorers.forEach((st,i)=>{const yy=base+32+i*32;x.textAlign="left";x.fillStyle="#f5f8f8";x.font="700 17px Arial";x.fillText(fitCanvasText(x,nameOf(st.player_id),320),left,yy);x.textAlign="right";x.fillStyle=accent;x.fillText(`${Number(st.goals)} gol`,500,yy)});
-    }else{x.textAlign="left";x.fillStyle="#8fa6af";x.font="600 16px Arial";x.fillText("Gol kaydı yok",left,base+34)}
+    const base=y+116;
+    x.textAlign="left";x.fillStyle=accent;x.font="800 17px Arial";x.fillText("⚽ GOL ATANLAR",88,base);
+    x.fillText("🏅 MAÇIN MVP'Sİ",600,base);
+    if(scorers.length){scorers.forEach((st,i)=>{const yy=base+32+i*32;x.fillStyle="#f5f8f8";x.font="700 17px Arial";x.textAlign="left";x.fillText(fitCanvasText(x,nameOf(st.player_id),320),88,yy);x.textAlign="right";x.fillStyle=accent;x.fillText(`${Number(st.goals)} gol`,500,yy)})}
+    else{x.fillStyle="#8fa6af";x.font="600 16px Arial";x.fillText("Gol kaydı yok",88,base+34)}
     if(best){x.textAlign="left";x.fillStyle="#fff";x.font="800 21px Arial";x.fillText(fitCanvasText(x,nameOf(best.player_id),350),600,base+36);x.fillStyle=accent;x.font="800 19px Arial";x.fillText(`Rating ${Number(best.rating).toFixed(1)}`,600,base+67)}
     else{x.textAlign="left";x.fillStyle="#8fa6af";x.font="600 16px Arial";x.fillText("Rating girilmedi",600,base+35)}
     y+=cardH+16;
