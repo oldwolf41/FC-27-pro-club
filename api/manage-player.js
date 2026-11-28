@@ -28,12 +28,12 @@ module.exports = async function handler(req, res) {
     if(!Array.isArray(callerRows)) return res.status(502).json({error:"Supabase profil yanıtı beklenen formatta değil."});
     if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
     if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
-    if(callerRows[0].role!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
+    if(String(callerRows[0].role||"").trim().toLowerCase()!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
     if(playerId===caller.id) return res.status(400).json({error:"Kendi hesabını bu ekrandan değiştiremez veya silemezsin."});
     const targetRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,role,username,status`,{headers});
     const targets=await targetRes.json(), target=targets[0];
     if(!targetRes.ok||!target||target.status!=="approved") return res.status(404).json({error:"Onaylı oyuncu bulunamadı."});
-    if(target.role==="captain") return res.status(403).json({error:"Kaptan hesabı bu ekrandan silinemez veya düzenlenemez."});
+    if(String(target.role||"").trim().toLowerCase()==="captain") return res.status(403).json({error:"Kaptan hesabı bu ekrandan silinemez veya düzenlenemez."});
     if(body.action==="edit"){
       const display_name=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
       const allowed=["GK","CB","LB","RB","CDM","CM","CAM","LM","RM","LW","RW","ST"];
