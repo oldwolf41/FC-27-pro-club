@@ -247,14 +247,14 @@ async function openPlayerAdminEditor(player){
     const shirt_number=shirt===""?null:Number(shirt);
     if(!display_name||!/^[a-z0-9_]{3,24}$/.test(username)||!first_position||new Set(chosen).size!==chosen.length||shirt_number!==null&&(!Number.isInteger(shirt_number)||shirt_number<0||shirt_number>99)){toast("Bilgileri kontrol et; kullanıcı adı 3–24 karakter, forma numarası 0–99 olmalı.");return}
     const btn=overlay.querySelector("#adm-save");btn.disabled=true;
-    try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"edit",playerId:player.id,display_name,username,shirt_number,first_position,second_position,third_position})});const out=await r.json();if(!r.ok)throw Error(out.error||"Güncellenemedi");close();toast("Oyuncu bilgileri güncellendi.");await renderPlayers()}catch(e){btn.disabled=false;toast(e.message)}
+    try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"edit",playerId:player.id,display_name,username,shirt_number,first_position,second_position,third_position})});const out=await r.json();if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?`HTTP ${out.supabase_status}`:""].filter(Boolean).join(" — ")||"Güncellenemedi");close();toast("Oyuncu bilgileri güncellendi.");await renderPlayers()}catch(e){btn.disabled=false;toast(e.message)}
   });document.body.appendChild(overlay);
 }
 async function deletePlayerAccount(player){
   if(!player||player.role==="captain"){toast("Kaptan hesabı bu ekrandan silinemez.");return}
   if(!confirm(`${player.display_name||player.username} hesabı kalıcı olarak silinecek. Oyuncu istatistikleri de silinecek. Devam edilsin mi?`))return;
   const check=prompt(`Onaylamak için kullanıcı adını yaz: ${player.username}`);if(check===null||normalizeUsername(check)!==normalizeUsername(player.username||"")){toast("Onay eşleşmedi; işlem iptal edildi.");return}
-  try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"delete",playerId:player.id})});const out=await r.json();if(!r.ok)throw Error(out.error||"Silinemedi");toast("Oyuncu hesabı tamamen silindi.");await renderPlayers()}catch(e){toast(e.message)}
+  try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"delete",playerId:player.id})});const out=await r.json();if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?`HTTP ${out.supabase_status}`:""].filter(Boolean).join(" — ")||"Silinemedi");toast("Oyuncu hesabı tamamen silindi.");await renderPlayers()}catch(e){toast(e.message)}
 }
 async function renderPlayers(){
   const manager=["captain","assistant"].includes(currentProfile.role);
