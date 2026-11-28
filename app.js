@@ -170,9 +170,10 @@ async function createResultPosterPng(match,roster,statRows){
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları"};
+  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="approvals"){await renderApprovals();return}
+  if(page==="tracker"){await renderTrackerSettings();return}
   if(page==="squad"){await renderSquad();return}
   if(page==="matches"){await renderMatches();return}
   if(page==="calendar"){await renderCalendar();return}
@@ -442,6 +443,66 @@ async function setApproval(id,status){
   if(error){toast(error.message);return}
   toast(status==="approved"?"Üyelik onaylandı.":"Başvuru reddedildi.");await renderApprovals();await refreshPendingCount();
 }
+
+async function renderTrackerSettings(){
+  const content=$("page-content");
+  if(!["captain","assistant"].includes(currentProfile?.role)){content.innerHTML='<div class="panel"><div class="empty">Bu alan yalnızca takım yöneticilerine açıktır.</div></div>';return}
+  const {data,error}=await db.from("tracker_teams").select("id,team_name,club_id,platform,division,tracker_url,is_active,created_at").order("created_at",{ascending:false});
+  if(error){content.innerHTML=`<div class="panel"><div class="empty">${escapeHtml(error.message)}<br>Supabase'te tracker_migration.sql dosyasını çalıştırdığını kontrol et.</div></div>`;return}
+  let teams=data||[];
+  if(!teams.length){
+    const {data:created,error:createError}=await db.from("tracker_teams").insert({team_name:"SUVARILER",club_id:"178739",platform:"common-gen5",division:7,tracker_url:"https://proclubstracker.com/club/178739?platform=common-gen5&div=7",is_active:true,created_by:currentUser.id}).select().single();
+    if(createError){content.innerHTML=`<div class="panel"><div class="empty">${escapeHtml(createError.message)}</div></div>`;return}
+    teams=[created];
+  }
+  const active=teams.find(t=>t.is_active);
+  content.innerHTML=`
+    <div class="panel">
+      <p class="eyebrow">PRO CLUBS TRACKER</p><h3>Aktif Tracker takımı</h3>
+      ${active?`<div class="grid-cards">
+        <div class="stat-card"><div class="stat-label">Takım</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.team_name)}</div><div class="stat-note">Şu anda bağlı takım</div></div>
+        <div class="stat-card"><div class="stat-label">Club ID</div><div class="stat-value" style="font-size:22px">${escapeHtml(active.club_id)}</div><div class="stat-note">${escapeHtml(active.platform)}</div></div>
+        <div class="stat-card"><div class="stat-label">Division</div><div class="stat-value">${active.division??"—"}</div><div class="stat-note">Tracker lig seviyesi</div></div>
+      </div><p class="muted small"><a href="${escapeHtml(active.tracker_url||"#")}" target="_blank" rel="noopener">Tracker takım sayfasını aç ↗</a></p>`:'<div class="empty">Henüz aktif Tracker takımı yok.</div>'}
+      <p class="muted small">Takım değiştirdiğinde eski bağlantı ve geçmiş kayıtlar korunur. Yeni takım aktif bağlantı olur.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">YENİ TAKIM BAĞLA</p><h3>Tracker takımını değiştir</h3>
+      <form id="tracker-team-form" class="match-form">
+        <label>Yeni takım adı<input id="tracker-team-name" required maxlength="80" placeholder="Takım adı"/></label>
+        <label>Pro Clubs Tracker takım bağlantısı<input id="tracker-team-url" type="url" required placeholder="https://proclubstracker.com/club/123456?platform=common-gen5&div=7"/></label>
+        <button class="action-btn green" id="tracker-save">Takımı bağla</button>
+      </form>
+      <p class="muted small">Tracker takım sayfasının bağlantısını yapıştır. Club ID, platform ve division bilgileri bağlantıdan otomatik okunur.</p>
+    </div>
+    <div class="panel"><h3>Önceki takım bağlantıları</h3>
+      ${teams.length?`<div class="table-wrap"><table><thead><tr><th>TAKIM</th><th>CLUB ID</th><th>PLATFORM</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${escapeHtml(t.team_name)}</td><td>${escapeHtml(t.club_id)}</td><td>${escapeHtml(t.platform)}</td><td>${t.is_active?'<span class="event-type event-lig">AKTİF</span>':'Pasif'}</td><td>${t.is_active?'<span class="muted small">Kullanımda</span>':`<button class="action-btn" data-activate-tracker="${t.id}">Yeniden etkinleştir</button>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Kayıt yok.</div>'}
+    </div>`;
+  $("tracker-team-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const name=$("tracker-team-name").value.trim(),raw=$("tracker-team-url").value.trim();
+    let url;try{url=new URL(raw)}catch{toast("Geçerli bir Tracker bağlantısı gir.");return}
+    const match=url.pathname.match(/\/club\/(\d+)/),platform=url.searchParams.get("platform")||"common-gen5",divisionRaw=url.searchParams.get("div");
+    if(!match){toast("Bağlantıda /club/TAKIM_ID bulunamadı.");return}
+    if(!["common-gen5","current-gen","old-gen"].includes(platform)){toast("Platform bilgisi tanınmadı. Tracker bağlantısını kontrol et.");return}
+    const division=divisionRaw&&/^\d+$/.test(divisionRaw)?Number(divisionRaw):null;
+    const btn=$("tracker-save");btn.disabled=true;
+    const {error:deactivateError}=await db.from("tracker_teams").update({is_active:false,updated_at:new Date().toISOString()}).eq("is_active",true);
+    if(deactivateError){btn.disabled=false;toast(deactivateError.message);return}
+    const {error:insertError}=await db.from("tracker_teams").insert({team_name:name,club_id:match[1],platform,division,tracker_url:url.toString(),is_active:true,created_by:currentUser.id});
+    if(insertError){btn.disabled=false;toast(insertError.message);return}
+    toast("Yeni Tracker takımı bağlandı.");await renderTrackerSettings();
+  });
+  content.querySelectorAll("[data-activate-tracker]").forEach(btn=>btn.addEventListener("click",async()=>{
+    if(!confirm("Bu eski Tracker takımını yeniden aktif etmek istiyor musun?"))return;
+    const {error:offError}=await db.from("tracker_teams").update({is_active:false,updated_at:new Date().toISOString()}).eq("is_active",true);
+    if(offError){toast(offError.message);return}
+    const {error:onError}=await db.from("tracker_teams").update({is_active:true,updated_at:new Date().toISOString()}).eq("id",btn.dataset.activateTracker);
+    if(onError){toast(onError.message);return}
+    toast("Tracker takımı değiştirildi.");await renderTrackerSettings();
+  }));
+}
+
 if(configured){
   db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser){setTimeout(()=>loadUser().catch(e=>toast(e.message)),0)}});
   db.auth.getSession().then(({data})=>{if(data.session)loadUser().catch(e=>toast(e.message))});
