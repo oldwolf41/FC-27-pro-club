@@ -259,3 +259,25 @@
 
 .competition-poster-top{display:inline-flex;align-items:center;gap:7px;margin:10px 0 14px;padding:10px 16px}
 .competition-mvp{max-width:520px}
+
+/* Organization-specific lineup builder */
+.day-squad-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.day-squad-heading h3{font-size:25px;margin:3px 0 5px}
+.day-squad-mark{border:1px solid #41606b;background:#1a3540;color:#a7f36b;border-radius:16px;padding:12px 16px;font-weight:900;letter-spacing:.08em}
+.day-squad-selects{grid-template-columns:minmax(220px,1.5fr) minmax(180px,.7fr);max-width:720px}
+.day-squad-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px}
+.day-squad-meta>div{display:flex;align-items:center;gap:10px}
+.day-squad-pitch{background:linear-gradient(145deg,#10232b,#142e38);border:1px solid #304b56;border-radius:22px;padding:18px}
+.day-squad-pitch .pitch-shell{max-width:720px;margin:0 auto}
+.day-squad-pitch .pitch{min-height:460px}
+.bench-panel{margin-top:20px;padding:20px;border:1px solid #304b56;border-radius:20px;background:linear-gradient(145deg,#142a34,#10212a)}
+.bench-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.bench-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#a7f36b}
+.bench-heading h4{font-size:19px;margin:4px 0 0}
+.bench-count{font-size:11px;font-weight:800;color:#a7f36b;background:#243f48;padding:8px 12px;border-radius:20px}
+.bench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bench-slot{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;background:#0c1b24;border:1px solid #29414c;border-radius:12px}
+.bench-slot>span{font-size:10px;color:#a7f36b;font-weight:900;white-space:nowrap;min-width:58px}
+.bench-slot select{min-width:0;width:100%;border:0;background:transparent}
+.day-squad-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+@media(max-width:700px){.day-squad-selects{grid-template-columns:1fr}.day-squad-heading h3{font-size:21px}.day-squad-pitch{padding:8px}.bench-grid{grid-template-columns:1fr}.day-squad-meta{align-items:flex-start;flex-direction:column}}
