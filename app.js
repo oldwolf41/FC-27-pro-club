@@ -257,21 +257,52 @@ async function deletePlayerAccount(player){
   try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"delete",playerId:player.id})});const out=await r.json();if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?`HTTP ${out.supabase_status}`:""].filter(Boolean).join(" — ")||"Silinemedi");toast("Oyuncu hesabı tamamen silindi.");await renderPlayers()}catch(e){toast(e.message)}
 }
 async function renderPlayers(){
-  const manager=["captain","assistant"].includes(currentProfile.role);
+  // Oyuncu sayfasındaki yönetim işlemleri yalnızca kaptana açık.
+  const manager=currentProfile?.role==="captain";
   const content=$("page-content");
   const {data,error}=await db.from("profiles").select("id,username,display_name,first_position,second_position,third_position,position,shirt_number,role").eq("status","approved");
   if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}</div>`;return}
-  const players=sortPlayersByPosition(data||[]),agg=playerAggregates(((await db.from("player_stats").select("player_id,match_id,goals,assists,rating,played")).data)||[]);
-  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div>${playerCardsHtml(players,agg,manager)}`;
+  const players=sortPlayersByPosition(data||[]),statsRes=await db.from("player_stats").select("player_id,match_id,goals,assists,rating,played");
+  const agg=playerAggregates(statsRes.data||[]);
+  const grouped=new Map();
+  for(const p of players){
+    const primary=p.first_position||p.position||"";
+    const key=primary||"UNASSIGNED";
+    if(!grouped.has(key))grouped.set(key,[]);
+    grouped.get(key).push(p);
+  }
+  const orderedKeys=[...grouped.keys()].sort((a,b)=>(POSITION_ORDER[a]??99)-(POSITION_ORDER[b]??99));
+  const listHtml=orderedKeys.map(key=>{
+    const label=key==="UNASSIGNED"?"Mevki belirtilmemiş":(POSITION_NAMES[key]||key);
+    const rows=grouped.get(key).map(p=>{
+      const t=agg.get(p.id),ovr=ovrOf(t),prefs=[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" · ")||"Mevki yok";
+      return `<article class="player-list-row" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#263944);flex-wrap:wrap">
+        <div class="pcard-avatar" style="flex:0 0 42px;width:42px;height:42px">${escapeHtml(playerInitials(p))}${p.shirt_number!=null?`<i>#${escapeHtml(p.shirt_number)}</i>`:""}</div>
+        <div style="flex:1 1 150px;min-width:130px"><strong>${escapeHtml(p.display_name||"Oyuncu")}</strong><div class="muted small">${p.username?"@"+escapeHtml(p.username):"—"} · ${escapeHtml(prefs)}</div></div>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px">
+          <span><b>${ovr??"—"}</b> <span class="muted">OVR</span></span>
+          <span><b>${t?t.m.size:0}</b> <span class="muted">Maç</span></span>
+          <span><b>${t?t.g:0}</b> <span class="muted">Gol</span></span>
+          <span><b>${t?t.a:0}</b> <span class="muted">Asist</span></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="action-btn" data-card-png="${p.id}">Kart</button>
+          ${manager?`<button class="action-btn" data-edit-player="${p.id}">Düzenle</button><button class="delete-btn" data-delete-player="${p.id}">Hesabı sil</button>`:""}
+        </div>
+      </article>`;
+    }).join("");
+    return `<section style="padding:4px 0 14px"><div class="row-between" style="padding:10px 0"><h3 style="margin:0">${escapeHtml(label)}</h3><span class="muted small">${grouped.get(key).length} oyuncu</span></div>${rows}</section>`;
+  }).join("");
+  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel"><div class="row-between"><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Birincil mevkiye göre</span></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
   if(manager)initBrandForm();
-  content.querySelectorAll("[data-card-png]").forEach(b=>b.addEventListener("click",async()=>{const pl=data.find(x=>x.id===b.dataset.cardPng);try{downloadBlob(await createPlayerCardPng(pl,agg.get(pl.id)),`kart-${normalizeUsername(pl.display_name||pl.username||"oyuncu")||"oyuncu"}.png`);toast("Oyuncu kartı indirildi.")}catch(err){toast(err.message)}}));
+  content.querySelectorAll("[data-card-png]").forEach(b=>b.addEventListener("click",async()=>{const pl=players.find(x=>x.id===b.dataset.cardPng);try{downloadBlob(await createPlayerCardPng(pl,agg.get(pl.id)),`kart-${normalizeUsername(pl.display_name||pl.username||"oyuncu")||"oyuncu"}.png`);toast("Oyuncu kartı indirildi.")}catch(err){toast(err.message)}}));
   if(manager)content.querySelectorAll("[data-edit-player]").forEach(b=>b.addEventListener("click",()=>openPlayerAdminEditor(players.find(p=>p.id===b.dataset.editPlayer))));
   if(manager)content.querySelectorAll("[data-delete-player]").forEach(b=>b.addEventListener("click",()=>deletePlayerAccount(players.find(p=>p.id===b.dataset.deletePlayer))));
   $("my-positions-form").addEventListener("submit",async e=>{
     e.preventDefault();const first=$("my-position-1").value,second=$("my-position-2").value||null,third=$("my-position-3").value||null;
     const chosen=[first,second,third].filter(Boolean);if(!first||new Set(chosen).size!==chosen.length){toast("1. mevkiyi seç; tercihler farklı olsun.");return}
     const {error}=await db.rpc("set_my_positions",{p_first:first,p_second:second,p_third:third});if(error){toast(error.message);return}
-    currentProfile.first_position=first;currentProfile.second_position=second;currentProfile.third_position=third;toast("Mevki tercihleri kaydedildi.");await renderPlayers();
+    currentProfile.first_position=first;currentProfile.second_position=second;currentProfile.third_position=third;toast("Mevkiler güncellendi.");await renderPlayers();
   });
 }
 function lineupFromPitch(rootId="formation-pitch"){return Array.from($(rootId).querySelectorAll("[data-lineup-slot]")).map(el=>({slot_id:el.dataset.slotId,position:el.dataset.position,player_id:el.value||null}))}
