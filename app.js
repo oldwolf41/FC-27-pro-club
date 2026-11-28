@@ -505,8 +505,11 @@ async function setApproval(id,status){
 async function renderTrackerSettings(){
   const content=$("page-content");
   if(!["captain","assistant"].includes(currentProfile?.role)){content.innerHTML='<div class="panel"><div class="empty">Bu alan yalnızca takım yöneticilerine açıktır.</div></div>';return}
-  const {data,error}=await db.from("tracker_teams").select("id,team_name,club_id,platform,division,tracker_url,is_active,created_at").order("created_at",{ascending:false});
-  if(error){content.innerHTML=`<div class="panel"><div class="empty">${escapeHtml(error.message)}<br>Supabase'te tracker_migration.sql dosyasını çalıştırdığını kontrol et.</div></div>`;return}
+  const [{data,error},{data:competitions, error:competitionsError}]=await Promise.all([
+    db.from("tracker_teams").select("id,team_name,club_id,platform,division,tracker_url,is_active,created_at").order("created_at",{ascending:false}),
+    db.from("team_competitions").select("id,event_type,title,starts_at").order("starts_at",{ascending:false})
+  ]);
+  if(error||competitionsError){content.innerHTML=`<div class="panel"><div class="empty">${escapeHtml((error||competitionsError).message)}<br>Supabase'te tracker_migration.sql dosyasını çalıştırdığını kontrol et.</div></div>`;return}
   let teams=data||[];
   if(!teams.length){
     const {data:created,error:createError}=await db.from("tracker_teams").insert({team_name:"SUVARILER",club_id:"178739",platform:"common-gen5",division:7,tracker_url:"https://proclubstracker.com/club/178739?platform=common-gen5&div=7",is_active:true,created_by:currentUser.id}).select().single();
@@ -514,6 +517,9 @@ async function renderTrackerSettings(){
     teams=[created];
   }
   const active=teams.find(t=>t.is_active);
+  const competitionList=competitions||[];
+  const typeNames={league:"Lig",tournament:"Turnuva",training:"Antrenman"};
+  const competitionOptions=selected=>'<option value="">Organizasyon seç</option>'+competitionList.map(c=>`<option value="${c.id}" ${String(c.id)===String(selected||"")?"selected":""}>${escapeHtml(typeNames[c.event_type]||"Organizasyon")} · ${escapeHtml(c.title)}</option>`).join("");
   const [rosterRes,mappingRes]=active?await Promise.all([
     db.from("profiles").select("id,username,display_name").eq("status","approved"),
     db.from("tracker_player_mappings").select("tracker_player_id,tracker_player_name,player_id").eq("tracker_team_id",active.id)
@@ -541,7 +547,10 @@ async function renderTrackerSettings(){
       ${teams.length?`<div class="table-wrap"><table><thead><tr><th>TAKIM</th><th>CLUB ID</th><th>PLATFORM</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${escapeHtml(t.team_name)}</td><td>${escapeHtml(t.club_id)}</td><td>${escapeHtml(t.platform)}</td><td>${t.is_active?'<span class="event-type event-lig">AKTİF</span>':'Pasif'}</td><td>${t.is_active?'<span class="muted small">Kullanımda</span>':`<button class="action-btn" data-activate-tracker="${t.id}">Yeniden etkinleştir</button>`}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Kayıt yok.</div>'}
     </div>
     <div class="panel"><div class="row-between"><div><p class="eyebrow">EA FC 27 VERİLERİ</p><h3>Son maçları Tracker'dan getir</h3></div><button class="action-btn green" id="tracker-fetch-matches" ${active?"":"disabled"}>Maçları Getir</button></div>
-      <p class="muted small">Oyuncuları mevcut takım listenle eşleştir. Eşleştirmeleri hatırlayacağız. Her maçı kontrol edip “Onayla ve istatistikleri aktar” dediğinde oyuncu istatistikleri kaydedilecek.</p><div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
+      <label style="margin:12px 0">Maçları hangi organizasyona ekleyelim?<select id="tracker-target-competition">${competitionOptions("")}</select></label>
+      <p class="muted small">Önce bir lig / turnuva / antrenman seç. Yeni aktaracağın maçlar bu organizasyona bağlanacak. Oyuncu eşleştirmeleri ve performansları korunur.</p><div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
+    </div>
+    <div class="panel"><h3>Daha önce aktarılan Tracker maçları</h3><p class="muted small">Organizasyona bağlı olmayan maçları buradan seçtiğin organizasyona taşıyabilirsin.</p><label>Hedef organizasyon<select id="tracker-move-competition">${competitionOptions("")}</select></label><div id="tracker-existing-matches"><div class="empty">Kayıtlı Tracker maçları yükleniyor…</div></div></div>
     </div>`;
   let fetchedMatches=[];
   const preview=$("tracker-match-preview");
@@ -557,15 +566,19 @@ async function renderTrackerSettings(){
     </article>`).join("")}</div>`;
     preview.querySelectorAll("[data-map-player]").forEach(sel=>sel.addEventListener("change",()=>{const m=fetchedMatches[Number(sel.dataset.mapMatch)],p=m.players[Number(sel.dataset.mapPlayer)];p.mappedPlayerId=sel.value||"";}));
     preview.querySelectorAll("[data-import-tracker-match]").forEach(btn=>btn.addEventListener("click",async()=>{
-      const i=Number(btn.dataset.importTrackerMatch),m=fetchedMatches[i],type=preview.querySelector(`[data-tracker-type="${i}"]`).value;
+      const i=Number(btn.dataset.importTrackerMatch),m=fetchedMatches[i],selectedCompetition=$("tracker-target-competition").value;
       if(!m||m.alreadyImported)return;
+      if(!selectedCompetition){toast("Önce maçların ekleneceği organizasyonu seç.");return}
+      const targetCompetition=competitionList.find(c=>String(c.id)===String(selectedCompetition));
+      if(!targetCompetition){toast("Seçilen organizasyon bulunamadı.");return}
+      const type=targetCompetition.event_type;
       const chosen=m.players.filter(p=>p.mappedPlayerId);
       const duplicateIds=chosen.map(p=>p.mappedPlayerId);
       if(new Set(duplicateIds).size!==duplicateIds.length){toast("Aynı takım oyuncusu maçta birden fazla Tracker oyuncusuna eşleştirilemez.");return}
       if(!confirm(`${m.opponent} maçı ${chosen.length} eşleşmiş oyuncunun istatistikleriyle onaylanıp aktarılsın mı?`))return;
       btn.disabled=true;btn.textContent="Aktarılıyor…";
       const {data:match,error:insertError}=await db.from("matches").insert({
-        opponent:m.opponent,match_type:type,match_date:m.matchDate,competition:`Tracker · ${m.sourceLabel}`,
+        competition_id:Number(targetCompetition.id),opponent:m.opponent,match_type:type,match_date:m.matchDate,competition:targetCompetition.title,
         home_away:null,goals_for:m.goalsFor,goals_against:m.goalsAgainst,formation:"4-3-3",lineup:[],
         created_by:currentUser.id,source:"tracker",tracker_team_id:active.id,tracker_match_id:m.matchId,
         review_status:"approved",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),
@@ -580,9 +593,49 @@ async function renderTrackerSettings(){
         const {error:statsError}=await db.from("player_stats").upsert(statsRows,{onConflict:"match_id,player_id"});
         if(statsError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Maç istatistikleri kaydedilemedi: "+statsError.message);return}
       }
-      fetchedMatches[i].alreadyImported=true;drawPreview();toast(`Maç onaylandı. ${chosen.length} oyuncunun istatistikleri aktarıldı.`);
+      const statByPlayer=new Map(chosen.map(p=>[p.mappedPlayerId,p]));
+      const mappedRoster=roster.filter(p=>statByPlayer.has(p.id));
+      const formationRows=FORMATIONS["4-3-3"],slotCounts={},remaining=[...mappedRoster];
+      const lineup=formationRows.flatMap(row=>row.map(pos=>{
+        slotCounts[pos]=(slotCounts[pos]||0)+1;
+        let index=remaining.findIndex(p=>(p.first_position||p.position)===pos);
+        if(index<0)index=remaining.findIndex(p=>[p.second_position,p.third_position].includes(pos));
+        if(index<0)index=0;
+        const player=remaining.length?remaining.splice(index,1)[0]:null;
+        return {slot_id:`${pos}-${slotCounts[pos]}`,position:pos,player_id:player?.id||null};
+      }));
+      const {error:lineupError}=await db.from("matches").update({lineup}).eq("id",match.id);
+      if(lineupError){toast("Maç kaydedildi ancak kadro dizilişi yazılamadı: "+lineupError.message)}
+      fetchedMatches[i].alreadyImported=true;drawPreview();toast(`Maç ${targetCompetition.title} organizasyonuna eklendi. ${chosen.length} oyuncunun istatistikleri aktarıldı.`);
+      await loadExistingTrackerMatches();
     }));
   };
+  async function loadExistingTrackerMatches(){
+    const box=$("tracker-existing-matches");if(!box)return;
+    const {data:rows,error:rowsError}=await db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").eq("source","tracker").eq("tracker_team_id",active?.id||"").order("match_date",{ascending:false});
+    if(rowsError){box.innerHTML=`<div class="empty">${escapeHtml(rowsError.message)}</div>`;return}
+    const unassigned=(rows||[]).filter(m=>!m.competition_id);
+    box.innerHTML=unassigned.length?`<div class="match-card-list">${unassigned.map(m=>`<article class="match-card"><div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${displayDateTime(m.match_date)} · ${m.goals_for??0}–${m.goals_against??0}</p></div></div><button class="action-btn green" data-move-tracker-match="${m.id}">Seçilen organizasyona taşı</button></article>`).join("")}</div>`:'<div class="empty">Organizasyona taşınmayı bekleyen Tracker maçı yok.</div>';
+    box.querySelectorAll("[data-move-tracker-match]").forEach(button=>button.addEventListener("click",async()=>{
+      const competitionId=$("tracker-move-competition").value;
+      const target=competitionList.find(c=>String(c.id)===String(competitionId));
+      if(!target){toast("Önce hedef organizasyonu seç.");return}
+      const id=button.dataset.moveTrackerMatch;
+      const {data:statRows,error:statError}=await db.from("player_stats").select("player_id").eq("match_id",id);
+      if(statError){toast(statError.message);return}
+      const ids=(statRows||[]).map(x=>x.player_id),playersForLineup=roster.filter(p=>ids.includes(p.id)),remaining=[...playersForLineup],counts={};
+      const lineup=FORMATIONS["4-3-3"].flatMap(row=>row.map(pos=>{
+        counts[pos]=(counts[pos]||0)+1;let index=remaining.findIndex(p=>(p.first_position||p.position)===pos);
+        if(index<0)index=remaining.findIndex(p=>[p.second_position,p.third_position].includes(pos));
+        if(index<0)index=0;const player=remaining.length?remaining.splice(index,1)[0]:null;
+        return {slot_id:`${pos}-${counts[pos]}`,position:pos,player_id:player?.id||null};
+      }));
+      const {error:updateError}=await db.from("matches").update({competition_id:Number(target.id),match_type:target.event_type,competition:target.title,lineup}).eq("id",id);
+      if(updateError){toast(updateError.message);return}
+      toast("Maç organizasyona taşındı; kadro eşleşmeleri de eklendi.");await loadExistingTrackerMatches();
+    }));
+  }
+  await loadExistingTrackerMatches();
   if(active)$("tracker-fetch-matches").addEventListener("click",async()=>{
     const btn=$("tracker-fetch-matches");btn.disabled=true;btn.textContent="Getiriliyor…";preview.innerHTML='<div class="empty">EA sunucusundan maçlar ve oyuncu performansları alınıyor…</div>';
     try{
