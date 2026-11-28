@@ -464,14 +464,14 @@ async function renderDaySquad(){
  const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
  const [rosterRes,compRes]=await Promise.all([
   db.from("profiles").select("id,username,display_name,shirt_number,first_position,second_position,third_position").eq("status","approved").order("display_name"),
-  db.from("team_competitions").select("id,event_type,title,starts_at,squad_formation,squad_lineup,squad_substitutes").order("starts_at",{ascending:false})
+  db.from("team_competitions").select("id,event_type,title,starts_at,status,squad_formation,squad_lineup,squad_substitutes").eq("status","active").order("starts_at",{ascending:false})
  ]);
  const error=rosterRes.error||compRes.error;if(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message)+'</div></div>';return}
  const players=sortPlayersByPosition(rosterRes.data||[]),comps=compRes.data||[];
  if(!comps.length){content.innerHTML='<div class="panel"><h3>Kadro Hazırla</h3><div class="empty">Önce Organizasyon bölümünden bir organizasyon oluşturmalısın.</div></div>';return}
  content.innerHTML='<div class="panel day-squad-panel"><div class="day-squad-heading"><div><p class="eyebrow">TAKIM TAKTİĞİ</p><h3>Kadro Hazırla</h3><p class="muted small">Her organizasyonun formasyonu ve kadrosu ayrı kaydedilir.</p></div><span class="day-squad-mark">11 + 7</span></div><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon seç.</div></div></div>';
  const compSelect=$("day-squad-competition"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
- let activeComp=null,activeLineup=[],activeSubs=[];
+ let activeComp=null,activeLineup=[],activeSubs=[],activeFormation="4-3-3";
  function selectedIds(){return [...lineupFromPitch().map(x=>x.player_id).filter(Boolean),...Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean)]}
  function drawBench(saved=[]){
   const used=new Set(lineupFromPitch().map(x=>x.player_id).filter(Boolean));
@@ -491,24 +491,24 @@ async function renderDaySquad(){
  function drawSelectedOrg(){
   activeComp=comps.find(c=>String(c.id)===String(compSelect.value));
   if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
-  const formation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
-  formationSelect.value=formation;formationSelect.disabled=!manager;
-  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+formation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div class="day-squad-actions">'+(manager?'<button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
-  drawFormation(formation,players,activeLineup,manager);
+  activeFormation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
+  formationSelect.value=activeFormation;formationSelect.disabled=!manager;
+  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div class="day-squad-actions">'+(manager?'<button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
+  drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager);
   drawBench(activeSubs);wireBenchSync();
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
   if(manager){
-   formationSelect.onchange=()=>{activeLineup=lineupFromPitch();editor.querySelector(".formation-pill").textContent=formationSelect.value;drawFormation(formationSelect.value,players,activeLineup,true);drawBench(activeSubs);wireBenchSync()}
+   formationSelect.addEventListener("change",()=>{activeLineup=lineupFromPitch("formation-pitch");activeFormation=formationSelect.value;editor.querySelector(".formation-pill").textContent=activeFormation;drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,true);drawBench(activeSubs);wireBenchSync()})
    editor.querySelector("#day-save-lineup").addEventListener("click",async()=>{
     const lineup=getLineup(),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
     if(lineup.filter(x=>x.player_id).length!==11){toast("İlk 11'deki tüm mevkileri doldur.");return}
     if(new Set(ids).size!==ids.length){toast("Bir oyuncuyu ilk 11 ve yedeklerde tekrar seçemezsin.");return}
-    const {error}=await db.from("team_competitions").update({squad_formation:formationSelect.value,squad_lineup:lineup,squad_substitutes:subs}).eq("id",activeComp.id);
+    const {error}=await db.from("team_competitions").update({squad_formation:activeFormation,squad_lineup:lineup,squad_substitutes:subs}).eq("id",activeComp.id);
     if(error){toast(error.message);return}
-    activeComp.squad_formation=formationSelect.value;activeComp.squad_lineup=lineup;activeComp.squad_substitutes=subs;activeLineup=lineup;activeSubs=subs;toast("Organizasyon kadrosu ve formasyonu kaydedildi.");
+    activeComp.squad_formation=activeFormation;activeComp.squad_lineup=lineup;activeComp.squad_substitutes=subs;activeLineup=lineup;activeSubs=subs;toast("Organizasyon kadrosu ve formasyonu kaydedildi.");
    });
   }
-  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(formationSelect.value,players,getLineup(),null,null,getSubs(),activeComp.title);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),null,null,getSubs(),activeComp.title);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
   editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(formationSelect.value,players,getLineup(),null,null,getSubs(),activeComp.title);await sharePng(blob,"organizasyon-kadrosu.png",activeComp.title+" kadrosu")}catch(err){toast(err.message)}});
  }
  compSelect.addEventListener("change",drawSelectedOrg);
