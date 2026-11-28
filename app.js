@@ -182,7 +182,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   let y=1010;
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 25px Arial";x.fillText("GOL VE ASİST KRALLIĞI",64,y);y+=28;
   const panelH=listRows*42+28;
-  roundRect(x, y, 464, panelH, 18,"#142e3a","#2c4a56");roundRect(x, y, 552, panelH, 464, 18,"#142e3a","#2c4a56");
+  roundRect(x, y, 464, panelH, 18,"#142e3a","#2c4a56");roundRect(x, y, 552, 464, panelH, 18,"#142e3a","#2c4a56");
   const drawList=(title,rows,left,right)=>{x.textAlign="left";x.fillStyle=accent;x.font="800 19px Arial";x.fillText(title,left,y+30);rows.forEach((v,i)=>{const yy=y+68+i*42;x.fillStyle="#f5f8f8";x.font="700 18px Arial";x.textAlign="left";x.fillText(fitCanvasText(x,v.name,right-left-85),left,yy);x.textAlign="right";x.fillStyle=accent;x.fillText(String(v.value),right,yy)});if(!rows.length){x.fillStyle="#8fa6af";x.font="600 17px Arial";x.fillText("Kayıt yok",left,y+68)}};
   drawList("GOLLER",scorers,88,490);drawList("ASİSTLER",assisters,570,990);y+=panelH+38;
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 25px Arial";x.fillText("MAÇ SONUÇLARI",64,y);y+=24;
