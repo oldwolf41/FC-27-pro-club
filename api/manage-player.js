@@ -17,8 +17,15 @@ module.exports = async function handler(req, res) {
     const caller=await who.json(), body=req.body||{}, playerId=String(body.playerId||"");
     if(!/^[0-9a-f-]{36}$/i.test(playerId)) return res.status(400).json({error:"Oyuncu kimliği geçersiz."});
     const callerRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(caller.id)}&select=id,role,status`,{headers});
-    const callerRows=await callerRes.json();
-    if(!callerRes.ok) return res.status(502).json({error:"Yetki kontrolünde profil bilgisi okunamadı."});
+    const callerBody=await callerRes.text();
+    let callerRows;
+    try { callerRows=JSON.parse(callerBody); } catch { callerRows=null; }
+    if(!callerRes.ok) {
+      console.error("Caller profile lookup failed:",callerRes.status,callerBody);
+      const detail=callerRows&&typeof callerRows.message==="string"?callerRows.message:(callerRows&&typeof callerRows.error==="string"?callerRows.error:"Supabase profil sorgusu başarısız.");
+      return res.status(502).json({error:"Yetki kontrolünde profil bilgisi okunamadı.",detail, supabase_status:callerRes.status});
+    }
+    if(!Array.isArray(callerRows)) return res.status(502).json({error:"Supabase profil yanıtı beklenen formatta değil."});
     if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
     if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
     if(!["owner","captain","assistant"].includes(callerRows[0].role)) return res.status(403).json({error:`Bu işlem yalnızca takım sahibi, kaptan ve yardımcı kaptana açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
