@@ -549,12 +549,7 @@ async function renderDaySquad(){
   drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager);
   drawBench(activeSubs);
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
-  async function getOverallAverageRatings(){
-   const {data:ratings,error}=await db.from("player_stats").select("player_id,rating,played").not("rating","is",null);
-   if(error)throw error;
-   const grouped={};(ratings||[]).forEach(r=>{if(r.played===false||r.rating===null||r.rating===undefined)return;(grouped[r.player_id]??=[]).push(Number(r.rating))});
-   return Object.fromEntries(Object.entries(grouped).map(([id,values])=>[id,values.reduce((a,b)=>a+b,0)/values.length]));
-  }
+  async function getOverallAverageRatings(){return (await fetchOverallPlayerStats()).averages;}
 
   if(manager){
 
@@ -674,11 +669,19 @@ async function renderCalendar(){
     toast("Kayıt silindi.");await renderCalendar();
   }));
 }
+async function fetchOverallPlayerStats(){
+  const rows=[];for(let from=0;;from+=1000){const {data,error}=await db.from("player_stats").select("player_id,match_id,goals,assists,rating,played").range(from,from+999);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break}
+  const totals=new Map();for(const row of rows){if(row.played===false)continue;const t=totals.get(row.player_id)||{goals:0,assists:0,matches:new Set(),ratings:[]};t.goals+=Number(row.goals)||0;t.assists+=Number(row.assists)||0;if(row.match_id!==null)t.matches.add(row.match_id);if(row.rating!==null&&row.rating!==undefined&&Number.isFinite(Number(row.rating)))t.ratings.push(Number(row.rating));totals.set(row.player_id,t)}
+  const averages={};for(const [id,t] of totals)if(t.ratings.length)averages[id]=t.ratings.reduce((a,b)=>a+b,0)/t.ratings.length;
+  return {rows,totals,averages};
+}
 async function renderStats(){
-  const content=$("page-content"),[playersRes,statsRes]=await Promise.all([db.from("profiles").select("id,display_name,username").eq("status","approved").order("display_name"),db.from("player_stats").select("player_id,match_id,goals,assists,rating,played")]);
-  const error=playersRes.error||statsRes.error;if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}</div>`;return}
-  const totals=new Map();for(const row of statsRes.data||[]){if(row.played===false)continue;const t=totals.get(row.player_id)||{goals:0,assists:0,matches:new Set(),ratings:[]};t.goals+=row.goals||0;t.assists+=row.assists||0;if(row.match_id!==null)t.matches.add(row.match_id);if(row.rating!==null)t.ratings.push(Number(row.rating));totals.set(row.player_id,t)}
-  content.innerHTML=`<div class="panel"><div class="row-between"><h3>Oyuncu istatistikleri</h3><span class="muted small">Rating ortalaması · 0–10</span></div><div class="table-wrap"><table><thead><tr><th>OYUNCU</th><th>MAÇ</th><th>GOL</th><th>ASİST</th><th>ORT. RATING</th></tr></thead><tbody>${playersRes.data.map(p=>{const t=totals.get(p.id)||{goals:0,assists:0,matches:new Set(),ratings:[]},avg=t.ratings.length?(t.ratings.reduce((a,b)=>a+b,0)/t.ratings.length).toFixed(1):"—";return `<tr><td>${escapeHtml(p.display_name||p.username||"Oyuncu")}</td><td>${t.matches.size}</td><td>${t.goals}</td><td>${t.assists}</td><td>${avg}</td></tr>`}).join("")}</tbody></table></div></div>`;
+  const content=$("page-content");let playersRes,overall;
+  try{[playersRes,overall]=await Promise.all([db.from("profiles").select("id,display_name,username").eq("status","approved").order("display_name"),fetchOverallPlayerStats()])}catch(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}</div>`;return}
+  if(playersRes.error){content.innerHTML=`<div class="empty">${escapeHtml(playersRes.error.message)}</div>`;return}
+  const players=playersRes.data||[];
+  const rows=players.map(p=>{const t=overall.totals.get(p.id)||{goals:0,assists:0,matches:new Set(),ratings:[]},avg=overall.averages[p.id],rating=avg===undefined?"—":avg.toFixed(1),tone=avg===undefined?"rating-none":avg>=8?"rating-gold":avg>=7?"rating-silver":"rating-bronze";return {p,t,rating,tone,avg}});
+  content.innerHTML=`<div class="panel stats-panel"><div class="row-between"><div><p class="eyebrow">SEZON PERFORMANSI</p><h3>Oyuncu istatistikleri</h3></div><span class="muted small">Tüm organizasyonlar · Genel rating</span></div><div class="table-wrap"><table class="stats-table"><thead><tr><th>OYUNCU</th><th>MAÇ</th><th>GOL</th><th>ASİST</th><th>GENEL RATING</th></tr></thead><tbody>${rows.map(({p,t,rating,tone})=>`<tr><td><strong>${escapeHtml(p.display_name||p.username||"Oyuncu")}</strong></td><td>${t.matches.size}</td><td>${t.goals}</td><td>${t.assists}</td><td><span class="overall-rating ${tone}">${rating}</span></td></tr>`).join("")}</tbody></table></div><p class="muted small stats-footnote">Genel rating, Tracker ve maç kayıtlarındaki tüm geçerli maç puanlarının ortalamasıdır.</p></div>`;
 }function normalizeUsername(value){return value.toLocaleLowerCase("tr-TR").replace(/[ıİ]/g,"i").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_]/g,"")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function refreshPendingCount(){
