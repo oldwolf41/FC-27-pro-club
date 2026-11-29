@@ -220,7 +220,7 @@ async function createResultPosterPng(match,roster,statRows){
   x.textAlign="center";x.fillStyle="#91a7af";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  ·  MAÇ AFİŞİ",540,1306);
   return blobOf(cv);
 }
-async async function renderPage(page){
+async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro Hazırla"};
