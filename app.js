@@ -366,10 +366,33 @@ async function renderPlayers(){
         const count=document.createElement("p");count.className="muted small";count.textContent=body.total+" hesap";wrap.appendChild(count);
         const table=document.createElement("table");table.className="data-table";table.style.width="100%";
         const head=document.createElement("thead"),hr=document.createElement("tr");
-        ["Kullanıcı","Ad","Rol","Durum","Kayıt"].forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);
+        ["Kullanıcı","Ad","Rol","Durum","Kayıt","İşlem"].forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);
         const tbody=document.createElement("tbody");
-        body.users.forEach(u=>{const tr=document.createElement("tr");[u.username?"@"+u.username:"—",u.display_name||"—",roleNames[u.role]||u.role,statusNames[u.status]||u.status,u.created_at?new Date(u.created_at).toLocaleDateString("tr-TR"):"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});tbody.appendChild(tr)});
+        body.users.forEach(u=>{
+          const tr=document.createElement("tr");
+          [u.username?"@"+u.username:"—",u.display_name||"—",roleNames[u.role]||u.role,statusNames[u.status]||u.status,u.created_at?new Date(u.created_at).toLocaleDateString("tr-TR"):"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});
+          const action=document.createElement("td");
+          if(u.id!==currentUser.id&&u.role!=="captain"){
+            const reset=document.createElement("button");reset.type="button";reset.className="action-btn";reset.textContent="Şifre sıfırla";reset.dataset.resetUser=u.id;reset.dataset.resetName=u.username||u.display_name||"oyuncu";action.appendChild(reset);
+          }else{action.textContent="—"}
+          tr.appendChild(action);tbody.appendChild(tr);
+        });
         table.appendChild(tbody);wrap.appendChild(table);target.replaceChildren(wrap);
+        wrap.querySelectorAll("[data-reset-user]").forEach(button=>button.addEventListener("click",async()=>{
+          const temporaryPassword=prompt(button.dataset.resetName+" için yeni geçici şifreyi belirle (en az 8 karakter):");
+          if(temporaryPassword===null)return;
+          if(temporaryPassword.length<8){toast("Şifre en az 8 karakter olmalı.");return}
+          if(!confirm(button.dataset.resetName+" kullanıcısının şifresi değiştirilsin mi?"))return;
+          button.disabled=true;button.textContent="İşleniyor…";
+          try{
+            const activeSession=(await db.auth.getSession()).data.session;
+            if(!activeSession)throw new Error("Oturum bulunamadı; yeniden giriş yap.");
+            const resetResponse=await fetch("/api/reset-user-password",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+activeSession.access_token},body:JSON.stringify({userId:button.dataset.resetUser,password:temporaryPassword})});
+            const resetBody=await resetResponse.json();if(!resetResponse.ok)throw new Error(resetBody.error||"Şifre sıfırlanamadı.");
+            toast("Şifre değiştirildi. Geçici şifreyi oyuncuya güvenli şekilde ilet.");
+            button.textContent="Şifre yenilendi";
+          }catch(err){toast(err.message);button.disabled=false;button.textContent="Şifre sıfırla"}
+        }));
       }catch(err){target.textContent=err.message;toast(err.message)}
       finally{loadBtn.disabled=false;loadBtn.textContent="Yenile"}
     });
