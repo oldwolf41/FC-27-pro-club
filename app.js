@@ -351,7 +351,7 @@ async function renderPlayers(){
   $("export-player-list").addEventListener("click",()=>{
     const csvRows=[["Grup","Oyuncu","Kullanıcı adı","Birincil mevki","İkinci mevki","Üçüncü mevki","Maç","Gol","Asist","OVR"]];
     groupLabels.filter(label=>grouped.get(label).length).forEach(label=>grouped.get(label).forEach(p=>{const t=agg.get(p.id);csvRows.push([label,p.display_name||"",p.username||"",p.first_position||p.position||"",p.second_position||"",p.third_position||"",t?t.m.size:0,t?t.g:0,t?t.a:0,ovrOf(t)??""])}));
-    const csv="\\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+    const csv="\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
     downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),"takim-oyuncu-listesi.csv");toast("Oyuncu listesi dışa aktarıldı.");
   });
   $("share-player-list").addEventListener("click",async()=>{
