@@ -394,3 +394,18 @@
 .stats-footnote{margin:12px 0 0}
 
 .stats-sort-btn{display:inline-flex;align-items:center;gap:7px;padding:5px 2px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;letter-spacing:.04em;cursor:pointer;white-space:nowrap}.stats-sort-btn:hover,.stats-sort-btn.sort-active{color:var(--green)}.sort-arrow{font-size:12px;opacity:.75}.stats-username{display:block;margin-top:3px;color:var(--muted);font-size:10px}.stats-table th{white-space:nowrap}
+
+
+/* Tracker maç kartlarında kadro bölümü kapalı başlar; başlığa dokununca açılır. */
+.tracker-lineup-details{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#111d26;overflow:hidden}
+.tracker-lineup-details>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;user-select:none}
+.tracker-lineup-details>summary::-webkit-details-marker{display:none}
+.tracker-lineup-title{font:700 14px 'Space Grotesk';color:var(--text)}
+.tracker-lineup-hint{margin-left:auto;color:var(--muted);font-size:11px}
+.tracker-lineup-chevron{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--panel2);color:var(--green);font-size:18px;transition:transform .18s}
+.tracker-lineup-details[open] .tracker-lineup-chevron{transform:rotate(180deg)}
+.tracker-lineup-content{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.tracker-lineup-content>.row-between{align-items:center;gap:12px}
+.tracker-lineup-content>.row-between h4{margin:10px 0}
+.tracker-lineup-content label{margin:8px 0}
+@media(max-width:620px){.tracker-lineup-details>summary{padding:13px 12px}.tracker-lineup-hint{font-size:10px}.tracker-lineup-content{padding:4px 8px 10px}}
