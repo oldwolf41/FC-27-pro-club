@@ -30,7 +30,7 @@
 .fm-name{max-width:100%;padding:3px 9px;border-radius:99px;background:#0c1d17d9;font-size:clamp(9px,2.4vw,12px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm-slot.empty .fm-name{background:transparent;color:#d3e9da;font-weight:600;opacity:.85}
 .picker-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:#000a;backdrop-filter:blur(3px)}
-.picker-sheet{width:min(100%,460px);max-height:82vh;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#1c2a34,#141f27);box-shadow:0 30px 80px #000a}
+.picker-sheet{width:min(100%,460px);max-height:82vh;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#1c2a34,#141f27);box-shadow:0 30px 80px #000a;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .picker-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .picker-head h3{margin:0;font:700 20px 'Space Grotesk'}
 .picker-search{margin:0}
@@ -45,7 +45,7 @@
 .picker-tag{padding:4px 8px;border-radius:99px;background:#2b3a45;color:#c5d0d5;font-size:10px;font-weight:800}
 .picker-tag.fit{background:#263b2a;color:var(--green)}
 .picker-clear{width:100%;padding:11px}
-@media(max-width:620px){.picker-overlay{align-items:flex-end;padding:0}.picker-sheet{width:100%;max-height:85vh;border-radius:20px 20px 0 0}.fm-rows{inset:3% 1%}.fm-pos{right:-9px;font-size:8px;min-width:21px}}
+@media(max-width:620px){.picker-overlay{align-items:flex-end;padding:0}.picker-sheet{width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - 8px);max-height:85vh;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}#adm-save{position:sticky;bottom:0;flex-shrink:0}.fm-rows{inset:3% 1%}.fm-pos{right:-9px;font-size:8px;min-width:21px}}
 .stats-save-bar{display:flex;justify-content:flex-end;margin-top:14px}.stats-save-bar .action-btn{padding:12px 20px;font-size:13px}
 /* ===== Aylık takvim ===== */
 .cal-panel{margin-bottom:14px}.cal-head h3{margin:0;text-transform:capitalize}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}.cal-dow{text-align:center;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);padding:4px 0}.cal-cell{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 2px 6px;border:1px solid var(--line);border-radius:11px;background:#101a22;color:var(--text)}.cal-cell.blank{border:0;background:transparent}.cal-cell b{font-size:13px}.cal-cell:hover:not(.blank){border-color:var(--green)}.cal-cell.today{border-color:#83c7ff;box-shadow:inset 0 0 0 1px #83c7ff66}.cal-cell.selected{background:#1b2f27;border-color:var(--green)}.cal-dots{display:flex;gap:3px;min-height:7px}.cal-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:0}.dot-lig{background:#83c7ff}.dot-turnuva{background:#d1a9ff}.dot-antrenman{background:#ffd27a}.dot-leave{background:#ff9ba2}.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11px;color:var(--muted)}.cal-legend span{display:inline-flex;align-items:center;gap:5px}.cal-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px}
