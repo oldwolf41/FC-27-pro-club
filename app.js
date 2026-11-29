@@ -854,3 +854,4 @@ if(configured){
 }else{
   $("auth-message").textContent="Kurulum için proje klasöründeki README dosyasını takip et.";
 }
+// Redeploy trigger: 2026-11-29
