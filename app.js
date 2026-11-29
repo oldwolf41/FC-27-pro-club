@@ -318,17 +318,16 @@ async function renderPlayers(){
   if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}</div>`;return}
   const players=sortPlayersByPosition(data||[]),statsRes=await db.from("player_stats").select("player_id,match_id,goals,assists,rating,played");
   const agg=playerAggregates(statsRes.data||[]);
-  const grouped=new Map();
+  const groupLabels=["Kaleci","Defans","Orta saha","Forvet","Mevki belirtilmemiş"];
+  const grouped=new Map(groupLabels.map(label=>[label,[]]));
   for(const p of players){
     const primary=p.first_position||p.position||"";
-    const key=primary||"UNASSIGNED";
-    if(!grouped.has(key))grouped.set(key,[]);
-    grouped.get(key).push(p);
+    const label=POSITION_GROUPS[primary]||"Mevki belirtilmemiş";
+    grouped.get(label).push(p);
   }
-  const orderedKeys=[...grouped.keys()].sort((a,b)=>(POSITION_ORDER[a]??99)-(POSITION_ORDER[b]??99));
-  const listHtml=orderedKeys.map(key=>{
-    const label=key==="UNASSIGNED"?"Mevki belirtilmemiş":(POSITION_NAMES[key]||key);
-    const rows=grouped.get(key).map(p=>{
+  const orderedKeys=groupLabels.filter(label=>grouped.get(label).length);
+  const listHtml=orderedKeys.map(label=>{
+    const rows=grouped.get(label).sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>{
       const t=agg.get(p.id),ovr=ovrOf(t),prefs=[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" · ")||"Mevki yok";
       return `<article class="player-list-row" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#263944);flex-wrap:wrap">
         <div class="pcard-avatar" style="flex:0 0 42px;width:42px;height:42px">${escapeHtml(playerInitials(p))}${p.shirt_number!=null?`<i>#${escapeHtml(p.shirt_number)}</i>`:""}</div>
@@ -347,7 +346,21 @@ async function renderPlayers(){
     }).join("");
     return `<section style="padding:4px 0 14px"><div class="row-between" style="padding:10px 0"><h3 style="margin:0">${escapeHtml(label)}</h3><span class="muted small">${grouped.get(key).length} oyuncu</span></div>${rows}</section>`;
   }).join("");
-  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel"><div class="row-between"><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Birincil mevkiye göre</span></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
+  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel"><div class="row-between" style="gap:10px;flex-wrap:wrap"><div><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Kaleci, defans, orta saha, forvet</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="action-btn" id="export-player-list">Dışa aktar</button><button type="button" class="action-btn" id="share-player-list">Paylaş</button></div></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
+  const playerListText=["TAKIM OYUNCU LİSTESİ",...groupLabels.filter(label=>grouped.get(label).length).flatMap(label=>[label.toLocaleUpperCase("tr-TR"),...grouped.get(label).sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>"- "+(p.display_name||p.username||"Oyuncu")+" ("+((POSITION_NAMES[p.first_position||p.position]||p.first_position||p.position||"Mevki yok"))+")")])].join("\n");
+  $("export-player-list").addEventListener("click",()=>{
+    const csvRows=[["Grup","Oyuncu","Kullanıcı adı","Birincil mevki","İkinci mevki","Üçüncü mevki","Maç","Gol","Asist","OVR"]];
+    groupLabels.filter(label=>grouped.get(label).length).forEach(label=>grouped.get(label).forEach(p=>{const t=agg.get(p.id);csvRows.push([label,p.display_name||"",p.username||"",p.first_position||p.position||"",p.second_position||"",p.third_position||"",t?t.m.size:0,t?t.g:0,t?t.a:0,ovrOf(t)??""])}));
+    const csv="\\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+    downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),"takim-oyuncu-listesi.csv");toast("Oyuncu listesi dışa aktarıldı.");
+  });
+  $("share-player-list").addEventListener("click",async()=>{
+    try{
+      if(navigator.share)await navigator.share({title:"Takım oyuncu listesi",text:playerListText});
+      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(playerListText);toast("Oyuncu listesi panoya kopyalandı.");}
+      else{downloadBlob(new Blob([playerListText],{type:"text/plain;charset=utf-8"}),"takim-oyuncu-listesi.txt");toast("Paylaşım desteklenmiyor; liste indirildi.");}
+    }catch(err){if(err.name!=="AbortError")toast("Paylaşım açılamadı.");}
+  });
   if(manager){
     const panel=document.createElement("div");panel.className="panel";
     panel.innerHTML="<div class=\"row-between\"><h3>Tüm kullanıcı hesapları</h3><button class=\"action-btn\" id=\"load-all-users\">Listeyi getir</button></div><div id=\"all-users-list\" class=\"muted small\">Kayıtlı, bekleyen ve onaylı tüm hesapları görüntüle.</div>";
