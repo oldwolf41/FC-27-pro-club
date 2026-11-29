@@ -348,6 +348,32 @@ async function renderPlayers(){
     return `<section style="padding:4px 0 14px"><div class="row-between" style="padding:10px 0"><h3 style="margin:0">${escapeHtml(label)}</h3><span class="muted small">${grouped.get(key).length} oyuncu</span></div>${rows}</section>`;
   }).join("");
   content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel"><div class="row-between"><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Birincil mevkiye göre</span></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
+  if(manager){
+    const panel=document.createElement("div");panel.className="panel";
+    panel.innerHTML="<div class=\"row-between\"><h3>Tüm kullanıcı hesapları</h3><button class=\"action-btn\" id=\"load-all-users\">Listeyi getir</button></div><div id=\"all-users-list\" class=\"muted small\">Kayıtlı, bekleyen ve onaylı tüm hesapları görüntüle.</div>";
+    content.appendChild(panel);
+    const loadBtn=panel.querySelector("#load-all-users"),target=panel.querySelector("#all-users-list");
+    loadBtn.addEventListener("click",async()=>{
+      loadBtn.disabled=true;loadBtn.textContent="Yükleniyor…";target.textContent="Kullanıcılar getiriliyor…";
+      try{
+        const sessionResult=await db.auth.getSession(),session=sessionResult.data.session;
+        if(!session)throw new Error("Oturum bulunamadı; yeniden giriş yap.");
+        const response=await fetch("/api/list-users",{headers:{Authorization:"Bearer "+session.access_token}});
+        const body=await response.json();if(!response.ok)throw new Error(body.error||"Liste alınamadı.");
+        const statusNames={approved:"Onaylı",pending:"Onay bekliyor",rejected:"Reddedildi",profil_yok:"Profil kaydı yok"};
+        const roleNames={captain:"Kaptan",assistant:"Yardımcı kaptan",player:"Oyuncu",profil_yok:"Tanımsız"};
+        const wrap=document.createElement("div");
+        const count=document.createElement("p");count.className="muted small";count.textContent=body.total+" hesap";wrap.appendChild(count);
+        const table=document.createElement("table");table.className="data-table";table.style.width="100%";
+        const head=document.createElement("thead"),hr=document.createElement("tr");
+        ["Kullanıcı","Ad","Rol","Durum","Kayıt"].forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);
+        const tbody=document.createElement("tbody");
+        body.users.forEach(u=>{const tr=document.createElement("tr");[u.username?"@"+u.username:"—",u.display_name||"—",roleNames[u.role]||u.role,statusNames[u.status]||u.status,u.created_at?new Date(u.created_at).toLocaleDateString("tr-TR"):"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});tbody.appendChild(tr)});
+        table.appendChild(tbody);wrap.appendChild(table);target.replaceChildren(wrap);
+      }catch(err){target.textContent=err.message;toast(err.message)}
+      finally{loadBtn.disabled=false;loadBtn.textContent="Yenile"}
+    });
+  }
   if(manager)initBrandForm();
   content.querySelectorAll("[data-card-png]").forEach(b=>b.addEventListener("click",async()=>{const pl=players.find(x=>x.id===b.dataset.cardPng);try{downloadBlob(await createPlayerCardPng(pl,agg.get(pl.id)),`kart-${normalizeUsername(pl.display_name||pl.username||"oyuncu")||"oyuncu"}.png`);toast("Oyuncu kartı indirildi.")}catch(err){toast(err.message)}}));
   if(manager)content.querySelectorAll("[data-edit-player]").forEach(b=>b.addEventListener("click",()=>openPlayerAdminEditor(players.find(p=>p.id===b.dataset.editPlayer))));
