@@ -372,7 +372,7 @@ async function renderPlayers(){
           const tr=document.createElement("tr");
           [u.username?"@"+u.username:"—",u.display_name||"—",roleNames[u.role]||u.role,statusNames[u.status]||u.status,u.created_at?new Date(u.created_at).toLocaleDateString("tr-TR"):"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});
           const action=document.createElement("td");
-          if(u.id!==currentUser.id&&u.role!=="captain"){
+          if(currentProfile.role==="captain"&&u.id!==currentUser.id&&u.role!=="captain"){
             const reset=document.createElement("button");reset.type="button";reset.className="action-btn";reset.textContent="Şifre sıfırla";reset.dataset.resetUser=u.id;reset.dataset.resetName=u.username||u.display_name||"oyuncu";action.appendChild(reset);
           }else{action.textContent="—"}
           tr.appendChild(action);tbody.appendChild(tr);
