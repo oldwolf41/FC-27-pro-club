@@ -1,4 +1,4 @@
-const CACHE_NAME = "fc27-pro-club-v29";
+const CACHE_NAME = "fc27-pro-club-v30";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -32,23 +32,37 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Yalnızca aynı kaynaktaki GET isteklerini ele al.
-  // Supabase/API istekleri ve CDN dosyaları cache'e alınmaz.
+  // API ve CDN isteklerini Service Worker önbelleğine alma.
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
+  // Uygulama kabuğu her zaman önce sunucudan kontrol edilir.
+  // Böylece yeni app.js / styles.css sürümleri eski cache nedeniyle takılı kalmaz.
+  const isAppAsset = request.mode === "navigate" ||
+    request.destination === "script" ||
+    request.destination === "style" ||
+    /\\.(html|js|css|webmanifest)$/.test(url.pathname);
+
+  if (isAppAsset) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          if (response.ok) {
+            const copy = response.clone();
+            const key = request.mode === "navigate" ? "./index.html" : request;
+            caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
+          }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(async () => {
+          const cached = await caches.match(request) || await caches.match("./index.html");
+          if (cached) return cached;
+          return Response.error();
+        })
     );
     return;
   }
 
+  // Görseller gibi diğer statik dosyalar çevrimdışı kullanım için cache-first.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
