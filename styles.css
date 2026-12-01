@@ -430,3 +430,14 @@
 .profile-advanced-metrics .profile-metric{padding:10px}
 .profile-advanced-metrics .profile-metric strong{font-size:19px}
 @media(max-width:620px){.profile-advanced-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-hex{width:min(100%,340px)}}
+
+/* Player career tabs and radar readability improvements */
+.player-profile-sheet{box-sizing:border-box;overflow-x:hidden}
+.profile-category-tabs{display:flex!important;align-items:center!important;gap:8px!important;width:100%;min-width:0;min-height:48px;height:auto!important;padding:5px 2px 10px!important;margin:12px 0 14px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;overscroll-behavior-x:contain}
+.profile-category-tab{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-height:38px!important;height:auto!important;line-height:1.2!important;padding:9px 14px!important;white-space:nowrap!important;visibility:visible!important;opacity:1!important}
+.profile-hex-wrap{min-height:270px;padding:12px 0 6px;overflow:visible}
+.profile-hex{display:block;width:min(100%,380px);height:auto;max-height:none;margin:0 auto;overflow:visible}
+.profile-hex .hex-data{fill:rgba(167,243,107,.2);stroke:var(--green);stroke-width:2.8;stroke-linejoin:round}
+.profile-hex .hex-label{font-size:9px}
+.profile-hex .hex-value{font-size:10px}
+@media(max-width:620px){.profile-category-tabs{min-height:46px}.profile-category-tab{min-height:38px;padding:9px 12px!important;font-size:11px!important}.profile-hex{width:min(100%,340px)}}
