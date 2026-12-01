@@ -380,16 +380,16 @@ async function openPlayerProfile(playerId){
    const radar=[
     {label:"Bitiricilik",value:Math.min(100,(goals/Math.max(1,appearances))*65+(avgAdv("shotsOnTarget")*10))},
     {label:"Oyun kurma",value:Math.min(100,(assists/Math.max(1,appearances))*55+avgAdv("throughPasses")*12)},
-    {label:"Pas",value:passPct===null?0:passPct},
-    {label:"Savunma",value:Math.min(100,(avgAdv("tacklesWon")+avgAdv("interceptions")+avgAdv("cleanTackles"))*12)},
-    {label:"Dripling",value:Math.min(100,avgAdv("dribbles")*18)},
+    {label:"Pas",value:advCount&&passPct!==null?passPct:null},
+    {label:"Savunma",value:advCount?Math.min(100,(avgAdv("tacklesWon")+avgAdv("interceptions")+avgAdv("cleanTackles"))*12):null},
+    {label:"Dripling",value:advCount?Math.min(100,avgAdv("dribbles")*18):null},
     {label:"Rating",value:avg===null?0:Math.min(100,avg*10)}
    ];
    const center={x:160,y:132},radius=88,angles=[-90,-30,30,90,150,210];
    const point=(a,r)=>({x:center.x+Math.cos(a*Math.PI/180)*r,y:center.y+Math.sin(a*Math.PI/180)*r});
    const polygon=scale=>angles.map(a=>{const q=point(a,radius*scale);return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
-   const radarPoints=radar.map((item,i)=>{const q=point(angles[i],radius*item.value/100);return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
-   const radarLabels=radar.map((item,i)=>{const q=point(angles[i],radius+24);return '<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4).toFixed(1)+'" text-anchor="middle" class="hex-label">'+item.label+'</text><text x="'+q.x.toFixed(1)+'" y="'+(q.y+17).toFixed(1)+'" text-anchor="middle" class="hex-value">'+Math.round(item.value)+'</text>'}).join("");
+   const radarPoints=radar.map((item,i)=>{const q=point(angles[i],radius*(item.value||0)/100);return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
+   const radarLabels=radar.map((item,i)=>{const q=point(angles[i],radius+24);return '<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4).toFixed(1)+'" text-anchor="middle" class="hex-label">'+item.label+'</text><text x="'+q.x.toFixed(1)+'" y="'+(q.y+17).toFixed(1)+'" text-anchor="middle" class="hex-value">'+(item.value===null?'—':Math.round(item.value))+'</text>'}).join("");
    const hexGraph='<section class="profile-section"><div class="row-between"><h4>Performans profili · Hex Graph</h4><span class="muted small">'+(advCount?advCount+" Tracker maçı":"Mevcut maç verileri")+'</span></div><div class="profile-hex-wrap"><svg class="profile-hex" viewBox="0 0 320 290" role="img" aria-label="Oyuncu performans radar grafiği"><polygon points="'+polygon(1)+'" class="hex-grid"/><polygon points="'+polygon(.75)+'" class="hex-grid"/><polygon points="'+polygon(.5)+'" class="hex-grid"/><polygon points="'+polygon(.25)+'" class="hex-grid"/>'+angles.map(a=>{const q=point(a,radius);return '<line x1="'+center.x+'" y1="'+center.y+'" x2="'+q.x+'" y2="'+q.y+'" class="hex-axis"/>'}).join("")+'<polygon points="'+radarPoints+'" class="hex-data"/>'+radarLabels+'</svg></div><p class="muted small">Değerler 0–100 performans endeksidir; seçili kategoriye göre yeniden hesaplanır. Pas, savunma ve dripling değerleri Tracker verisi bulunan maçlardan hesaplanır.</p></section>';
    const advancedMetrics=advCount?'<section class="profile-section"><h4>Detaylı performans ortalamaları · Maç başı</h4><div class="profile-metrics profile-advanced-metrics"><div class="profile-metric"><span>PAS İSABETİ</span><strong>'+(passPct===null?"—":passPct.toFixed(1)+"%")+'</strong></div><div class="profile-metric"><span>TAMAMLANAN PAS</span><strong>'+avgAdv("passesCompleted").toFixed(1)+'</strong></div><div class="profile-metric"><span>ŞUT</span><strong>'+avgAdv("shots").toFixed(1)+'</strong></div><div class="profile-metric"><span>İSABETLİ ŞUT</span><strong>'+avgAdv("shotsOnTarget").toFixed(1)+'</strong></div><div class="profile-metric"><span>MÜDAHALE</span><strong>'+avgAdv("tacklesWon").toFixed(1)+'</strong></div><div class="profile-metric"><span>TOP KAPMA</span><strong>'+avgAdv("interceptions").toFixed(1)+'</strong></div><div class="profile-metric"><span>TEMİZ MÜDAHALE</span><strong>'+avgAdv("cleanTackles").toFixed(1)+'</strong></div><div class="profile-metric"><span>DRİPLİNG</span><strong>'+avgAdv("dribbles").toFixed(1)+'</strong></div></div></section>':'';
 
