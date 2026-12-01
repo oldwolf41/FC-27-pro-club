@@ -223,13 +223,14 @@ async function createResultPosterPng(match,roster,statRows){
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Maçlar & Kadrolar",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro Hazırla"};
+  const titles={overview:"Genel Bakış",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"Lig Takibi",calendar:"Takvim",stats:"İstatistikler",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro Hazırla"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="approvals"){await renderApprovals();return}
   if(page==="tracker"){await renderTrackerSettings();return}
   if(page==="squad"){await renderSquad();return}
   if(page==="daySquad"){await renderDaySquad();return}
   if(page==="matches"){await renderMatches();return}
+  if(page==="league"){await renderLeagueTracking();return}
   if(page==="calendar"){await renderCalendar();return}
   if(page==="stats"){await renderStats();return}
   if(page==="overview"){await renderOverview();return}
@@ -657,6 +658,71 @@ async function renderDaySquad(){
  formationSelect.addEventListener("input",()=>formationSelect.dispatchEvent(new Event("change"))); compSelect.addEventListener("change",drawSelectedOrg);
 }
 
+const NEX_VENOM_FIXTURES=[[1,"2026-11-24","22:33","3 Silahşörler","away",0,2],[2,"2026-11-24","22:30","Baston Villa FC","home",0,3],[3,"2026-11-24","23:18","Yankutball","home",1,0],[4,"2026-12-01","22:00","Anatolian Lions","home",null,null],[5,"2026-12-01","22:30","İstanbulbirliği FK","away",null,null],[6,"2026-12-01","23:00","Visage","away",null,null],[7,"2026-12-08","22:00","ANATOMY","home",null,null],[8,"2026-12-08","22:30","Beykoz Espor","home",null,null],[9,"2026-12-08","23:00","Turan-eSK","away",null,null],[10,"2026-12-15","22:00","BABATOMYFC","away",null,null],[11,"2026-12-15","22:30","SENSE FC","home",null,null],[12,"2026-12-15","23:00","ALTAIR eSports","home",null,null],[13,"2026-12-22","22:00","BETON UNİTED","away",null,null],[14,"2026-12-22","22:30","Redus EFC","away",null,null],[15,"2026-12-22","23:00","Manz eFC","home",null,null],[16,"2026-12-29","22:00","3 Silahşörler","home",null,null],[17,"2026-12-29","22:30","Baston Villa FC","away",null,null],[18,"2026-12-29","23:00","Yankutball","away",null,null],[19,"2027-01-05","22:00","Anatolian Lions","away",null,null],[20,"2027-01-05","22:30","İstanbulbirliği FK","home",null,null],[21,"2027-01-05","23:00","Visage","home",null,null],[22,"2027-01-12","22:00","ANATOMY","away",null,null],[23,"2027-01-12","22:30","Beykoz Espor","away",null,null],[24,"2027-01-12","23:00","Turan-eSK","home",null,null],[25,"2027-01-19","22:00","BABATOMYFC","home",null,null],[26,"2027-01-19","22:30","SENSE FC","away",null,null],[27,"2027-01-19","23:00","ALTAIR eSports","away",null,null],[28,"2027-01-26","22:00","BETON UNİTED","home",null,null],[29,"2027-01-26","22:30","Redus EFC","home",null,null],[30,"2027-01-26","23:00","Manz eFC","away",null,null]];
+const NEX_STANDINGS_SOURCE=[["ALTAIR eSports","ALT"],["BETON UNİTED","BTN"],["Redus EFC","DUS"],["Manz eFC","MNZ"],["Beykoz Espor","BES"],["Turan-eSK","TRN"],["RB BORİON","RBB"],["SENSE FC","SNS"],["Anatolian Lions","ANT"],["İstanbulbirliği FK","ISB"],["Visage","VSG"],["ANATOMY","AFC"],["REDBOURNE","RED"],["3 Silahşörler","3S"],["Baston Villa FC","BFC"],["Yankutball","YAN"]];
+
+function nexFixtureIso(date,time){return new Date(date+"T"+time+":00+03:00").toISOString()}
+function nexOpponentKey(value){return String(value||"").toLocaleLowerCase("tr-TR").replace(/[^\\p{L}\\p{N}]/gu,"")}
+async function importNexVenomFixtures(){
+  if(!["captain","assistant"].includes(currentProfile.role)){toast("Bu aktarımı yalnızca kaptanlar yapabilir.");return}
+  const button=$("nex-import-fixtures");if(button){button.disabled=true;button.textContent="Fikstür aktarılıyor…"}
+  try{
+    const [orgRes,matchRes]=await Promise.all([
+      db.from("team_competitions").select("id,title,event_type"),
+      db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against")
+    ]);
+    if(orgRes.error)throw orgRes.error;if(matchRes.error)throw matchRes.error;
+    const orgs=orgRes.data||[],matches=matchRes.data||[];let made=0,linked=0,createdMatches=0;
+    for(const f of NEX_VENOM_FIXTURES){
+      const [week,date,time,opponent,venue,ourGoals,theirGoals]=f;
+      const title="NEX Süper Lig - "+week+". Hafta";
+      let org=orgs.find(x=>x.title===title&&x.event_type==="league");
+      if(!org){
+        const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:nexFixtureIso(date,time),note:"FC 27 1. SEZON · NEX Süper Lig",created_by:currentUser.id}).select("id,title,event_type").single();
+        if(error)throw error;org=data;orgs.push(org);made++;
+      }
+      const key=nexOpponentKey(opponent),day=date;
+      const existing=matches.find(m=>nexOpponentKey(m.opponent)===key&&m.match_date&&new Date(m.match_date).toISOString().slice(0,10)===day);
+      if(existing){
+        if(String(existing.competition_id)!==String(org.id)){
+          const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);
+          if(error)throw error;existing.competition_id=org.id;linked++;
+        }
+      }else{
+        const isHome=venue==="home";
+        const {data,error}=await db.from("matches").insert({
+          competition_id:org.id,opponent,match_type:"league",match_date:nexFixtureIso(date,time),competition:title,
+          goals_for:ourGoals===null?null:(isHome?ourGoals:theirGoals),
+          goals_against:theirGoals===null?null:(isHome?theirGoals:ourGoals),
+          created_by:currentUser.id
+        }).select("id,competition_id,opponent,match_date").single();
+        if(error)throw error;matches.push(data);createdMatches++;
+      }
+    }
+    toast(`NEX fikstürü hazır: ${made} organizasyon oluşturuldu, ${linked} mevcut maç bağlandı, ${createdMatches} maç eklendi.`);
+    await renderLeagueTracking();
+  }catch(error){toast("Aktarım tamamlanamadı: "+(error.message||"Bilinmeyen hata"))}
+  finally{if(button){button.disabled=false;button.textContent="NEX fikstürünü organizasyonlara aktar"}}
+}
+async function renderLeagueTracking(){
+  const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
+  const {data:matches,error}=await db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against,competition").order("match_date",{ascending:true});
+  if(error){content.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';return}
+  const nex=(matches||[]).filter(m=>(m.competition||"").toLocaleLowerCase("tr-TR").includes("nex süper lig")||NEX_VENOM_FIXTURES.some(f=>nexOpponentKey(f[3])===nexOpponentKey(m.opponent)&&m.match_date&&new Date(m.match_date).toISOString().slice(0,10)===f[1]));
+  const rows=NEX_VENOM_FIXTURES.map(f=>{
+    const [week,date,time,opponent,venue,our,their]=f;
+    const m=nex.find(x=>nexOpponentKey(x.opponent)===nexOpponentKey(opponent)&&x.match_date&&new Date(x.match_date).toISOString().slice(0,10)===date);
+    const played=m&&m.goals_for!==null&&m.goals_against!==null;
+    return {week,date,time,opponent,venue,match:m,played,score:played?m.goals_for+" – "+m.goals_against:our===null?"—":(venue==="home"?our+" – "+their:their+" – "+our)};
+  });
+  const completed=rows.filter(x=>x.played).length;
+  const table=NEX_STANDINGS_SOURCE.map((t,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(t[0])+'</strong><small>'+escapeHtml(t[1])+'</small></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>').join("");
+  content.innerHTML=`<div class="nex-league-hero panel"><div><p class="eyebrow">FC 27 · 1. SEZON</p><h3>NEX Süper Lig</h3><p>Venom FC · Resmî lig fikstürü</p></div><div class="nex-hero-count"><strong>${completed}/30</strong><small>SONUÇLANAN MAÇ</small></div></div>
+  <div class="nex-league-actions">${manager?'<button class="action-btn green" id="nex-import-fixtures">NEX fikstürünü organizasyonlara aktar</button>':""}<a class="action-btn" href="https://nexleagues.com/teams/VNM?view=fikstur" target="_blank" rel="noopener">Resmî fikstürü aç ↗</a><a class="action-btn" href="https://nexleagues.com/leagues/nex-super-lig" target="_blank" rel="noopener">Resmî puan durumunu aç ↗</a></div>
+  <div class="panel"><div class="row-between"><h3>Venom FC fikstürü</h3><span class="muted small">30 hafta · 3 maç / maç günü</span></div><div class="nex-fixture-list">${rows.map(r=>`<article class="nex-fixture-row"><div class="nex-week">HAFTA <b>${r.week}</b></div><div class="nex-fixture-main"><strong>${r.venue==="home"?"Venom FC":" "+escapeHtml(r.opponent)} <span>${r.venue==="home"?"—":"vs"}</span> ${r.venue==="home"?escapeHtml(r.opponent):"Venom FC"}</strong><small>${displayDateTime(nexFixtureIso(r.date,r.time))}</small></div><div class="nex-fixture-score ${r.played?"is-played":""}">${r.score}</div><span class="nex-fixture-status">${r.played?"Tamamlandı":"Planlandı"}</span></article>`).join("")}</div></div>
+  <div class="panel"><div class="row-between"><h3>NEX Süper Lig puan durumu</h3><span class="muted small">Resmî kaynak</span></div><div class="nex-source-warning"><strong>Kaynak verisi şu anda tutarsız.</strong> Nex League sayfası 16 takımı 0 maç ve 0 puanla gösteriyor; Venom FC listede görünmüyor. Fikstürde ise 3 maç tamamlanmış durumda. Yanlış sıralama göstermemek için aşağıdaki tablo kaynakta görünen değerleri aynen yansıtır; güncel puan durumu olarak yorumlanmamalıdır.</div><div class="table-wrap"><table class="nex-standings-table"><thead><tr><th>#</th><th>TAKIM</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>P</th></tr></thead><tbody>${table}</tbody></table></div><p class="muted small">Kaynak: Nex League · FC 27 1. SEZON · <a href="https://nexleagues.com/leagues/nex-super-lig" target="_blank" rel="noopener">Puan durumu sayfası</a></p></div>`;
+  if(manager)$("nex-import-fixtures")?.addEventListener("click",importNexVenomFixtures);
+}
 async function renderMatches(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role),[compsRes,matchesRes]=await Promise.all([db.from("team_competitions").select("id,event_type,title,starts_at,location,note,status").order("starts_at",{ascending:false}),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,location,home_away,goals_for,goals_against,formation,lineup").order("match_date",{ascending:false})]);
   const error=compsRes.error||matchesRes.error;if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}<br>Güncel username_migration.sql dosyasını Supabase’te çalıştır.</div>`;return}
