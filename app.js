@@ -367,7 +367,7 @@ async function openPlayerProfile(playerId){
   if(allMatchStats.error)throw allMatchStats.error;
   const sheet=overlay.querySelector(".player-profile-sheet");
   let active="all";
-  const labels=[["all","Genel"],["next","NEXT Lig"],["eml","EML Lig"],["tournament","Turnuvalar"],["training","Antrenmanlar"]];
+  const labels=[["all","Genel"],["next","NEXT Lig"],["eml","EML Lig"],["otherLeague","Diğer Lig"],["tournament","Turnuvalar"],["training","Antrenmanlar"]];
   const render=()=>{
    const selected=active==="all"?rowsWithMatch:rowsWithMatch.filter(r=>matchCategory(r.match,comps.get(String(r.match.competition_id)))===active);
    const goals=selected.reduce((n,r)=>n+(Number(r.goals)||0),0),assists=selected.reduce((n,r)=>n+(Number(r.assists)||0),0),ratings=selected.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),avg=ratings.length?ratings.reduce((n,v)=>n+v,0)/ratings.length:null,history=selected.slice().sort((a,b)=>new Date(b.match.match_date||0)-new Date(a.match.match_date||0)),appearances=new Set(history.map(r=>String(r.match_id))).size;
@@ -377,21 +377,27 @@ async function openPlayerProfile(playerId){
    const advanced=history.map(r=>advancedByMatch.get(String(r.match_id))).filter(Boolean),advCount=advanced.length;
    const sumAdv=k=>advanced.reduce((n,x)=>n+(Number(x[k])||0),0),avgAdv=k=>advCount?sumAdv(k)/advCount:0;
    const passTotal=sumAdv("passesCompleted")+sumAdv("passesFailed"),passPct=passTotal?sumAdv("passesCompleted")/passTotal*100:null;
+   const clampScore=(value,max)=>Number.isFinite(value)?Math.max(0,Math.min(100,value/Math.max(0.001,max)*100)):null;
+   const perMatch=k=>advCount?sumAdv(k)/advCount:null;
+   const avgPasses=perMatch("passesCompleted");
+   const avgDefense=advCount?(sumAdv("tacklesWon")+sumAdv("interceptions")+sumAdv("cleanTackles"))/advCount:null;
+   const avgRecoveries=perMatch("possessionWon");
+   const avgDribbles=perMatch("dribbles");
    const radar=[
-    {label:"Bitiricilik",value:Math.min(100,(goals/Math.max(1,appearances))*65+(avgAdv("shotsOnTarget")*10))},
-    {label:"Oyun kurma",value:Math.min(100,(assists/Math.max(1,appearances))*55+avgAdv("throughPasses")*12)},
-    {label:"Pas",value:advCount&&passPct!==null?passPct:null},
-    {label:"Savunma",value:advCount?Math.min(100,(avgAdv("tacklesWon")+avgAdv("interceptions")+avgAdv("cleanTackles"))*12):null},
-    {label:"Dripling",value:advCount?Math.min(100,avgAdv("dribbles")*18):null},
-    {label:"Rating",value:avg===null?0:Math.min(100,avg*10)}
+    {label:"Rating",value:avg===null?null:Math.max(0,Math.min(100,avg*10))},
+    {label:"Pas isabeti",value:passPct===null?null:passPct},
+    {label:"Pas hacmi",value:avgPasses===null?null:clampScore(avgPasses,40)},
+    {label:"Savunma",value:avgDefense===null?null:clampScore(avgDefense,4)},
+    {label:"Top kazanma",value:avgRecoveries===null?null:clampScore(avgRecoveries,6)},
+    {label:"Dripling",value:avgDribbles===null?null:clampScore(avgDribbles,3)}
    ];
-   const center={x:160,y:132},radius=88,angles=[-90,-30,30,90,150,210];
+   const center={x:160,y:145},radius=82,angles=[-90,-30,30,90,150,210];
    const point=(a,r)=>({x:center.x+Math.cos(a*Math.PI/180)*r,y:center.y+Math.sin(a*Math.PI/180)*r});
    const polygon=scale=>angles.map(a=>{const q=point(a,radius*scale);return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
-   const radarPoints=radar.map((item,i)=>{const q=point(angles[i],radius*(item.value||0)/100);return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
-   const radarLabels=radar.map((item,i)=>{const q=point(angles[i],radius+24);return '<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4).toFixed(1)+'" text-anchor="middle" class="hex-label">'+item.label+'</text><text x="'+q.x.toFixed(1)+'" y="'+(q.y+17).toFixed(1)+'" text-anchor="middle" class="hex-value">'+(item.value===null?'—':Math.round(item.value))+'</text>'}).join("");
-   const hexGraph='<section class="profile-section"><div class="row-between"><h4>Performans profili · Hex Graph</h4><span class="muted small">'+(advCount?advCount+" Tracker maçı":"Mevcut maç verileri")+'</span></div><div class="profile-hex-wrap"><svg class="profile-hex" viewBox="0 0 320 290" role="img" aria-label="Oyuncu performans radar grafiği"><polygon points="'+polygon(1)+'" class="hex-grid"/><polygon points="'+polygon(.75)+'" class="hex-grid"/><polygon points="'+polygon(.5)+'" class="hex-grid"/><polygon points="'+polygon(.25)+'" class="hex-grid"/>'+angles.map(a=>{const q=point(a,radius);return '<line x1="'+center.x+'" y1="'+center.y+'" x2="'+q.x+'" y2="'+q.y+'" class="hex-axis"/>'}).join("")+'<polygon points="'+radarPoints+'" class="hex-data"/>'+radarLabels+'</svg></div><p class="muted small">Değerler 0–100 performans endeksidir; seçili kategoriye göre yeniden hesaplanır. Pas, savunma ve dripling değerleri Tracker verisi bulunan maçlardan hesaplanır.</p></section>';
-   const advancedMetrics=advCount?'<section class="profile-section"><h4>Detaylı performans ortalamaları · Maç başı</h4><div class="profile-metrics profile-advanced-metrics"><div class="profile-metric"><span>PAS İSABETİ</span><strong>'+(passPct===null?"—":passPct.toFixed(1)+"%")+'</strong></div><div class="profile-metric"><span>TAMAMLANAN PAS</span><strong>'+avgAdv("passesCompleted").toFixed(1)+'</strong></div><div class="profile-metric"><span>ŞUT</span><strong>'+avgAdv("shots").toFixed(1)+'</strong></div><div class="profile-metric"><span>İSABETLİ ŞUT</span><strong>'+avgAdv("shotsOnTarget").toFixed(1)+'</strong></div><div class="profile-metric"><span>MÜDAHALE</span><strong>'+avgAdv("tacklesWon").toFixed(1)+'</strong></div><div class="profile-metric"><span>TOP KAPMA</span><strong>'+avgAdv("interceptions").toFixed(1)+'</strong></div><div class="profile-metric"><span>TEMİZ MÜDAHALE</span><strong>'+avgAdv("cleanTackles").toFixed(1)+'</strong></div><div class="profile-metric"><span>DRİPLİNG</span><strong>'+avgAdv("dribbles").toFixed(1)+'</strong></div></div></section>':'';
+   const radarPoints=radar.map((item,i)=>{const q=point(angles[i],radius*(item.value===null?0:item.value/100));return q.x.toFixed(1)+","+q.y.toFixed(1)}).join(" ");
+   const radarLabels=radar.map((item,i)=>{const q=point(angles[i],radius+27);return '<text x="'+q.x.toFixed(1)+'" y="'+(q.y+2).toFixed(1)+'" text-anchor="middle" class="hex-label">'+item.label+'</text><text x="'+q.x.toFixed(1)+'" y="'+(q.y+15).toFixed(1)+'" text-anchor="middle" class="hex-value">'+(item.value===null?'—':Math.round(item.value))+'</text>'}).join("");
+   const hexGraph='<section class="profile-section"><div class="row-between"><h4>Performans profili</h4><span class="muted small">'+(advCount?advCount+" Tracker maçı":"Tracker verisi yok")+'</span></div>'+(advCount?'<div class="profile-hex-wrap"><svg class="profile-hex" viewBox="0 0 320 300" role="img" aria-label="Oyuncu performans radar grafiği"><polygon points="'+polygon(1)+'" class="hex-grid"/><polygon points="'+polygon(.75)+'" class="hex-grid"/><polygon points="'+polygon(.5)+'" class="hex-grid"/><polygon points="'+polygon(.25)+'" class="hex-grid"/>'+angles.map(a=>{const q=point(a,radius);return '<line x1="'+center.x+'" y1="'+center.y+'" x2="'+q.x+'" y2="'+q.y+'" class="hex-axis"/>'}).join("")+'<polygon points="'+radarPoints+'" class="hex-data"/>'+radarLabels+'</svg></div><p class="muted small">0–100 puanlar resmi EA reytingi değil; maç başı performans değerlerinin sabit hedeflere göre ölçeklenmiş karşılaştırma endeksidir. “—” Tracker verisi bulunmadığını gösterir.</p>':'<div class="empty">Bu oyuncu için seçili kategoride ayrıntılı Tracker verisi bulunmuyor. Grafik, veri geldiğinde otomatik oluşacak.</div>')+'</section>';
+   const advancedMetrics=advCount?'<section class="profile-section"><h4>Tracker detayları · Maç başı</h4><div class="profile-metrics profile-advanced-metrics"><div class="profile-metric"><span>PAS İSABETİ</span><strong>'+(passPct===null?"—":passPct.toFixed(1)+"%")+'</strong></div><div class="profile-metric"><span>TAMAMLANAN PAS</span><strong>'+avgAdv("passesCompleted").toFixed(1)+'</strong></div><div class="profile-metric"><span>ŞUT</span><strong>'+avgAdv("shots").toFixed(1)+'</strong></div><div class="profile-metric"><span>İSABETLİ ŞUT</span><strong>'+avgAdv("shotsOnTarget").toFixed(1)+'</strong></div><div class="profile-metric"><span>MÜDAHALE</span><strong>'+avgAdv("tacklesWon").toFixed(1)+'</strong></div><div class="profile-metric"><span>TOP KAPMA</span><strong>'+avgAdv("interceptions").toFixed(1)+'</strong></div><div class="profile-metric"><span>TEMİZ MÜDAHALE</span><strong>'+avgAdv("cleanTackles").toFixed(1)+'</strong></div><div class="profile-metric"><span>DRİPLİNG</span><strong>'+avgAdv("dribbles").toFixed(1)+'</strong></div></div></section>':'';
 
    const metrics=[["MAÇ",appearances],["GOL",goals],["ASİST",assists],["ORT. RATING",avg===null?"—":avg.toFixed(2)],["MVP",mvp],["GOL / MAÇ",appearances?(goals/appearances).toFixed(2):"0"]];
    const chart=history.slice(0,8).reverse().map(r=>{const v=r.rating===null?0:Number(r.rating)||0,dt=r.match.match_date;return '<div class="profile-rating-col"><strong>'+(v?v.toFixed(1):"—")+'</strong><i style="height:'+Math.max(4,Math.min(100,v*10))+'%"></i><small>'+(dt?new Date(dt).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—")+'</small></div>'}).join("");
