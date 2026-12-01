@@ -692,8 +692,8 @@ async function importNexVenomFixtures(){
         const isHome=venue==="home";
         const {data,error}=await db.from("matches").insert({
           competition_id:org.id,opponent,match_type:"league",match_date:nexFixtureIso(date,time),competition:title,
-          goals_for:ourGoals===null?null:(isHome?ourGoals:theirGoals),
-          goals_against:theirGoals===null?null:(isHome?theirGoals:ourGoals),
+          goals_for:ourGoals,
+          goals_against:theirGoals,
           created_by:currentUser.id
         }).select("id,competition_id,opponent,match_date").single();
         if(error)throw error;matches.push(data);createdMatches++;
