@@ -50,6 +50,7 @@ async function loadUser(){
   if(profile.status!=="approved"){show("pending-screen");return}
   $("user-role").textContent=profile.role==="captain"?"KAPTAN":profile.role==="assistant"?"YARDIMCI KAPTAN":"OYUNCU";
   document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",!["captain","assistant"].includes(profile.role)));
+  $("quick-tracker-refresh")?.classList.toggle("hidden",!["captain","assistant"].includes(profile.role));
   $("today").textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
   $("welcome-text").textContent=`Hoş geldin ${profile.display_name||user.email}`;
   await loadBranding();show("dashboard-screen");await renderPage("overview");await refreshPendingCount();
@@ -81,8 +82,9 @@ async function updateAppFromTopbar(){
     if(reg.waiting){reg.waiting.postMessage({type:"SKIP_WAITING"});toast("Yeni sürüm yükleniyor…");return}
     if(reg.installing){
       toast("Yeni sürüm kontrol ediliyor…");
-      reg.installing.addEventListener("statechange",()=>{
-        if(reg.installing?.state==="installed"&&navigator.serviceWorker.controller)reg.waiting?.postMessage({type:"SKIP_WAITING"});
+      const installingWorker=reg.installing;
+      installingWorker.addEventListener("statechange",()=>{
+        if(installingWorker.state==="installed"&&navigator.serviceWorker.controller)reg.waiting?.postMessage({type:"SKIP_WAITING"});
       });
       return;
     }
