@@ -672,34 +672,38 @@ async function importNexVenomFixtures(){
       db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against")
     ]);
     if(orgRes.error)throw orgRes.error;if(matchRes.error)throw matchRes.error;
-    const orgs=orgRes.data||[],matches=matchRes.data||[];let made=0,linked=0,createdMatches=0;
-    for(const f of NEX_VENOM_FIXTURES){
-      const [week,date,time,opponent,venue,ourGoals,theirGoals]=f;
-      const title="NEX Süper Lig - "+week+". Hafta";
+    const orgs=orgRes.data||[],matches=matchRes.data||[];
+    const dateGroups=new Map();
+    NEX_VENOM_FIXTURES.forEach(f=>{const group=dateGroups.get(f[1])||[];group.push(f);dateGroups.set(f[1],group)});
+    let made=0,linked=0,createdMatches=0;
+    for(const [date,fixtures] of dateGroups){
+      const weekNumbers=fixtures.map(f=>f[0]).sort((a,b)=>a-b);
+      const weekLabel=weekNumbers.length>1?weekNumbers.join("-"):String(weekNumbers[0]);
+      const title="NEX Süper Lig - "+weekLabel+". Hafta";
       let org=orgs.find(x=>x.title===title&&x.event_type==="league");
       if(!org){
-        const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:nexFixtureIso(date,time),note:"FC 27 1. SEZON · NEX Süper Lig",created_by:currentUser.id}).select("id,title,event_type").single();
+        const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:nexFixtureIso(date,fixtures[0][2]),note:"FC 27 1. SEZON · NEX Süper Lig",created_by:currentUser.id}).select("id,title,event_type").single();
         if(error)throw error;org=data;orgs.push(org);made++;
       }
-      const key=nexOpponentKey(opponent),day=date;
-      const existing=matches.find(m=>nexOpponentKey(m.opponent)===key&&m.match_date&&new Date(m.match_date).toISOString().slice(0,10)===day);
-      if(existing){
-        if(String(existing.competition_id)!==String(org.id)){
-          const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);
-          if(error)throw error;existing.competition_id=org.id;linked++;
+      for(const f of fixtures){
+        const [week,fixtureDate,time,opponent,venue,ourGoals,theirGoals]=f;
+        const key=nexOpponentKey(opponent);
+        const existing=matches.find(m=>nexOpponentKey(m.opponent)===key&&m.match_date&&new Date(m.match_date).toISOString().slice(0,10)===fixtureDate);
+        if(existing){
+          if(String(existing.competition_id)!==String(org.id)){
+            const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);
+            if(error)throw error;existing.competition_id=org.id;existing.competition=title;linked++;
+          }
+        }else{
+          const {data,error}=await db.from("matches").insert({
+            competition_id:org.id,opponent,match_type:"league",match_date:nexFixtureIso(fixtureDate,time),competition:title,
+            goals_for:ourGoals,goals_against:theirGoals,created_by:currentUser.id
+          }).select("id,competition_id,opponent,match_date").single();
+          if(error)throw error;matches.push(data);createdMatches++;
         }
-      }else{
-        const isHome=venue==="home";
-        const {data,error}=await db.from("matches").insert({
-          competition_id:org.id,opponent,match_type:"league",match_date:nexFixtureIso(date,time),competition:title,
-          goals_for:ourGoals,
-          goals_against:theirGoals,
-          created_by:currentUser.id
-        }).select("id,competition_id,opponent,match_date").single();
-        if(error)throw error;matches.push(data);createdMatches++;
       }
     }
-    toast(`NEX fikstürü hazır: ${made} organizasyon oluşturuldu, ${linked} mevcut maç bağlandı, ${createdMatches} maç eklendi.`);
+    toast(`NEX fikstürü hazır: ${made} günlük organizasyon oluşturuldu, ${linked} maç bağlandı, ${createdMatches} maç eklendi.`);
     await renderLeagueTracking();
   }catch(error){toast("Aktarım tamamlanamadı: "+(error.message||"Bilinmeyen hata"))}
   finally{if(button){button.disabled=false;button.textContent="NEX fikstürünü organizasyonlara aktar"}}
