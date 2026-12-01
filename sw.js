@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   const isAppAsset = request.mode === "navigate" ||
     request.destination === "script" ||
     request.destination === "style" ||
-    /\\.(html|js|css|webmanifest)$/.test(url.pathname);
+    /\.(html|js|css|webmanifest)$/.test(url.pathname);
 
   if (isAppAsset) {
     event.respondWith(
