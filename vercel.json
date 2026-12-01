@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/league-sync",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}
