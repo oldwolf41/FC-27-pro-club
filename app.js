@@ -662,7 +662,7 @@ const NEX_VENOM_FIXTURES=[[1,"2026-11-24","22:33","3 Silahşörler","away",0,2],
 const NEX_STANDINGS_SOURCE=[["ALTAIR eSports","ALT"],["BETON UNİTED","BTN"],["Redus EFC","DUS"],["Manz eFC","MNZ"],["Beykoz Espor","BES"],["Turan-eSK","TRN"],["RB BORİON","RBB"],["SENSE FC","SNS"],["Anatolian Lions","ANT"],["İstanbulbirliği FK","ISB"],["Visage","VSG"],["ANATOMY","AFC"],["REDBOURNE","RED"],["3 Silahşörler","3S"],["Baston Villa FC","BFC"],["Yankutball","YAN"]];
 
 function nexFixtureIso(date,time){return new Date(date+"T"+time+":00+03:00").toISOString()}
-function nexOpponentKey(value){return String(value||"").toLocaleLowerCase("tr-TR").replace(/[^\\p{L}\\p{N}]/gu,"")}
+function nexOpponentKey(value){return String(value||"").toLocaleLowerCase("tr-TR").replace(/[ıİ]/g,"i").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
 async function importNexVenomFixtures(){
   if(!["captain","assistant"].includes(currentProfile.role)){toast("Bu aktarımı yalnızca kaptanlar yapabilir.");return}
   const button=$("nex-import-fixtures");if(button){button.disabled=true;button.textContent="Fikstür aktarılıyor…"}
