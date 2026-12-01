@@ -758,7 +758,7 @@ async function importEmlVenomFixtures(){
    if(!org){const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:null,note:"FC 27 · 2027 Sezon 1 · eMajor League",created_by:currentUser.id}).select("id,title,event_type").single();if(error)throw error;org=data;orgs.push(org);made++}
    for(const f of pair){
     const [number,home,away,hg,ag]=f,homeTeam=emlKey(home)==="venomfc",opponent=homeTeam?away:home,ourGoals=homeTeam?hg:ag,theirGoals=homeTeam?ag:hg;
-    const existing=matches.find(m=>emlKey(m.opponent)===emlKey(opponent)&&String(m.competition||"").toLocaleLowerCase("tr-TR").includes("eml"));
+    const existing=matches.find(m=>emlKey(m.opponent)===emlKey(opponent)&&String(m.competition||"")===title);
     if(existing){if(String(existing.competition_id)!==String(org.id)){const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);if(error)throw error;existing.competition_id=org.id;existing.competition=title;linked++}}
     else{const {data,error}=await db.from("matches").insert({competition_id:org.id,opponent,match_type:"league",match_date:null,competition:title,goals_for:ourGoals,goals_against:theirGoals,created_by:currentUser.id}).select("id,competition_id,opponent,competition").single();if(error)throw error;matches.push(data);created++}
    }
@@ -772,7 +772,7 @@ async function renderEmlLeagueTracking(){
  const {data:matches,error}=await db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against,competition").order("match_date",{ascending:true});
  if(error){content.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';return}
  const eml=(matches||[]).filter(m=>String(m.competition||"").toLocaleLowerCase("tr-TR").includes("eml"));
- const rows=EML_VENOM_FIXTURES.map(f=>{const [number,home,away,hg,ag]=f,opponent=emlKey(home)==="venomfc"?away:home,m=eml.find(x=>emlKey(x.opponent)===emlKey(opponent)),played=m&&m.goals_for!==null&&m.goals_against!==null,homeGoals=played?(emlKey(home)==="venomfc"?m.goals_for:m.goals_against):hg,awayGoals=played?(emlKey(home)==="venomfc"?m.goals_against:m.goals_for):ag;return {number,home,away,homeGoals,awayGoals,played}});
+ const rows=EML_VENOM_FIXTURES.map(f=>{const [number,home,away,hg,ag]=f,opponent=emlKey(home)==="venomfc"?away:home,pairStart=Math.floor((number-1)/2)*2+1,title="EML Süper Lig - "+pairStart+"-"+(pairStart+1)+". Hafta",m=eml.find(x=>emlKey(x.opponent)===emlKey(opponent)&&String(x.competition||"")===title),played=m&&m.goals_for!==null&&m.goals_against!==null,homeGoals=played?(emlKey(home)==="venomfc"?m.goals_for:m.goals_against):hg,awayGoals=played?(emlKey(home)==="venomfc"?m.goals_against:m.goals_for):ag;return {number,home,away,homeGoals,awayGoals,played}});
  const completed=rows.filter(x=>x.homeGoals!==null&&x.awayGoals!==null).length;
  const table=EML_STANDINGS_SOURCE.map((t,i)=>'<tr class="'+(emlKey(t[0])==="venomfc"?"eml-own-row":"")+'"><td>'+(i+1)+'</td><td><strong>'+escapeHtml(t[0])+'</strong></td>'+t.slice(1,9).map(v=>'<td>'+v+'</td>').join("")+'<td>'+escapeHtml(t[9])+'</td></tr>').join("");
  content.innerHTML=`<div class="nex-league-hero panel"><div><p class="eyebrow">FC 27 · 2027 SEZON 1</p><h3>EML Süper Lig</h3><p>Venom FC · eMajor League</p></div><div class="nex-hero-count"><strong>${completed}/30</strong><small>SONUÇLANAN MAÇ</small></div></div>
