@@ -708,7 +708,7 @@ async function importNexVenomFixtures(){
   }catch(error){toast("Aktarım tamamlanamadı: "+(error.message||"Bilinmeyen hata"))}
   finally{if(button){button.disabled=false;button.textContent="NEX fikstürünü organizasyonlara aktar"}}
 }
-async function renderLeagueTracking(){
+async function renderNexLeagueTracking(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
   const {data:matches,error}=await db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against,competition").order("match_date",{ascending:true});
   if(error){content.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';return}
@@ -726,6 +726,67 @@ async function renderLeagueTracking(){
   <div class="panel"><div class="row-between"><h3>Venom FC fikstürü</h3><span class="muted small">30 hafta · 3 maç / maç günü</span></div><div class="nex-fixture-list">${rows.map(r=>`<article class="nex-fixture-row"><div class="nex-week">HAFTA <b>${r.week}</b></div><div class="nex-fixture-main"><strong>${r.venue==="home"?"Venom FC":" "+escapeHtml(r.opponent)} <span>${r.venue==="home"?"—":"vs"}</span> ${r.venue==="home"?escapeHtml(r.opponent):"Venom FC"}</strong><small>${displayDateTime(nexFixtureIso(r.date,r.time))}</small></div><div class="nex-fixture-score ${r.played?"is-played":""}">${r.score}</div><span class="nex-fixture-status">${r.played?"Tamamlandı":"Planlandı"}</span></article>`).join("")}</div></div>
   <div class="panel"><div class="row-between"><h3>NEX Süper Lig puan durumu</h3><span class="muted small">Resmî kaynak</span></div><div class="nex-source-warning"><strong>Kaynak verisi şu anda tutarsız.</strong> Nex League sayfası 16 takımı 0 maç ve 0 puanla gösteriyor; Venom FC listede görünmüyor. Fikstürde ise 3 maç tamamlanmış durumda. Yanlış sıralama göstermemek için aşağıdaki tablo kaynakta görünen değerleri aynen yansıtır; güncel puan durumu olarak yorumlanmamalıdır.</div><div class="table-wrap"><table class="nex-standings-table"><thead><tr><th>#</th><th>TAKIM</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>P</th></tr></thead><tbody>${table}</tbody></table></div><p class="muted small">Kaynak: Nex League · FC 27 1. SEZON · <a href="https://nexleagues.com/leagues/nex-super-lig" target="_blank" rel="noopener">Puan durumu sayfası</a></p></div>`;
   if(manager)$("nex-import-fixtures")?.addEventListener("click",importNexVenomFixtures);
+}
+
+const EML_VENOM_FIXTURES=[
+[1,"Anadolu Espor","Venom FC",0,0],[2,"Venom FC","SENSE FC",2,1],[3,"Velar eFC","Venom FC",4,1],[4,"Venom FC","Redus EFC",0,0],
+[5,"Venom FC","Turan e-Spor Kulübü",null,null],[6,"Visage","Venom FC",null,null],[7,"Venom FC","Baston Villa FC",null,null],[8,"Beton United","Venom FC",null,null],
+[9,"Venom FC","Glarung FC",null,null],[10,"96 BOYS","Venom FC",null,null],[11,"Venom FC","AC GRAVITAS",null,null],[12,"Venom FC","GIRIZGAH eSP",null,null],
+[13,"Apex FC","Venom FC",null,null],[14,"Venom FC","İstanbulbirliği FK",null,null],[15,"Requiem","Venom FC",null,null],[16,"Venom FC","Anadolu Espor",null,null],
+[17,"SENSE FC","Venom FC",null,null],[18,"Venom FC","Velar eFC",null,null],[19,"Redus EFC","Venom FC",null,null],[20,"Turan e-Spor Kulübü","Venom FC",null,null],
+[21,"Venom FC","Visage",null,null],[22,"Baston Villa FC","Venom FC",null,null],[23,"Venom FC","Beton United",null,null],[24,"Glarung FC","Venom FC",null,null],
+[25,"Venom FC","96 BOYS",null,null],[26,"AC GRAVITAS","Venom FC",null,null],[27,"GIRIZGAH eSP","Venom FC",null,null],[28,"Venom FC","Apex FC",null,null],
+[29,"İstanbulbirliği FK","Venom FC",null,null],[30,"Venom FC","Requiem",null,null]
+];
+const EML_STANDINGS_SOURCE=[
+["Requiem",4,4,0,0,9,3,6,12,"WWW"],["Redus EFC",4,3,1,0,11,2,9,10,"WDW"],["Velar eFC",4,3,0,1,14,3,11,9,"WWL"],["Apex FC",3,3,0,0,12,1,11,9,"WWW"],
+["Visage",4,3,0,1,13,3,10,9,"LWW"],["Anadolu Espor",4,2,1,1,4,5,-1,7,"WLW"],["Glarung FC",2,2,0,0,11,0,11,6,"WW"],["Venom FC",4,1,2,1,3,5,-2,5,"WLD"],
+["GIRIZGAH eSP",4,1,2,1,2,5,-3,5,"LDW"],["İstanbulbirliği FK",3,1,1,1,1,3,-2,4,"LDW"],["96 BOYS",4,1,1,2,5,11,-6,4,"LDL"],["SENSE FC",4,1,0,3,3,13,-10,3,"LWL"],
+["Beton United",4,0,1,3,1,6,-5,1,"LLL"],["Baston Villa FC",4,0,1,3,2,9,-7,1,"DLL"],["Turan e-Spor Kulübü",4,0,0,4,1,8,-7,0,"LLL"],["AC GRAVITAS",4,0,0,4,0,15,-15,0,"LLL"]
+];
+function emlKey(value){return String(value||"").toLocaleLowerCase("tr-TR").replace(/[ıİ]/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
+async function importEmlVenomFixtures(){
+ if(!["captain","assistant"].includes(currentProfile.role)){toast("Bu aktarımı yalnızca kaptanlar yapabilir.");return}
+ const button=$("eml-import-fixtures");if(button){button.disabled=true;button.textContent="EML fikstürü aktarılıyor…"}
+ try{
+  const [orgRes,matchRes]=await Promise.all([db.from("team_competitions").select("id,title,event_type"),db.from("matches").select("id,competition_id,opponent,match_date,competition,goals_for,goals_against")]);
+  if(orgRes.error)throw orgRes.error;if(matchRes.error)throw matchRes.error;
+  const orgs=orgRes.data||[],matches=matchRes.data||[];let made=0,linked=0,created=0;
+  for(let start=0;start<EML_VENOM_FIXTURES.length;start+=2){
+   const pair=EML_VENOM_FIXTURES.slice(start,start+2),first=pair[0][0],last=pair[pair.length-1][0],title="EML Süper Lig - "+first+"-"+last+". Hafta";
+   let org=orgs.find(x=>x.title===title&&x.event_type==="league");
+   if(!org){const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:null,note:"FC 27 · 2027 Sezon 1 · eMajor League",created_by:currentUser.id}).select("id,title,event_type").single();if(error)throw error;org=data;orgs.push(org);made++}
+   for(const f of pair){
+    const [number,home,away,hg,ag]=f,homeTeam=emlKey(home)==="venomfc",opponent=homeTeam?away:home,ourGoals=homeTeam?hg:ag,theirGoals=homeTeam?ag:hg;
+    const existing=matches.find(m=>emlKey(m.opponent)===emlKey(opponent)&&String(m.competition||"").toLocaleLowerCase("tr-TR").includes("eml"));
+    if(existing){if(String(existing.competition_id)!==String(org.id)){const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);if(error)throw error;existing.competition_id=org.id;existing.competition=title;linked++}}
+    else{const {data,error}=await db.from("matches").insert({competition_id:org.id,opponent,match_type:"league",match_date:null,competition:title,goals_for:ourGoals,goals_against:theirGoals,created_by:currentUser.id}).select("id,competition_id,opponent,competition").single();if(error)throw error;matches.push(data);created++}
+   }
+  }
+  toast(`EML fikstürü hazır: ${made} organizasyon oluşturuldu, ${linked} maç bağlandı, ${created} maç eklendi. Tarihler kaynakta görünmediği için boş bırakıldı.`);await renderLeagueTracking();
+ }catch(error){toast("EML aktarımı tamamlanamadı: "+(error.message||"Bilinmeyen hata"))}
+ finally{if(button){button.disabled=false;button.textContent="EML fikstürünü organizasyonlara aktar"}}
+}
+async function renderEmlLeagueTracking(){
+ const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
+ const {data:matches,error}=await db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against,competition").order("match_date",{ascending:true});
+ if(error){content.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';return}
+ const eml=(matches||[]).filter(m=>String(m.competition||"").toLocaleLowerCase("tr-TR").includes("eml"));
+ const rows=EML_VENOM_FIXTURES.map(f=>{const [number,home,away,hg,ag]=f,opponent=emlKey(home)==="venomfc"?away:home,m=eml.find(x=>emlKey(x.opponent)===emlKey(opponent)),played=m&&m.goals_for!==null&&m.goals_against!==null,homeGoals=played?(emlKey(home)==="venomfc"?m.goals_for:m.goals_against):hg,awayGoals=played?(emlKey(home)==="venomfc"?m.goals_against:m.goals_for):ag;return {number,home,away,homeGoals,awayGoals,played}});
+ const completed=rows.filter(x=>x.homeGoals!==null&&x.awayGoals!==null).length;
+ const table=EML_STANDINGS_SOURCE.map((t,i)=>'<tr class="'+(emlKey(t[0])==="venomfc"?"eml-own-row":"")+'"><td>'+(i+1)+'</td><td><strong>'+escapeHtml(t[0])+'</strong></td>'+t.slice(1,9).map(v=>'<td>'+v+'</td>').join("")+'<td>'+escapeHtml(t[9])+'</td></tr>').join("");
+ content.innerHTML=`<div class="nex-league-hero panel"><div><p class="eyebrow">FC 27 · 2027 SEZON 1</p><h3>EML Süper Lig</h3><p>Venom FC · eMajor League</p></div><div class="nex-hero-count"><strong>${completed}/30</strong><small>SONUÇLANAN MAÇ</small></div></div>
+ <div class="nex-league-actions">${manager?'<button class="action-btn green" id="eml-import-fixtures">EML fikstürünü organizasyonlara aktar</button>':""}<a class="action-btn" href="https://emajorleague.com/tournaments/league_fixture/48/1/" target="_blank" rel="noopener">Resmî fikstürü aç ↗</a><a class="action-btn" href="https://emajorleague.com/tournaments/league_table/48/" target="_blank" rel="noopener">Resmî puan durumunu aç ↗</a></div>
+ <div class="panel"><div class="row-between"><h3>Venom FC fikstürü</h3><span class="muted small">30 maç · 2 maç / organizasyon</span></div><div class="nex-fixture-list">${rows.map(r=>'<article class="nex-fixture-row"><div class="nex-week">MAÇ <b>'+r.number+'</b></div><div class="nex-fixture-main"><strong>'+escapeHtml(r.home)+' <span>vs</span> '+escapeHtml(r.away)+'</strong><small>Hafta '+Math.ceil(r.number/2)+' · '+(r.homeGoals!==null&&r.awayGoals!==null?"Sonuçlandı":"Planlandı")+'</small></div><div class="nex-fixture-score '+(r.homeGoals!==null&&r.awayGoals!==null?"is-played":"")+'">'+(r.homeGoals===null?"—":r.homeGoals)+' – '+(r.awayGoals===null?"—":r.awayGoals)+'</div></article>').join("")}</div><p class="muted small">Gönderdiğin fikstür ekranında maç tarihleri görünmediği için organizasyon tarihleri boş bırakılır; eşleşmeler 1-2, 3-4 … 29-30 şeklinde gruplanır.</p></div>
+ <div class="panel"><div class="row-between"><h3>EML Süper Lig puan durumu</h3><span class="muted small">2027 · Sezon 1</span></div><div class="table-wrap"><table class="nex-standings-table"><thead><tr><th>#</th><th>TAKIM</th><th>O</th><th>GLB</th><th>BRB</th><th>MĞB</th><th>AG</th><th>YG</th><th>AV+</th><th>PUAN</th><th>FORM</th></tr></thead><tbody>${table}</tbody></table></div><p class="muted small">Tablo, gönderdiğin ekran görüntüsündeki puan durumudur.</p></div>`;
+ if(manager)$("eml-import-fixtures")?.addEventListener("click",importEmlVenomFixtures);
+}
+let activeLeagueTab="nex";
+async function renderLeagueTracking(){
+ if(activeLeagueTab==="eml")await renderEmlLeagueTracking();else await renderNexLeagueTracking();
+ const content=$("page-content"),nav=document.createElement("div");nav.className="profile-category-tabs stats-category-tabs";
+ nav.innerHTML='<button type="button" class="profile-category-tab '+(activeLeagueTab==="nex"?"active":"")+'" data-league-tab="nex">NEX Süper Lig</button><button type="button" class="profile-category-tab '+(activeLeagueTab==="eml"?"active":"")+'" data-league-tab="eml">EML Süper Lig</button>';
+ content.prepend(nav);nav.querySelectorAll("[data-league-tab]").forEach(btn=>btn.addEventListener("click",async()=>{activeLeagueTab=btn.dataset.leagueTab;await renderLeagueTracking()}));
 }
 async function renderMatches(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role),[compsRes,matchesRes]=await Promise.all([db.from("team_competitions").select("id,event_type,title,starts_at,location,note,status").order("starts_at",{ascending:true}),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,location,home_away,goals_for,goals_against,formation,lineup").order("match_date",{ascending:false})]);
