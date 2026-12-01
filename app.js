@@ -321,8 +321,11 @@ async function openPlayerProfile(playerId){
   const rows=(sRes.data||[]).filter(r=>r.played!==false),ids=[...new Set(rows.map(r=>r.match_id).filter(Boolean))];let matches=[];
   if(ids.length){const mr=await db.from("matches").select("id,opponent,match_date,match_type").in("id",ids);if(mr.error)throw mr.error;matches=mr.data||[]}
   const mm=new Map(matches.map(m=>[String(m.id),m])),goals=rows.reduce((n,r)=>n+(Number(r.goals)||0),0),assists=rows.reduce((n,r)=>n+(Number(r.assists)||0),0),ratings=rows.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),avg=ratings.length?ratings.reduce((n,v)=>n+v,0)/ratings.length:null;
-  const history=rows.filter(r=>r.match_id!==null).sort((a,b)=>new Date(mm.get(String(b.match_id))?.match_date||0)-new Date(mm.get(String(a.match_id))?.match_date||0)),best=new Map();
-  rows.forEach(r=>{if(r.match_id===null||r.rating===null)return;const k=String(r.match_id),v=Number(r.rating),old=best.get(k);if(Number.isFinite(v)&&(!old||v>old.rating))best.set(k,{player_id:r.player_id,rating:v})});
+  const history=rows.filter(r=>r.match_id!==null).sort((a,b)=>new Date(mm.get(String(b.match_id))?.match_date||0)-new Date(mm.get(String(a.match_id))?.match_date||0));
+  let allMatchStats=rows;
+  if(ids.length){const allRes=await db.from("player_stats").select("player_id,match_id,rating,played").in("match_id",ids);if(allRes.error)throw allRes.error;allMatchStats=allRes.data||[]}
+  const best=new Map();
+  allMatchStats.filter(r=>r.played!==false).forEach(r=>{if(r.match_id===null||r.rating===null)return;const k=String(r.match_id),v=Number(r.rating),old=best.get(k);if(Number.isFinite(v)&&(!old||v>old.rating))best.set(k,{player_id:r.player_id,rating:v})});
   const mvp=[...best.values()].filter(x=>x.player_id===playerId).length,appearances=new Set(history.map(r=>String(r.match_id))).size;
   const metrics=[["MAÇ",appearances],["GOL",goals],["ASİST",assists],["ORT. RATING",avg===null?"—":avg.toFixed(2)],["MVP",mvp],["GOL / MAÇ",appearances?(goals/appearances).toFixed(2):"0"]];
   const chart=history.slice(0,8).reverse().map(r=>{const v=r.rating===null?0:Number(r.rating)||0,dt=mm.get(String(r.match_id))?.match_date;return '<div class="profile-rating-col"><strong>'+(v?v.toFixed(1):"—")+'</strong><i style="height:'+Math.max(4,Math.min(100,v*10))+'%"></i><small>'+(dt?new Date(dt).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—")+'</small></div>'}).join("");
