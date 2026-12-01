@@ -1,7 +1,9 @@
 // Server-side proxy for EA FC Clubs match history.
 // EA's endpoint is undocumented and may change without notice.
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
