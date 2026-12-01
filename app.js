@@ -58,6 +58,41 @@ async function logout(){if(db)await db.auth.signOut();currentUser=null;currentPr
 $("logout").addEventListener("click",logout);$("pending-logout").addEventListener("click",logout);
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.page)));
+async function refreshTrackerFromTopbar(){
+  if(!["captain","assistant"].includes(currentProfile?.role)){toast("Tracker yenileme yalnızca takım yöneticilerine açık.");return}
+  const btn=$("quick-tracker-refresh");if(!btn)return;
+  btn.disabled=true;btn.classList.add("is-loading");
+  try{
+    await renderPage("tracker");
+    const fetchBtn=$("tracker-fetch-matches");
+    if(!fetchBtn)throw new Error("Aktif Tracker takımı bulunamadı.");
+    fetchBtn.click();
+  }catch(err){toast(err.message||"Tracker yenilenemedi.");}
+  finally{btn.disabled=false;btn.classList.remove("is-loading")}
+}
+async function updateAppFromTopbar(){
+  const btn=$("quick-app-update");if(!btn)return;
+  btn.disabled=true;btn.classList.add("is-loading");
+  try{
+    if(!("serviceWorker" in navigator)){toast("Bu tarayıcı uygulama güncellemesini desteklemiyor.");return}
+    const reg=await navigator.serviceWorker.getRegistration("./");
+    if(!reg){toast("Uygulama güncelleme servisi bulunamadı.");return}
+    await reg.update();
+    if(reg.waiting){reg.waiting.postMessage({type:"SKIP_WAITING"});toast("Yeni sürüm yükleniyor…");return}
+    if(reg.installing){
+      toast("Yeni sürüm kontrol ediliyor…");
+      reg.installing.addEventListener("statechange",()=>{
+        if(reg.installing?.state==="installed"&&navigator.serviceWorker.controller)reg.waiting?.postMessage({type:"SKIP_WAITING"});
+      });
+      return;
+    }
+    toast("Uygulama zaten güncel.");
+  }catch(err){console.error(err);toast("Güncelleme kontrol edilemedi. İnternet bağlantını kontrol et.");}
+  finally{btn.disabled=false;btn.classList.remove("is-loading")}
+}
+$("quick-tracker-refresh")?.addEventListener("click",refreshTrackerFromTopbar);
+$("quick-app-update")?.addEventListener("click",updateAppFromTopbar);
+
 function timeUntil(date){const ms=new Date(date)-new Date();if(ms<=0)return "Başladı";const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return d?`${d} gün ${h} sa`:h?`${h} sa ${mi} dk`:`${mi} dk`}
 function leaderRows(rows,fmt=v=>v){const max=rows.length?rows[0].v:0;return rows.length?rows.map((r,i)=>`<div class="leader-row"><span class="leader-rank">${i+1}</span><div class="leader-main"><div class="leader-top"><b>${escapeHtml(r.name)}</b><span>${fmt(r.v)}</span></div><div class="leader-bar"><i style="width:${max?Math.max(6,r.v/max*100):0}%"></i></div></div></div>`).join(""):'<div class="empty">Henüz veri yok.</div>'}
 async function renderOverview(){
@@ -1094,7 +1129,8 @@ async function renderTrackerSettings(){
   if(active)$("tracker-fetch-matches").addEventListener("click",async()=>{
     const btn=$("tracker-fetch-matches");btn.disabled=true;btn.textContent="Getiriliyor…";preview.innerHTML='<div class="empty">EA sunucusundan maçlar ve oyuncu performansları alınıyor…</div>';
     try{
-      const response=await fetch(`/api/tracker-matches?clubId=${encodeURIComponent(active.club_id)}&platform=${encodeURIComponent(active.platform)}`);
+      const refreshToken=Date.now();
+      const response=await fetch(`/api/tracker-matches?clubId=${encodeURIComponent(active.club_id)}&platform=${encodeURIComponent(active.platform)}&_fresh=${refreshToken}`,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
       const body=await response.json();if(!response.ok)throw new Error(body.error||"Tracker verileri alınamadı.");
       const {data:existing,error:existingError}=await db.from("matches").select("tracker_match_id").eq("tracker_team_id",active.id).eq("source","tracker");
       if(existingError)throw existingError;
