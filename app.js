@@ -745,6 +745,11 @@ const EML_STANDINGS_SOURCE=[
 ["Beton United",4,0,1,3,1,6,-5,1,"LLL"],["Baston Villa FC",4,0,1,3,2,9,-7,1,"DLL"],["Turan e-Spor Kulübü",4,0,0,4,1,8,-7,0,"LLL"],["AC GRAVITAS",4,0,0,4,0,15,-15,0,"LLL"]
 ];
 function emlKey(value){return String(value||"").toLocaleLowerCase("tr-TR").replace(/[ıİ]/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
+function emlFixtureSchedule(number){
+ const day=new Date(Date.UTC(2026,10,18)+(Math.ceil(number/2)-1)*7*86400000);
+ const date=day.toISOString().slice(0,10),time=number%2===1?"22:00":"22:30";
+ return {date,time,startsAt:date+"T"+time+":00+03:00",matchDate:date+"T"+time+":00+03:00"};
+}
 async function importEmlVenomFixtures(){
  if(!["captain","assistant"].includes(currentProfile.role)){toast("Bu aktarımı yalnızca kaptanlar yapabilir.");return}
  const button=$("eml-import-fixtures");if(button){button.disabled=true;button.textContent="EML fikstürü aktarılıyor…"}
@@ -755,15 +760,16 @@ async function importEmlVenomFixtures(){
   for(let start=0;start<EML_VENOM_FIXTURES.length;start+=2){
    const pair=EML_VENOM_FIXTURES.slice(start,start+2),first=pair[0][0],last=pair[pair.length-1][0],title="EML Süper Lig - "+first+"-"+last+". Hafta";
    let org=orgs.find(x=>x.title===title&&x.event_type==="league");
-   if(!org){const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:null,note:"FC 27 · 2027 Sezon 1 · eMajor League",created_by:currentUser.id}).select("id,title,event_type").single();if(error)throw error;org=data;orgs.push(org);made++}
+   if(!org){const {data,error}=await db.from("team_competitions").insert({event_type:"league",title,starts_at:emlFixtureSchedule(first).startsAt,note:"FC 27 · EML Süper Lig · Çarşamba çift maç programı",created_by:currentUser.id}).select("id,title,event_type").single();if(error)throw error;org=data;orgs.push(org);made++}
    for(const f of pair){
     const [number,home,away,hg,ag]=f,homeTeam=emlKey(home)==="venomfc",opponent=homeTeam?away:home,ourGoals=homeTeam?hg:ag,theirGoals=homeTeam?ag:hg;
     const existing=matches.find(m=>emlKey(m.opponent)===emlKey(opponent)&&String(m.competition||"")===title);
-    if(existing){if(String(existing.competition_id)!==String(org.id)){const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);if(error)throw error;existing.competition_id=org.id;existing.competition=title;linked++}}
-    else{const {data,error}=await db.from("matches").insert({competition_id:org.id,opponent,match_type:"league",match_date:null,competition:title,goals_for:ourGoals,goals_against:theirGoals,created_by:currentUser.id}).select("id,competition_id,opponent,competition").single();if(error)throw error;matches.push(data);created++}
+    const schedule=emlFixtureSchedule(number);
+    if(existing){const patch={competition_id:org.id,match_type:"league",match_date:schedule.matchDate,competition:title};const {error}=await db.from("matches").update(patch).eq("id",existing.id);if(error)throw error;existing.competition_id=org.id;existing.competition=title;existing.match_date=schedule.matchDate;if(String(existing.competition_id)!==String(org.id))linked++}
+    else{const {data,error}=await db.from("matches").insert({competition_id:org.id,opponent,match_type:"league",match_date:schedule.matchDate,competition:title,goals_for:ourGoals,goals_against:theirGoals,created_by:currentUser.id}).select("id,competition_id,opponent,competition,match_date").single();if(error)throw error;matches.push(data);created++}
    }
   }
-  toast(`EML fikstürü hazır: ${made} organizasyon oluşturuldu, ${linked} maç bağlandı, ${created} maç eklendi. Tarihler kaynakta görünmediği için boş bırakıldı.`);await renderLeagueTracking();
+  toast(`EML fikstürü hazır: ${made} organizasyon oluşturuldu, ${linked} maç güncellendi, ${created} maç eklendi. Çarşamba 22:00 ve 22:30 programı uygulandı.`);await renderLeagueTracking();
  }catch(error){toast("EML aktarımı tamamlanamadı: "+(error.message||"Bilinmeyen hata"))}
  finally{if(button){button.disabled=false;button.textContent="EML fikstürünü organizasyonlara aktar"}}
 }
@@ -772,12 +778,12 @@ async function renderEmlLeagueTracking(){
  const {data:matches,error}=await db.from("matches").select("id,competition_id,opponent,match_date,goals_for,goals_against,competition").order("match_date",{ascending:true});
  if(error){content.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';return}
  const eml=(matches||[]).filter(m=>String(m.competition||"").toLocaleLowerCase("tr-TR").includes("eml"));
- const rows=EML_VENOM_FIXTURES.map(f=>{const [number,home,away,hg,ag]=f,opponent=emlKey(home)==="venomfc"?away:home,pairStart=Math.floor((number-1)/2)*2+1,title="EML Süper Lig - "+pairStart+"-"+(pairStart+1)+". Hafta",m=eml.find(x=>emlKey(x.opponent)===emlKey(opponent)&&String(x.competition||"")===title),played=m&&m.goals_for!==null&&m.goals_against!==null,homeGoals=played?(emlKey(home)==="venomfc"?m.goals_for:m.goals_against):hg,awayGoals=played?(emlKey(home)==="venomfc"?m.goals_against:m.goals_for):ag;return {number,home,away,homeGoals,awayGoals,played}});
+ const rows=EML_VENOM_FIXTURES.map(f=>{const [number,home,away,hg,ag]=f,opponent=emlKey(home)==="venomfc"?away:home,pairStart=Math.floor((number-1)/2)*2+1,title="EML Süper Lig - "+pairStart+"-"+(pairStart+1)+". Hafta",m=eml.find(x=>emlKey(x.opponent)===emlKey(opponent)&&String(x.competition||"")===title),played=m&&m.goals_for!==null&&m.goals_against!==null,homeGoals=played?(emlKey(home)==="venomfc"?m.goals_for:m.goals_against):hg,awayGoals=played?(emlKey(home)==="venomfc"?m.goals_against:m.goals_for):ag;const schedule=emlFixtureSchedule(number);return {number,home,away,homeGoals,awayGoals,played,date:schedule.date,time:schedule.time}});
  const completed=rows.filter(x=>x.homeGoals!==null&&x.awayGoals!==null).length;
  const table=EML_STANDINGS_SOURCE.map((t,i)=>'<tr class="'+(emlKey(t[0])==="venomfc"?"eml-own-row":"")+'"><td>'+(i+1)+'</td><td><strong>'+escapeHtml(t[0])+'</strong></td>'+t.slice(1,9).map(v=>'<td>'+v+'</td>').join("")+'<td>'+escapeHtml(t[9])+'</td></tr>').join("");
  content.innerHTML=`<div class="nex-league-hero panel"><div><p class="eyebrow">FC 27 · 2027 SEZON 1</p><h3>EML Süper Lig</h3><p>Venom FC · eMajor League</p></div><div class="nex-hero-count"><strong>${completed}/30</strong><small>SONUÇLANAN MAÇ</small></div></div>
  <div class="nex-league-actions">${manager?'<button class="action-btn green" id="eml-import-fixtures">EML fikstürünü organizasyonlara aktar</button>':""}<a class="action-btn" href="https://emajorleague.com/tournaments/league_fixture/48/1/" target="_blank" rel="noopener">Resmî fikstürü aç ↗</a><a class="action-btn" href="https://emajorleague.com/tournaments/league_table/48/" target="_blank" rel="noopener">Resmî puan durumunu aç ↗</a></div>
- <div class="panel"><div class="row-between"><h3>Venom FC fikstürü</h3><span class="muted small">30 maç · 2 maç / organizasyon</span></div><div class="nex-fixture-list">${rows.map(r=>'<article class="nex-fixture-row"><div class="nex-week">MAÇ <b>'+r.number+'</b></div><div class="nex-fixture-main"><strong>'+escapeHtml(r.home)+' <span>vs</span> '+escapeHtml(r.away)+'</strong><small>Hafta '+Math.ceil(r.number/2)+' · '+(r.homeGoals!==null&&r.awayGoals!==null?"Sonuçlandı":"Planlandı")+'</small></div><div class="nex-fixture-score '+(r.homeGoals!==null&&r.awayGoals!==null?"is-played":"")+'">'+(r.homeGoals===null?"—":r.homeGoals)+' – '+(r.awayGoals===null?"—":r.awayGoals)+'</div></article>').join("")}</div><p class="muted small">Gönderdiğin fikstür ekranında maç tarihleri görünmediği için organizasyon tarihleri boş bırakılır; eşleşmeler 1-2, 3-4 … 29-30 şeklinde gruplanır.</p></div>
+ <div class="panel"><div class="row-between"><h3>Venom FC fikstürü</h3><span class="muted small">30 maç · 2 maç / organizasyon</span></div><div class="nex-fixture-list">${rows.map(r=>'<article class="nex-fixture-row"><div class="nex-week">MAÇ <b>'+r.number+'</b></div><div class="nex-fixture-main"><strong>'+escapeHtml(r.home)+' <span>vs</span> '+escapeHtml(r.away)+'</strong><small>Hafta '+Math.ceil(r.number/2)+' · '+(r.homeGoals!==null&&r.awayGoals!==null?"Sonuçlandı":"Planlandı")+'</small></div><div class="nex-fixture-score '+(r.homeGoals!==null&&r.awayGoals!==null?"is-played":"")+'">'+(r.homeGoals===null?"—":r.homeGoals)+' – '+(r.awayGoals===null?"—":r.awayGoals)+'</div></article>').join("")}</div><p class="muted small">Her Çarşamba iki maç oynanır: ilk maç 22:00, ikinci maç 22:30. Program 18 Kasım 2026’da başlar ve 24 Şubat 2027’de 29-30. haftalarla tamamlanır.</p></div>
  <div class="panel"><div class="row-between"><h3>EML Süper Lig puan durumu</h3><span class="muted small">2027 · Sezon 1</span></div><div class="table-wrap"><table class="nex-standings-table"><thead><tr><th>#</th><th>TAKIM</th><th>O</th><th>GLB</th><th>BRB</th><th>MĞB</th><th>AG</th><th>YG</th><th>AV+</th><th>PUAN</th><th>FORM</th></tr></thead><tbody>${table}</tbody></table></div><p class="muted small">Tablo, gönderdiğin ekran görüntüsündeki puan durumudur.</p></div>`;
  if(manager)$("eml-import-fixtures")?.addEventListener("click",importEmlVenomFixtures);
 }
