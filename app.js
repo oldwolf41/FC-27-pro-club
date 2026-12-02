@@ -695,7 +695,7 @@ async function renderDaySquad(){
  formationSelect.addEventListener("input",()=>formationSelect.dispatchEvent(new Event("change"))); compSelect.addEventListener("change",drawSelectedOrg);
 }
 
-const NEX_VENOM_FIXTURES=[[1,"2026-11-24","22:33","3 Silahşörler","away",0,2],[2,"2026-11-24","22:30","Baston Villa FC","home",0,3],[3,"2026-11-24","23:18","Yankutball","home",1,0],[4,"2026-12-01","22:00","Anatolian Lions","home",null,null],[5,"2026-12-01","22:30","İstanbulbirliği FK","away",null,null],[6,"2026-12-01","23:00","Visage","away",null,null],[7,"2026-12-08","22:00","ANATOMY","home",null,null],[8,"2026-12-08","22:30","Beykoz Espor","home",null,null],[9,"2026-12-08","23:00","Turan-eSK","away",null,null],[10,"2026-12-15","22:00","BABATOMYFC","away",null,null],[11,"2026-12-15","22:30","SENSE FC","home",null,null],[12,"2026-12-15","23:00","ALTAIR eSports","home",null,null],[13,"2026-12-22","22:00","BETON UNİTED","away",null,null],[14,"2026-12-22","22:30","Redus EFC","away",null,null],[15,"2026-12-22","23:00","Manz eFC","home",null,null],[16,"2026-12-29","22:00","3 Silahşörler","home",null,null],[17,"2026-12-29","22:30","Baston Villa FC","away",null,null],[18,"2026-12-29","23:00","Yankutball","away",null,null],[19,"2027-01-05","22:00","Anatolian Lions","away",null,null],[20,"2027-01-05","22:30","İstanbulbirliği FK","home",null,null],[21,"2027-01-05","23:00","Visage","home",null,null],[22,"2027-01-12","22:00","ANATOMY","away",null,null],[23,"2027-01-12","22:30","Beykoz Espor","away",null,null],[24,"2027-01-12","23:00","Turan-eSK","home",null,null],[25,"2027-01-19","22:00","BABATOMYFC","home",null,null],[26,"2027-01-19","22:30","SENSE FC","away",null,null],[27,"2027-01-19","23:00","ALTAIR eSports","away",null,null],[28,"2027-01-26","22:00","BETON UNİTED","home",null,null],[29,"2027-01-26","22:30","Redus EFC","home",null,null],[30,"2027-01-26","23:00","Manz eFC","away",null,null]];
+const NEX_VENOM_FIXTURES=[[1,"2026-11-24","22:33","3 Silahşörler","away",0,2],[2,"2026-11-24","22:30","Baston Villa FC","home",0,3],[3,"2026-11-24","23:18","Yankutball","home",1,0],[4,"2026-12-01","22:00","Anatolian Lions","home",0,3],[5,"2026-12-01","22:30","İstanbulbirliği FK","away",0,0],[6,"2026-12-01","23:00","Visage","away",1,5],[7,"2026-12-08","22:00","ANATOMY","home",null,null],[8,"2026-12-08","22:30","Beykoz Espor","home",null,null],[9,"2026-12-08","23:00","Turan-eSK","away",null,null],[10,"2026-12-15","22:00","BABATOMYFC","away",null,null],[11,"2026-12-15","22:30","SENSE FC","home",null,null],[12,"2026-12-15","23:00","ALTAIR eSports","home",null,null],[13,"2026-12-22","22:00","BETON UNİTED","away",null,null],[14,"2026-12-22","22:30","Redus EFC","away",null,null],[15,"2026-12-22","23:00","Manz eFC","home",null,null],[16,"2026-12-29","22:00","3 Silahşörler","home",null,null],[17,"2026-12-29","22:30","Baston Villa FC","away",null,null],[18,"2026-12-29","23:00","Yankutball","away",null,null],[19,"2027-01-05","22:00","Anatolian Lions","away",null,null],[20,"2027-01-05","22:30","İstanbulbirliği FK","home",null,null],[21,"2027-01-05","23:00","Visage","home",null,null],[22,"2027-01-12","22:00","ANATOMY","away",null,null],[23,"2027-01-12","22:30","Beykoz Espor","away",null,null],[24,"2027-01-12","23:00","Turan-eSK","home",null,null],[25,"2027-01-19","22:00","BABATOMYFC","home",null,null],[26,"2027-01-19","22:30","SENSE FC","away",null,null],[27,"2027-01-19","23:00","ALTAIR eSports","away",null,null],[28,"2027-01-26","22:00","BETON UNİTED","home",null,null],[29,"2027-01-26","22:30","Redus EFC","home",null,null],[30,"2027-01-26","23:00","Manz eFC","away",null,null]];
 const NEX_STANDINGS_SOURCE=[["ALTAIR eSports","ALT"],["BETON UNİTED","BTN"],["Redus EFC","DUS"],["Manz eFC","MNZ"],["Beykoz Espor","BES"],["Turan-eSK","TRN"],["RB BORİON","RBB"],["SENSE FC","SNS"],["Anatolian Lions","ANT"],["İstanbulbirliği FK","ISB"],["Visage","VSG"],["ANATOMY","AFC"],["REDBOURNE","RED"],["3 Silahşörler","3S"],["Baston Villa FC","BFC"],["Yankutball","YAN"]];
 
 function nexFixtureIso(date,time){return new Date(date+"T"+time+":00+03:00").toISOString()}
@@ -727,9 +727,12 @@ async function importNexVenomFixtures(){
         const key=nexOpponentKey(opponent);
         const existing=matches.find(m=>nexOpponentKey(m.opponent)===key&&m.match_date&&new Date(m.match_date).toISOString().slice(0,10)===fixtureDate);
         if(existing){
-          if(String(existing.competition_id)!==String(org.id)){
-            const {error}=await db.from("matches").update({competition_id:org.id,match_type:"league",competition:title}).eq("id",existing.id);
-            if(error)throw error;existing.competition_id=org.id;existing.competition=title;linked++;
+          const patch={competition_id:org.id,match_type:"league",competition:title};
+          if(ourGoals!==null&&theirGoals!==null){patch.goals_for=ourGoals;patch.goals_against=theirGoals}
+          const needsUpdate=String(existing.competition_id)!==String(org.id)||existing.match_type!=="league"||existing.competition!==title||(ourGoals!==null&&theirGoals!==null&&(existing.goals_for!==ourGoals||existing.goals_against!==theirGoals));
+          if(needsUpdate){
+            const {error}=await db.from("matches").update(patch).eq("id",existing.id);
+            if(error)throw error;Object.assign(existing,patch);linked++;
           }
         }else{
           const {data,error}=await db.from("matches").insert({
@@ -753,8 +756,8 @@ async function renderNexLeagueTracking(){
   const rows=NEX_VENOM_FIXTURES.map(f=>{
     const [week,date,time,opponent,venue,our,their]=f;
     const m=nex.find(x=>nexOpponentKey(x.opponent)===nexOpponentKey(opponent)&&x.match_date&&new Date(x.match_date).toISOString().slice(0,10)===date);
-    const played=m&&m.goals_for!==null&&m.goals_against!==null;
-    return {week,date,time,opponent,venue,match:m,played,score:played?m.goals_for+" – "+m.goals_against:our===null?"—":(venue==="home"?our+" – "+their:their+" – "+our)};
+    const played=!!((m&&m.goals_for!==null&&m.goals_against!==null)||(our!==null&&their!==null));
+    return {week,date,time,opponent,venue,match:m,played,score:m&&m.goals_for!==null&&m.goals_against!==null?m.goals_for+" – "+m.goals_against:our===null?"—":(venue==="home"?our+" – "+their:their+" – "+our)};
   });
   const completed=rows.filter(x=>x.played).length;
   const table=NEX_STANDINGS_SOURCE.map((t,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(t[0])+'</strong><small>'+escapeHtml(t[1])+'</small></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>').join("");
