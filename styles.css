@@ -637,3 +637,11 @@
 .tactics-add-player{gap:9px}
 .tactics-add-player label{min-width:150px;flex:1}
 @media(max-width:620px){.tactics-add-player{display:grid;grid-template-columns:1fr 1fr}.tactics-add-player label{min-width:0}.tactics-add-player .action-btn{width:100%}}
+
+/* Taktik tahtası araçları saha çiziminin hemen altında */
+.tactics-drawing-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 4px;padding:14px;border:1px solid var(--border-color,#29404b);border-radius:14px;background:rgba(255,255,255,.025)}
+.tactics-drawing-tools .action-btn{min-height:42px}
+.tactics-field.drawing{cursor:crosshair}
+.tactics-token.opponent{border-color:#ff9292!important;background:#56252d!important}
+.tactics-token.opponent>span{background:#ff7777!important;color:#281014!important}
+@media(max-width:620px){.tactics-drawing-tools{display:grid;grid-template-columns:1fr 1fr}.tactics-drawing-tools .action-btn{width:100%;white-space:normal}}
