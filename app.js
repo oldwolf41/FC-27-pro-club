@@ -99,7 +99,7 @@ function timeUntil(date){const ms=new Date(date)-new Date();if(ms<=0)return "Ba�
 function leaderRows(rows,fmt=v=>v){const max=rows.length?rows[0].v:0;return rows.length?rows.map((r,i)=>`<div class="leader-row"><span class="leader-rank">${i+1}</span><div class="leader-main"><div class="leader-top"><b>${escapeHtml(r.name)}</b><span>${fmt(r.v)}</span></div><div class="leader-bar"><i style="width:${max?Math.max(6,r.v/max*100):0}%"></i></div></div></div>`).join(""):'<div class="empty">Henüz veri yok.</div>'}
 async function renderOverview(){
   const content=$("page-content"),T={league:"Lig",tournament:"Turnuva",training:"Antrenman"};
-  const [pl,mt,st,orgRes]=await Promise.all([db.from("profiles").select("id,display_name,username").eq("status","approved"),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").order("match_date",{ascending:true}),db.from("player_stats").select("player_id,match_id,goals,assists,rating,played"),db.from("team_competitions").select("id,event_type,title,starts_at,status").order("starts_at",{ascending:false})]);
+  const [pl,mt,st,orgRes]=await Promise.all([db.from("profiles").select("id,display_name,username").eq("status","approved"),db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").order("match_date",{ascending:true}),db.from("player_stats").select("player_id,match_id,goals,assists,rating,played"),db.from("team_competitions").select("id,event_type,title,starts_at,status").order("starts_at",{ascending:true})]);
   const err=pl.error||mt.error||st.error||orgRes.error;if(err){content.innerHTML=`<div class="empty">${escapeHtml(err.message)}</div>`;return}
   const players=pl.data||[],matches=mt.data||[],organizations=orgRes.data||[],now=new Date(),nameOf=id=>{const x=players.find(p=>p.id===id);return x?(x.display_name||x.username||"Oyuncu"):null};
   const upcoming=matches.filter(m=>new Date(m.match_date)>=now),played=matches.filter(m=>m.goals_for!==null&&m.goals_against!==null).reverse(),official=played.filter(m=>m.match_type!=="training");
@@ -1026,9 +1026,9 @@ async function renderTrackerSettings(){
     teams=[created];
   }
   const active=teams.find(t=>t.is_active);
-  const competitionList=(competitions||[]).filter(c=>(c.status||"active")==="active");
+  const competitionList=(competitions||[]).filter(c=>(c.status||"active")==="active").slice().sort((a,b)=>{const ta=a.starts_at?new Date(a.starts_at).getTime():Infinity,tb=b.starts_at?new Date(b.starts_at).getTime():Infinity;return ta-tb||String(a.title||"").localeCompare(String(b.title||""),"tr")});
   const typeNames={league:"Lig",tournament:"Turnuva",training:"Antrenman"};
-  const competitionOptions=selected=>'<option value="">Organizasyon seç</option>'+competitionList.map(c=>`<option value="${c.id}" ${String(c.id)===String(selected||"")?"selected":""}>${escapeHtml(typeNames[c.event_type]||"Organizasyon")} · ${escapeHtml(c.title)}</option>`).join("");
+  const competitionOptions=selected=>'<option value="">Organizasyon seç</option>'+competitionList.map(c=>`<option value="${c.id}" ${String(c.id)===String(selected||"")?"selected":""}>${c.starts_at?new Date(c.starts_at).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"})+" · ":""}${escapeHtml(typeNames[c.event_type]||"Organizasyon")} · ${escapeHtml(c.title)}</option>`).join("");
   const [rosterRes,mappingRes]=active?await Promise.all([
     db.from("profiles").select("id,username,display_name,position,first_position,second_position,third_position,shirt_number").eq("status","approved"),
     db.from("tracker_player_mappings").select("tracker_player_id,tracker_player_name,player_id").eq("tracker_team_id",active.id)
