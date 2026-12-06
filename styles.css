@@ -552,3 +552,35 @@
 .mobile-menu-toggle{display:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;width:38px;height:38px;font-size:19px;flex:0 0 auto}
 .mobile-menu-backdrop{display:none}
 @media(max-width:620px){.topbar{justify-content:flex-start;gap:10px}.mobile-menu-toggle{display:block}.brand.compact{flex:1}.top-actions{gap:6px}.top-actions .quick-refresh-btn{display:none}.top-actions #quick-app-update{display:inline-flex;align-items:center;justify-content:center;padding:8px 9px}.top-actions #quick-app-update span{display:none}.sidebar.mobile-open{display:block;position:fixed;z-index:21;top:64px;bottom:0;left:0;width:min(82vw,310px);overflow-y:auto;background:#111c24;padding:18px 14px;box-shadow:12px 0 35px #0008;border-right:1px solid var(--line)}.mobile-menu-backdrop.show{display:block;position:fixed;z-index:20;inset:64px 0 0;background:#0009}}
+
+
+/* Sürükle-bırak taktik tahtası */
+.tactics-board-panel{padding:clamp(13px,2.5vw,24px);overflow:hidden}
+.tactics-board-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.tactics-board-toolbar h3{font:700 23px 'Space Grotesk';margin:3px 0 5px}
+.tactics-board-actions{display:flex;gap:7px;flex-wrap:wrap}
+.tactics-board-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:18px 0 10px}
+.tactics-board-controls label,.tactics-add-player label{font-size:11px;margin:0}
+.tactics-board-controls input,.tactics-board-controls select,.tactics-add-player select{margin-top:5px}
+.tactics-add-player{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0}
+.tactics-add-player label{min-width:190px}
+.tactics-field-wrap{width:100%;max-width:620px;margin:15px auto 0}
+.tactics-field{position:relative;width:100%;aspect-ratio:10/16;overflow:hidden;border:2px solid #a8d9a4;border-radius:18px;background:repeating-linear-gradient(0deg,#205a3c 0%,#205a3c 12.4%,#1d5238 12.5%,#1d5238 25%);touch-action:none;user-select:none}
+.tactics-field-lines{position:absolute;inset:2.5%;border:1.5px solid #d5f0d477;pointer-events:none}
+.tactics-field-lines:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid #d5f0d477}
+.tactics-field-lines:after{content:"";position:absolute;width:27%;aspect-ratio:1;border:1.5px solid #d5f0d477;border-radius:50%;left:36.5%;top:calc(50% - 13.5%)}
+.tactics-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.tactics-arrow-line{stroke:#ffe18a;stroke-width:5;stroke-linecap:round;fill:none;filter:drop-shadow(0 1px 2px #102018)}
+.tactics-token{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px;max-width:94px;padding:5px 7px 6px;border:1px solid #d6ffad;border-radius:11px;background:#10251feF;color:#fff;box-shadow:0 3px 12px #0006;cursor:grab;touch-action:none}
+.tactics-token:active{cursor:grabbing;z-index:4}
+.tactics-token>span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--green);color:#132018;font-size:11px;font-weight:900}
+.tactics-token>b{font-size:10px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.tactics-token-remove{position:absolute;right:-7px;top:-8px;width:19px;height:19px;padding:0;border:0;border-radius:50%;background:#a83e42;color:#fff;font-weight:900}
+.tactics-field.drawing{cursor:crosshair}
+.tactics-field.drawing .tactics-token{pointer-events:none}
+.tactics-board-footer{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:var(--muted);font-size:10px}
+.tactics-saved-panel{margin-top:14px}
+.tactics-saved-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tactics-saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:11px;background:#101a22;color:var(--text)}
+.tactics-saved-item b,.tactics-saved-item small{display:block}.tactics-saved-item b{font-size:12px}.tactics-saved-item small{font-size:10px;color:var(--muted);margin-top:4px}
+@media(max-width:620px){.tactics-board-controls{grid-template-columns:1fr 1fr}.tactics-board-controls label:last-child{grid-column:1/-1}.tactics-board-toolbar h3{font-size:20px}.tactics-board-actions{width:100%}.tactics-board-actions .action-btn{flex:1;padding:8px 7px;font-size:10px}.tactics-field-wrap{max-width:100%}.tactics-token{min-width:44px;max-width:72px;padding:4px 5px}.tactics-token>b{font-size:8px}.tactics-token>span{width:20px;height:20px;font-size:10px}.tactics-saved-list{grid-template-columns:1fr}.tactics-add-player{align-items:end}.tactics-add-player label{flex:1;min-width:150px}}
