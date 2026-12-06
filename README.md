@@ -73,3 +73,7 @@ Bu statik dosyaları GitHub'a yükleyip Vercel veya Netlify üzerinden yayınlay
 Yayınlama HTTPS üzerinden yapılmalıdır. Android'de Chrome menüsünden "Uygulamayı yükle"
 veya "Ana ekrana ekle"; iPhone'da Safari paylaş menüsünden "Ana Ekrana Ekle" seçilir.
 Çevrimdışı durumda uygulama kabuğu açılabilir; Supabase ile giriş ve veri işlemleri internet ister.
+
+## NEX ve EML puan durumu eşitlemesi
+
+Vercel Cron, `/api/league-sync` uç noktasını her gün Türkiye saatiyle yaklaşık 06:00'da çalıştırır. İlk kullanımda `supabase/migrations/league_standings_cache.sql` dosyasını Supabase SQL Editor'de bir kez çalıştır. Vercel ortam değişkenlerinde `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` ve `CRON_SECRET` tanımlı olmalıdır. Uygulama puan tablolarını yalnızca bu kaynaktan başarıyla alınmış verilerle gösterir; eski veya doğrulanamayan sıralamaları güncelmiş gibi sunmaz.
