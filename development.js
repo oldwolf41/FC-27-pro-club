@@ -1,54 +1,79 @@
+async function loadDevelopmentData(){
+ const [pRes,overall]=await Promise.all([
+  db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position").eq("status","approved"),
+  fetchOverallPlayerStats()
+ ]);
+ if(pRes.error)throw pRes.error;
+ const ids=[...new Set(overall.rows.map(r=>r.match_id).filter(Boolean))];
+ let matches=[];
+ if(ids.length){const mr=await db.from("matches").select("id,opponent,match_date").in("id",ids);if(mr.error)throw mr.error;matches=mr.data||[]}
+ const mm=new Map(matches.map(m=>[String(m.id),m]));
+ const names={GK:"Kaleci",CB:"Stoper",LB:"Sol bek",RB:"Sağ bek",CDM:"Ön libero",CM:"Merkez orta saha",CAM:"Ofansif orta saha",LM:"Sol orta saha",RM:"Sağ orta saha",LW:"Sol kanat",RW:"Sağ kanat",ST:"Forvet"};
+ const rows=(pRes.data||[]).map(p=>{
+  const history=overall.rows.filter(r=>r.player_id===p.id&&r.played!==false&&r.match_id!==null&&mm.has(String(r.match_id))).map(r=>({...r,match:mm.get(String(r.match_id))})).sort((a,b)=>new Date(a.match.match_date)-new Date(b.match.match_date));
+  const rated=history.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating)));
+  const avg=list=>list.length?list.reduce((n,r)=>n+Number(r.rating),0)/list.length:null;
+  const recent=rated.slice(-5),previous=rated.slice(-10,-5),current=avg(recent),before=avg(previous);
+  return {p,positions:[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean),history,rated,recent,current,before,delta:current!==null&&before!==null?current-before:null,overallAvg:avg(rated),goals:history.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:history.reduce((n,r)=>n+(Number(r.assists)||0),0),played:new Set(history.map(r=>String(r.match_id))).size};
+ });
+ return {rows,names};
+}
+function devPositionOptions(names){
+ return '<option value="ALL">Tüm mevkiler</option><optgroup label="Mevki grupları"><option value="GK">Kaleci</option><option value="DEF">Defans</option><option value="MID">Orta saha</option><option value="FWD">Forvet</option></optgroup><optgroup label="Tekil mevkiler">'+Object.entries(names).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</optgroup>';
+}
+function devPositionMatch(x,active){
+ const groups={GK:["GK"],DEF:["CB","LB","RB"],MID:["CDM","CM","CAM","LM","RM"],FWD:["LW","RW","ST"]};
+ return active==="ALL"||(groups[active]?x.positions.some(p=>groups[active].includes(p)):x.positions.includes(active));
+}
+function devName(x){return escapeHtml(x.p.display_name||x.p.username||"Oyuncu")}
+function devTrendBars(x){
+ return x.rated.slice(-8).map(r=>{const v=Number(r.rating);return '<div class="dev-chart-col" title="'+escapeHtml(r.match.opponent||"Rakip")+' · '+v.toFixed(1)+'"><b>'+v.toFixed(1)+'</b><i style="height:'+Math.max(5,Math.min(100,v*10))+'%"></i><small>'+new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"})+'</small></div>'}).join("");
+}
 async function renderDevelopmentCenter(){
- const content=document.getElementById("page-content");
+ const content=$("page-content");
  try{
-  const pair=await Promise.all([
-   db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position").eq("status","approved"),
-   fetchOverallPlayerStats()
-  ]);
-  if(pair[0].error)throw pair[0].error;
-  const players=pair[0].data||[],overall=pair[1],ids=[...new Set(overall.rows.map(r=>r.match_id).filter(Boolean))];
-  let matches=[];
-  if(ids.length){const mr=await db.from("matches").select("id,opponent,match_date").in("id",ids);if(mr.error)throw mr.error;matches=mr.data||[]}
-  const matchMap=new Map(matches.map(m=>[String(m.id),m]));
-  const positionNames={GK:"Kaleci",CB:"Stoper",LB:"Sol bek",RB:"Sağ bek",CDM:"Ön libero",CM:"Merkez orta saha",CAM:"Ofansif orta saha",LM:"Sol orta saha",RM:"Sağ orta saha",LW:"Sol kanat",RW:"Sağ kanat",ST:"Forvet"};
-  const groups={GK:["GK"],DEF:["CB","LB","RB"],MID:["CDM","CM","CAM","LM","RM"],FWD:["LW","RW","ST"]};
-  const positionOf=p=>[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean);
-  const avg=arr=>arr.length?arr.reduce((n,r)=>n+Number(r.rating),0)/arr.length:null;
-  const data=players.map(p=>{
-   const history=overall.rows.filter(r=>r.player_id===p.id&&r.played!==false&&r.match_id!==null&&matchMap.has(String(r.match_id))).map(r=>({...r,match:matchMap.get(String(r.match_id))})).sort((a,b)=>new Date(a.match.match_date)-new Date(b.match.match_date));
-   const rated=history.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))),recent=rated.slice(-5),previous=rated.slice(-10,-5),current=avg(recent),before=avg(previous);
-   return {p,positions:positionOf(p),history,rated,recent,current,before,delta:current!==null&&before!==null?current-before:null,overallAvg:avg(rated),goals:history.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:history.reduce((n,r)=>n+(Number(r.assists)||0),0),played:new Set(history.map(r=>String(r.match_id))).size};
-  }).sort((a,b)=>(b.delta===null?-99:b.delta)-(a.delta===null?-99:a.delta)||(b.current||0)-(a.current||0));
-  let activePosition="ALL",compareA="",compareB="";
-  const positionMatch=x=>activePosition==="ALL"||groups[activePosition]?activePosition==="ALL"||x.positions.some(p=>groups[activePosition].includes(p)):x.positions.includes(activePosition);
-  const trend=x=>x.delta===null?'<span class="dev-neutral">Yeterli karşılaştırma verisi yok</span>':'<span class="'+(x.delta>0?"dev-up":x.delta<0?"dev-down":"dev-neutral")+'">'+(x.delta>0?"▲":x.delta<0?"▼":"●")+' '+Math.abs(x.delta).toFixed(2)+'</span>';
-  const optionList=list=>list.map(x=>'<option value="'+x.p.id+'">'+escapeHtml(x.p.display_name||x.p.username||"Oyuncu")+'</option>').join("");
-  const metric=(label,a,b,format=(v)=>v===null?"—":String(v))=>'<div class="dev-compare-metric"><small>'+label+'</small><strong>'+format(a)+'</strong><strong>'+format(b)+'</strong></div>';
-  const render=()=>{
-   const visible=data.filter(positionMatch),rated=visible.filter(x=>x.current!==null),teamAvg=avg(rated.map(x=>({rating:x.current}))),improving=visible.filter(x=>x.delta!==null&&x.delta>0).length,declining=visible.filter(x=>x.delta!==null&&x.delta<0).length;
-   if(!visible.some(x=>x.p.id===compareA))compareA=visible[0]?.p.id||"";
-   if(!visible.some(x=>x.p.id===compareB)||compareB===compareA)compareB=visible.find(x=>x.p.id!==compareA)?.p.id||"";
-   const a=visible.find(x=>x.p.id===compareA),b=visible.find(x=>x.p.id===compareB);
-   const compare= a||b ? '<div class="dev-compare-grid"><div class="dev-compare-names"><span>Karşılaştırma</span><strong>'+(a?escapeHtml(a.p.display_name||a.p.username):"—")+'</strong><strong>'+(b?escapeHtml(b.p.display_name||b.p.username):"—")+'</strong></div>'+metric("Son 5 rating ort.",a?.current??null,b?.current??null,v=>v===null?"—":v.toFixed(2))+metric("Önceki 5 ort.",a?.before??null,b?.before??null,v=>v===null?"—":v.toFixed(2))+metric("Değişim",a?.delta??null,b?.delta??null,v=>v===null?"—":(v>0?"+":"")+v.toFixed(2))+metric("Genel rating ort.",a?.overallAvg??null,b?.overallAvg??null,v=>v===null?"—":v.toFixed(2))+metric("Gol",a?.goals??null,b?.goals??null)+metric("Asist",a?.assists??null,b?.assists??null)+metric("Maç",a?.played??null,b?.played??null)+'</div>' : '<div class="empty">Karşılaştırma için oyuncu bulunamadı.</div>';
-   const cards=visible.map(x=>{
-    const bars=x.rated.slice(-8).map(r=>{const v=Number(r.rating);return '<div class="dev-bar-col" title="'+escapeHtml(r.match.opponent||"Rakip")+' · '+v.toFixed(1)+'"><b>'+v.toFixed(1)+'</b><i style="height:'+Math.max(5,Math.min(100,v*10))+'%"></i><small>'+new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"})+'</small></div>'}).join("");
-    return '<article class="dev-player-card"><div class="dev-player-head"><div><button class="dev-player-name" data-dev-profile="'+x.p.id+'">'+escapeHtml(x.p.display_name||x.p.username||"Oyuncu")+'</button><small>'+escapeHtml(x.positions.map(p=>positionNames[p]||p).join(" · ")||"Mevki belirtilmemiş")+' · '+x.played+' maç</small></div><div class="dev-rating"><strong>'+(x.current===null?"—":x.current.toFixed(2))+'</strong><small>SON 5 ORT.</small></div></div><div class="dev-metrics"><span><b>'+x.goals+'</b> Gol</span><span><b>'+x.assists+'</b> Asist</span><span><b>'+x.rated.length+'</b> Rating</span>'+trend(x)+'</div>'+(bars?'<div class="dev-bars">'+bars+'</div>':'<div class="empty">Rating geçmişi bulunmuyor.</div>')+'</article>';
-   }).join("");
-   content.innerHTML='<section class="dev-hero panel"><div><p class="eyebrow">PERFORMANS LABORATUVARI</p><h3>Oyuncu Gelişim Merkezi</h3><p class="muted small">Mevki filtresiyle oyuncuları incele, iki oyuncunun performansını yan yana karşılaştır.</p></div><div class="dev-team-average"><strong>'+(rated.length?teamAvg.toFixed(2):"—")+'</strong><small>FİLTRELENEN ORTALAMA</small></div></section>'+
-   '<div class="dev-controls panel"><label>Mevkiye göre filtrele<select id="dev-position-filter"><option value="ALL">Tüm mevkiler</option><optgroup label="Mevki grupları"><option value="GK">Kaleci</option><option value="DEF">Defans</option><option value="MID">Orta saha</option><option value="FWD">Forvet</option></optgroup><optgroup label="Spesifik mevki">'+Object.entries(positionNames).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join("")+'</optgroup></select></label><div class="dev-compare-selects"><label>1. oyuncu<select id="dev-compare-a">'+optionList(visible)+'</select></label><label>2. oyuncu<select id="dev-compare-b">'+optionList(visible)+'</select></label></div></div>'+
-   '<div class="grid-cards dev-summary"><div class="stat-card"><div class="stat-label">Rating girilmiş oyuncu</div><div class="stat-value">'+rated.length+'</div><div class="stat-note">Seçili mevki</div></div><div class="stat-card"><div class="stat-label">Gelişim gösteren</div><div class="stat-value">'+improving+'</div><div class="stat-note">Son 5 ratingde artış</div></div><div class="stat-card"><div class="stat-label">Düşüş yaşayan</div><div class="stat-value">'+declining+'</div><div class="stat-note">Son 5 ratingde azalış</div></div><div class="stat-card"><div class="stat-label">Oyuncu sayısı</div><div class="stat-value">'+visible.length+'</div><div class="stat-note">Filtreye uyan oyuncular</div></div></div>'+
-   '<section class="panel dev-player-panel"><div class="row-between"><div><p class="eyebrow">OYUNCU KARŞILAŞTIRMASI</p><h3>Yan yana performans</h3></div><span class="muted small">Rating / gol / asist / maç</span></div>'+compare+'</section>'+
-   '<div class="panel dev-player-panel"><div class="row-between"><div><p class="eyebrow">OYUNCU BAZLI GELİŞİM</p><h3>Performans ve rating trendi</h3></div><span class="muted small">Son 8 rating</span></div><div class="dev-player-list">'+(cards||'<div class="empty">Bu mevkide oyuncu bulunamadı.</div>')+'</div></div>'+
-   '<p class="muted small">Karşılaştırma: son 5 rating ile önceki 5 rating. Eksik rating verileri tahmin edilmez ve hesaba katılmaz.</p>';
-   const pos=content.querySelector("#dev-position-filter");pos.value=activePosition;
-   const ca=content.querySelector("#dev-compare-a"),cb=content.querySelector("#dev-compare-b");if(ca)ca.value=compareA;if(cb)cb.value=compareB;
-   pos.addEventListener("change",()=>{activePosition=pos.value;render()});
-   ca?.addEventListener("change",()=>{compareA=ca.value;if(compareA===compareB)compareB=visible.find(x=>x.p.id!==compareA)?.p.id||"";render()});
-   cb?.addEventListener("change",()=>{compareB=cb.value;if(compareA===compareB)compareA=visible.find(x=>x.p.id!==compareB)?.p.id||"";render()});
-   content.querySelectorAll("[data-dev-profile]").forEach(btn=>btn.addEventListener("click",()=>openPlayerProfile(btn.dataset.devProfile)));
+  const {rows,names}=await loadDevelopmentData();let active="ALL";
+  const draw=()=>{
+   const visible=rows.filter(x=>devPositionMatch(x,active)),withRating=visible.filter(x=>x.current!==null);
+   content.innerHTML='<section class="dev-intro panel"><div><p class="eyebrow">PERFORMANS MERKEZİ</p><h3>Oyuncu Gelişimi</h3><p class="muted small">Oyuncuların maç puanı geçmişini ve son dönem performans eğilimini incele.</p></div><div class="dev-intro-stat"><strong>'+withRating.length+'</strong><small>RATING VERİSİ OLAN</small></div></section>'+
+   '<div class="dev-filter-panel panel"><label>Mevkiye göre oyuncuları göster<select id="dev-position-filter">'+devPositionOptions(names)+'</select></label><span class="muted small">'+visible.length+' oyuncu listeleniyor</span></div>'+
+   '<div class="dev-player-grid">'+(visible.map(x=>'<article class="dev-player-card panel"><div class="dev-player-head"><div><strong>'+devName(x)+'</strong><small>'+escapeHtml(x.positions.map(p=>names[p]||p).join(" · ")||"Mevki belirtilmemiş")+' · '+x.played+' maç</small></div><div class="dev-rating"><strong>'+(x.current===null?"—":x.current.toFixed(2))+'</strong><small>SON 5 ORT.</small></div></div><div class="dev-mini-stats"><span><b>'+x.goals+'</b> Gol</span><span><b>'+x.assists+'</b> Asist</span><span><b>'+x.overallAvg?.toFixed(2)??"—"+'</b> Genel ort.</span><span class="'+(x.delta===null?"dev-neutral":x.delta>0?"dev-up":x.delta<0?"dev-down":"dev-neutral")+'">'+(x.delta===null?"Veri yetersiz":(x.delta>0?"▲ +":x.delta<0?"▼ ":"● ")+x.delta.toFixed(2))+'</span></div><div class="dev-chart-title">Son 8 maç rating grafiği</div><div class="dev-chart-bars">'+(devTrendBars(x)||'<div class="empty">Rating geçmişi yok.</div>')+'</div><button class="action-btn" data-dev-profile="'+x.p.id+'">Oyuncu profilini aç</button></article>').join("")||'<div class="empty">Bu mevkide oyuncu bulunamadı.</div>')+'</div>'+
+   '<p class="muted small">Gelişim eğilimi son 5 rating ile önceki 5 rating karşılaştırılarak hesaplanır. Eksik veriler tahmin edilmez.</p>';
+   const filter=content.querySelector("#dev-position-filter");filter.value=active;filter.addEventListener("change",()=>{active=filter.value;draw()});
+   content.querySelectorAll("[data-dev-profile]").forEach(b=>b.addEventListener("click",()=>openPlayerProfile(b.dataset.devProfile)));
   };
-  render();
+  draw();
  }catch(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message||"Gelişim verileri yüklenemedi.")+'</div></div>'}
+}
+async function renderPlayerComparison(){
+ const content=$("page-content");
+ try{
+  const {rows,names}=await loadDevelopmentData();let active="ALL",first="",second="";
+  const draw=()=>{
+   const eligible=rows.filter(x=>devPositionMatch(x,active));
+   if(!eligible.some(x=>x.p.id===first))first=eligible[0]?.p.id||"";
+   if(!eligible.some(x=>x.p.id===second)||second===first)second=eligible.find(x=>x.p.id!==first)?.p.id||"";
+   const a=eligible.find(x=>x.p.id===first),b=eligible.find(x=>x.p.id===second);
+   const options=selected=>eligible.map(x=>'<option value="'+x.p.id+'" '+(x.p.id===selected?"selected":"")+'>'+devName(x)+'</option>').join("");
+   const metrics=[["Son 5 rating ortalaması","current",2],["Genel rating ortalaması","overallAvg",2],["Gol","goals",0],["Asist","assists",0],["Oynanan maç","played",0]];
+   const maxFor=key=>Math.max(1,Number(a?.[key]||0),Number(b?.[key]||0));
+   const chart=metrics.map(([label,key,digits])=>{
+    const av=a?.[key],bv=b?.[key],fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(digits);
+    const max=maxFor(key),width=v=>v===null||v===undefined?0:Math.max(2,Number(v)/max*100);
+    return '<div class="compare-chart-row"><div class="compare-chart-label">'+label+'</div><div class="compare-chart-values"><div class="compare-bar-line"><span>'+fmt(av)+'</span><i><b style="width:'+width(av)+'%"></b></i></div><div class="compare-bar-line second"><span>'+fmt(bv)+'</span><i><b style="width:'+width(bv)+'%"></b></i></div></div></div>';
+   }).join("");
+   const trend=(x,cls)=>'<div class="compare-trend"><strong>'+devName(x)+'</strong><div class="dev-chart-bars">'+(devTrendBars(x)||'<div class="empty">Rating geçmişi yok.</div>')+'</div></div>';
+   content.innerHTML='<section class="dev-intro panel"><div><p class="eyebrow">BİREBİR PERFORMANS ANALİZİ</p><h3>Oyuncu Karşılaştırma</h3><p class="muted small">Aynı veya farklı mevkilerdeki iki oyuncuyu gerçek maç verileriyle kıyasla.</p></div><div class="dev-intro-stat"><strong>VS</strong><small>HEAD TO HEAD</small></div></section>'+
+   '<div class="compare-controls panel"><label>Mevki filtresi<select id="compare-position">'+devPositionOptions(names)+'</select></label><div class="compare-player-selects"><label>1. oyuncu<select id="compare-first">'+options(first)+'</select></label><label>2. oyuncu<select id="compare-second">'+options(second)+'</select></label></div></div>'+
+   (a&&b?'<section class="panel compare-main"><div class="compare-names"><div><span>OYUNCU 1</span><strong>'+devName(a)+'</strong><small>'+escapeHtml(a.positions.map(p=>names[p]||p).join(" · "))+'</small></div><b class="compare-vs">VS</b><div><span>OYUNCU 2</span><strong>'+devName(b)+'</strong><small>'+escapeHtml(b.positions.map(p=>names[p]||p).join(" · "))+'</small></div></div><h4>İstatistik karşılaştırması</h4><div class="compare-chart">'+chart+'</div><h4>Rating geçmişi · son 8 maç</h4><div class="compare-trends">'+trend(a,"a")+trend(b,"b")+'</div></section>':'<div class="panel empty">Karşılaştırmak için bu filtrede en az iki oyuncu bulunmalı.</div>')+
+   '<p class="muted small">Çubuklar her istatistikte iki oyuncunun kendi arasındaki en yüksek değere göre ölçeklenir. Eksik rating verileri “—” olarak gösterilir.</p>';
+   const pos=content.querySelector("#compare-position"),one=content.querySelector("#compare-first"),two=content.querySelector("#compare-second");pos.value=active;
+   pos.addEventListener("change",()=>{active=pos.value;draw()});
+   one?.addEventListener("change",()=>{first=one.value;if(first===second)second=eligible.find(x=>x.p.id!==first)?.p.id||"";draw()});
+   two?.addEventListener("change",()=>{second=two.value;if(first===second)first=eligible.find(x=>x.p.id!==second)?.p.id||"";draw()});
+  };
+  draw();
+ }catch(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message||"Karşılaştırma verileri yüklenemedi.")+'</div></div>'}
 }
 async function enhanceTacticsCenter(){
  const content=document.getElementById("page-content"),editor=document.getElementById("day-squad-editor");
