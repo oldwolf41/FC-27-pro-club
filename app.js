@@ -260,7 +260,7 @@ async function createResultPosterPng(match,roster,statRows){
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",development:"Oyuncu Gelişim Merkezi",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
+  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="approvals"){await renderApprovals();return}
   if(page==="tracker"){await renderTrackerSettings();return}
@@ -271,6 +271,7 @@ async function renderPage(page){
   if(page==="calendar"){await renderCalendar();return}
   if(page==="stats"){await renderStats();return}
   if(page==="development"){await renderDevelopmentCenter();return}
+  if(page==="compare"){await renderPlayerComparison();return}
   if(page==="overview"){await renderOverview();return}
   const content=$("page-content");
   if(page==="overview"){
