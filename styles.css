@@ -624,3 +624,16 @@
     bottom:0;
   }
 }
+
+/* Taktik sahası: tam saha çizgileri ve dokunmatik sürükleme */
+.tactics-field{touch-action:none;overscroll-behavior:contain}
+.tactics-pitch-markings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.tactics-pitch-markings *{fill:none;stroke:#e8fff0a8;stroke-width:.65;vector-effect:non-scaling-stroke}
+.tactics-pitch-markings circle:nth-of-type(2){fill:#e8fff0a8}
+.tactics-arrows{z-index:1}
+.tactics-token{z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
+.tactics-token.opponent{border-color:#ff9b9b;background:#351c24}
+.tactics-token.opponent>span{background:#ff7777;color:#281014}
+.tactics-add-player{gap:9px}
+.tactics-add-player label{min-width:150px;flex:1}
+@media(max-width:620px){.tactics-add-player{display:grid;grid-template-columns:1fr 1fr}.tactics-add-player label{min-width:0}.tactics-add-player .action-btn{width:100%}}
