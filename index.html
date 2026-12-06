@@ -57,21 +57,38 @@
       </header>
       <div class="layout">
         <aside class="sidebar">
-          <div class="nav-group-label">KULÜP</div>
-          <button class="nav-item active" data-page="overview">▦ <span>Ana Ekran</span></button>
-          <button class="nav-item" data-page="players">♙ <span>Oyuncular</span></button>
-          <div class="nav-group-label">MAÇ MERKEZİ</div>
-          <button class="nav-item" data-page="matches">🏆 <span>Organizasyonlar</span></button>
-          <button class="nav-item" data-page="daySquad">📋 <span>Kadro & Taktik</span></button>
-          <button class="nav-item" data-page="league">📊 <span>NEXT & EML Ligleri</span></button>
-          <button class="nav-item" data-page="calendar">◷ <span>Takvim</span></button>
-          <div class="nav-group-label">PERFORMANS</div>
-          <button class="nav-item" data-page="development">📈 <span>Oyuncu Gelişimi</span></button>
-          <button class="nav-item" data-page="compare">⚖ <span>Karşılaştırma</span></button>
-          <button class="nav-item" data-page="stats">↗ <span>İstatistikler</span></button>
-          <div class="nav-group-label admin-only hidden">YÖNETİM</div>
-          <button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button>
-          <button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Ayarları</span></button>
+          <div class="sidebar-brand"><span class="sidebar-brand-mark">V</span><div><strong>VENOM FC</strong><small>TAKIM MENÜSÜ</small></div></div>
+          <details class="nav-accordion" open>
+            <summary><span class="nav-section-icon">▦</span><span>KULÜP</span><span class="nav-chevron">⌄</span></summary>
+            <div class="nav-submenu">
+              <button class="nav-item active" data-page="overview">▦ <span>Ana Ekran</span></button>
+              <button class="nav-item" data-page="players">♙ <span>Oyuncular</span></button>
+            </div>
+          </details>
+          <details class="nav-accordion">
+            <summary><span class="nav-section-icon">🏆</span><span>MAÇ MERKEZİ</span><span class="nav-chevron">⌄</span></summary>
+            <div class="nav-submenu">
+              <button class="nav-item" data-page="matches">🏆 <span>Organizasyonlar</span></button>
+              <button class="nav-item" data-page="daySquad">📋 <span>Kadro & Taktik</span></button>
+              <button class="nav-item" data-page="league">📊 <span>NEXT & EML Ligleri</span></button>
+              <button class="nav-item" data-page="calendar">◷ <span>Takvim</span></button>
+            </div>
+          </details>
+          <details class="nav-accordion">
+            <summary><span class="nav-section-icon">📈</span><span>PERFORMANS</span><span class="nav-chevron">⌄</span></summary>
+            <div class="nav-submenu">
+              <button class="nav-item" data-page="development">📈 <span>Oyuncu Gelişimi</span></button>
+              <button class="nav-item" data-page="compare">⚖ <span>Karşılaştırma</span></button>
+              <button class="nav-item" data-page="stats">↗ <span>İstatistikler</span></button>
+            </div>
+          </details>
+          <details class="nav-accordion admin-only hidden">
+            <summary><span class="nav-section-icon">⚙</span><span>YÖNETİM</span><span class="nav-chevron">⌄</span></summary>
+            <div class="nav-submenu">
+              <button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button>
+              <button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Ayarları</span></button>
+            </div>
+          </details>
         </aside>
         <section class="content">
           <div class="welcome-row"><div><p class="eyebrow">TAKIM MERKEZİ</p><h2 id="page-title">Genel Bakış</h2><p class="muted" id="welcome-text">Takımının güncel durumu.</p></div><div class="date-chip" id="today"></div></div>
