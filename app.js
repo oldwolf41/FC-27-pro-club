@@ -257,11 +257,72 @@ async function createResultPosterPng(match,roster,statRows){
   x.textAlign="center";x.fillStyle="#91a7af";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  ·  MAÇ AFİŞİ",540,1306);
   return blobOf(cv);
 }
+
+let tacticsBoardState={id:null,title:"Yeni Taktik",category:"Hücum",formation:"4-2-3-1",players:[],arrows:[]};
+let tacticsBoardMembers=[];
+let tacticsBoardCanEdit=false;
+let tacticsArrowMode=false;
+let tacticsDrag=null;
+function tacticsEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function tacticsBoardHtml(){
+ const p=tacticsBoardState.players||[],ar=tacticsBoardState.arrows||[];
+ return `<div class="panel tactics-board-panel">
+ <div class="tactics-board-toolbar"><div><p class="eyebrow">VENOM FC · ORGANİZASYON PLANI</p><h3>Taktik Tahtası</h3><p class="muted small">Oyuncuları sahaya sürükle, koşu ve pas yollarını çiz.</p></div>
+ <div class="tactics-board-actions">${tacticsBoardCanEdit?`<button class="action-btn" id="tactics-new">＋ Yeni</button><button class="action-btn green" id="tactics-save">Kaydet</button>`:""}<button class="action-btn" id="tactics-arrow-toggle" ${tacticsBoardCanEdit?"":"disabled"}>${tacticsArrowMode?"✓ Ok çiziliyor":"↗ Ok çiz"}</button><button class="action-btn" id="tactics-clear-arrows" ${tacticsBoardCanEdit?"":"disabled"}>Okları temizle</button></div></div>
+ <div class="tactics-board-controls">
+ <label>Taktik seç<select id="tactics-load"><option value="">Kayıtlı taktik seç</option></select></label>
+ <label>Taktik adı<input id="tactics-title" maxlength="60" value="${tacticsEscape(tacticsBoardState.title)}" ${tacticsBoardCanEdit?"":"disabled"}></label>
+ <label>Organizasyon türü<select id="tactics-category" ${tacticsBoardCanEdit?"":"disabled"}>${["Hücum","Savunma","Korner hücum","Korner savunma","Serbest vuruş","Taç","Özel"].map(x=>`<option ${x===tacticsBoardState.category?"selected":""}>${x}</option>`).join("")}</select></label>
+ </div>
+ <div class="tactics-add-player">${tacticsBoardCanEdit?`<label>Oyuncu ekle<select id="tactics-member"><option value="">Oyuncu seç</option>${tacticsBoardMembers.map(x=>`<option value="${x.id}">${tacticsEscape(x.display_name||x.username||"Oyuncu")}</option>`).join("")}</select></label><button class="action-btn" id="tactics-add">＋ Sahaya ekle</button><span class="muted small">Oyuncuyu tutup istediğin konuma sürükle.</span>`:'<span class="muted small">Görüntüleme modu · Taktikleri yalnızca takım yöneticileri düzenleyebilir.</span>'}</div>
+ <div class="tactics-field-wrap"><div class="tactics-field" id="tactics-field"><div class="tactics-field-lines"></div><svg class="tactics-arrows" id="tactics-arrows" viewBox="0 0 1000 1600" preserveAspectRatio="none">${ar.map((v,i)=>`<line x1="${v.x1*10}" y1="${v.y1*16}" x2="${v.x2*10}" y2="${v.y2*16}" marker-end="url(#tactics-arrowhead)" class="tactics-arrow-line"/>`).join("")}<defs><marker id="tactics-arrowhead" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#ffe18a"/></marker></defs></svg>
+ ${p.map((v,i)=>`<div class="tactics-token" data-index="${i}" style="left:${v.x}%;top:${v.y}%"><span>${i+1}</span><b>${tacticsEscape(v.name)}</b>${tacticsBoardCanEdit?`<button type="button" class="tactics-token-remove" data-remove="${i}" aria-label="Oyuncuyu kaldır">×</button>`:""}</div>`).join("")}
+ </div></div>
+ <div class="tactics-board-footer"><span>${p.length} oyuncu · ${ar.length} çizim</span><span>${tacticsBoardCanEdit?"Değişikliklerden sonra Kaydet'e bas.":"Salt okunur"}</span></div>
+ </div>
+ <div class="panel tactics-saved-panel"><div class="row-between"><h3>Kayıtlı organizasyonlar</h3><span class="muted small">Takım genelinde paylaşılır</span></div><div id="tactics-saved-list" class="tactics-saved-list">Yükleniyor…</div></div>`;
+}
+async function renderTacticsBoard(){
+ const content=$("page-content");tacticsBoardCanEdit=["captain","assistant"].includes(currentProfile?.role);
+ const [membersRes,tacticsRes]=await Promise.all([
+ db.from("profiles").select("id,display_name,username").eq("status","approved").order("display_name",{ascending:true}),
+ db.from("team_tactics").select("id,title,category,formation,players,arrows,updated_at").order("updated_at",{ascending:false})
+ ]);
+ if(membersRes.error){content.innerHTML=`<div class="empty">${tacticsEscape(membersRes.error.message)}</div>`;return}
+ if(tacticsRes.error){content.innerHTML=`<div class="panel"><h3>Taktik tahtası kurulumu gerekiyor</h3><p class="muted">Taktiklerin takım genelinde kaydedilebilmesi için Supabase SQL migration dosyasını çalıştırmalısın.</p><p class="small muted">${tacticsEscape(tacticsRes.error.message)}</p></div>`;return}
+ tacticsBoardMembers=membersRes.data||[];
+ const saved=tacticsRes.data||[];
+ if(!tacticsBoardState.id&&saved.length){const first=saved[0];tacticsBoardState={id:first.id,title:first.title,category:first.category||"Hücum",formation:first.formation||"Serbest",players:first.players||[],arrows:first.arrows||[]};}
+ content.innerHTML=tacticsBoardHtml();
+ const load=$("tactics-load");saved.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=(t.category||"Taktik")+" · "+t.title;load.append(o)});load.value=tacticsBoardState.id||"";
+ $("tactics-saved-list").innerHTML=saved.length?saved.map(t=>`<button class="tactics-saved-item" data-open-tactic="${t.id}"><span><b>${tacticsEscape(t.title)}</b><small>${tacticsEscape(t.category||"Taktik")} · ${(t.players||[]).length} oyuncu</small></span><span>›</span></button>`).join(""):'<div class="empty">Henüz kaydedilmiş taktik yok.</div>';
+ load.addEventListener("change",()=>{const t=saved.find(x=>x.id===load.value);if(!t)return;tacticsBoardState={id:t.id,title:t.title,category:t.category||"Hücum",formation:t.formation||"Serbest",players:t.players||[],arrows:t.arrows||[]};tacticsArrowMode=false;renderTacticsBoard()});
+ document.querySelectorAll("[data-open-tactic]").forEach(b=>b.addEventListener("click",()=>{const t=saved.find(x=>x.id===b.dataset.openTactic);if(!t)return;tacticsBoardState={id:t.id,title:t.title,category:t.category||"Hücum",formation:t.formation||"Serbest",players:t.players||[],arrows:t.arrows||[]};renderTacticsBoard()}));
+ if(!tacticsBoardCanEdit)return;
+ $("tactics-title").addEventListener("input",e=>tacticsBoardState.title=e.target.value);
+ $("tactics-category").addEventListener("change",e=>tacticsBoardState.category=e.target.value);
+ $("tactics-new").addEventListener("click",()=>{tacticsBoardState={id:null,title:"Yeni Taktik",category:"Hücum",formation:"Serbest",players:[],arrows:[]};tacticsArrowMode=false;renderTacticsBoard()});
+ $("tactics-add").addEventListener("click",()=>{const id=$("tactics-member").value,member=tacticsBoardMembers.find(x=>x.id===id);if(!member)return toast("Önce oyuncu seç.");if(tacticsBoardState.players.some(p=>p.id===id))return toast("Bu oyuncu zaten sahada.");tacticsBoardState.players.push({id,name:member.display_name||member.username||"Oyuncu",x:50,y:Math.min(90,15+tacticsBoardState.players.length*6)});renderTacticsBoard()});
+ $("tactics-arrow-toggle").addEventListener("click",()=>{tacticsArrowMode=!tacticsArrowMode;const field=$("tactics-field");field.classList.toggle("drawing",tacticsArrowMode);$("tactics-arrow-toggle").textContent=tacticsArrowMode?"✓ Ok çiziliyor":"↗ Ok çiz";});
+ $("tactics-clear-arrows").addEventListener("click",()=>{tacticsBoardState.arrows=[];renderTacticsBoard()});
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();tacticsBoardState.players.splice(Number(b.dataset.remove),1);renderTacticsBoard()}));
+ const field=$("tactics-field"),svg=$("tactics-arrows");
+ const coords=e=>{const r=field.getBoundingClientRect();return{x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
+ field.querySelectorAll(".tactics-token").forEach(token=>token.addEventListener("pointerdown",e=>{if(tacticsArrowMode)return;e.preventDefault();const idx=Number(token.dataset.index);tacticsDrag={idx,pointer:e.pointerId};token.setPointerCapture(e.pointerId)}));
+ field.addEventListener("pointermove",e=>{if(!tacticsDrag||tacticsDrag.pointer!==e.pointerId)return;const p=coords(e);tacticsBoardState.players[tacticsDrag.idx].x=p.x;tacticsBoardState.players[tacticsDrag.idx].y=p.y;const el=field.querySelector(`[data-index="${tacticsDrag.idx}"]`);if(el){el.style.left=p.x+"%";el.style.top=p.y+"%"}});
+ field.addEventListener("pointerup",e=>{if(tacticsDrag&&tacticsDrag.pointer===e.pointerId)tacticsDrag=null});
+ let arrowStart=null;
+ field.addEventListener("pointerdown",e=>{if(!tacticsArrowMode||e.target.closest(".tactics-token"))return;arrowStart=coords(e);});
+ field.addEventListener("pointerup",e=>{if(!tacticsArrowMode||!arrowStart)return;const end=coords(e);if(Math.hypot(end.x-arrowStart.x,end.y-arrowStart.y)>3){tacticsBoardState.arrows.push({x1:arrowStart.x,y1:arrowStart.y,x2:end.x,y2:end.y});svg.innerHTML=`<defs><marker id="tactics-arrowhead" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#ffe18a"/></marker></defs>`+tacticsBoardState.arrows.map(v=>`<line x1="${v.x1*10}" y1="${v.y1*16}" x2="${v.x2*10}" y2="${v.y2*16}" marker-end="url(#tactics-arrowhead)" class="tactics-arrow-line"/>`).join("")}arrowStart=null});
+ $("tactics-save").addEventListener("click",async()=>{const title=$("tactics-title").value.trim();if(!title)return toast("Taktiğe bir isim ver.");const payload={title,category:$("tactics-category").value,formation:"Serbest",players:tacticsBoardState.players,arrows:tacticsBoardState.arrows,updated_by:currentUser.id,updated_at:new Date().toISOString()};const q=tacticsBoardState.id?db.from("team_tactics").update(payload).eq("id",tacticsBoardState.id):db.from("team_tactics").insert(payload).select("id").single();const {data,error}=await q;if(error){toast("Kaydedilemedi: "+error.message);return}if(data?.id)tacticsBoardState.id=data.id;toast("Taktik takım genelinde kaydedildi.");await renderTacticsBoard()});
+}
+
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
+  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
+  if(page==="tacticsBoard"){await renderTacticsBoard();return}
   if(page==="approvals"){await renderApprovals();return}
   if(page==="tracker"){await renderTrackerSettings();return}
   if(page==="squad"){await renderSquad();return}
