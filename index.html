@@ -52,10 +52,12 @@
 
     <section id="dashboard-screen" class="hidden">
       <header class="topbar">
+        <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Menüyü aç">☰</button>
         <div class="brand compact"><div class="brand-mark">27</div><div><p class="eyebrow">PRO CLUB</p><strong>FC 27 MANAGER</strong></div></div>
         <div class="top-actions"><button id="quick-tracker-refresh" class="quick-refresh-btn" type="button" title="Tracker verilerini yeniden çek">↻ <span>Tracker’ı yenile</span></button><button id="quick-app-update" class="quick-refresh-btn app-update-btn" type="button" title="Uygulama güncellemesini kontrol et">⟳ <span>Uygulamayı güncelle</span></button><span id="user-role" class="role-pill">OYUNCU</span><button id="logout" class="icon-btn" title="Çıkış">↪</button></div>
       </header>
       <div class="layout">
+        <div id="mobile-menu-backdrop" class="mobile-menu-backdrop"></div>
         <aside class="sidebar">
           <div class="sidebar-brand"><span class="sidebar-brand-mark">V</span><div><strong>VENOM FC</strong><small>TAKIM MENÜSÜ</small></div></div>
           <details class="nav-accordion" open>
@@ -115,6 +117,17 @@
   <script src="development.js"></script>
 
   <script>
+    // Mobilde masaüstüyle aynı açılır kulüp menüsünü kullan.
+    (() => {
+      const sidebar = document.querySelector(".sidebar");
+      const toggle = document.getElementById("mobile-menu-toggle");
+      const backdrop = document.getElementById("mobile-menu-backdrop");
+      const closeMenu = () => { sidebar?.classList.remove("mobile-open"); backdrop?.classList.remove("show"); };
+      toggle?.addEventListener("click", () => { sidebar?.classList.toggle("mobile-open"); backdrop?.classList.toggle("show"); });
+      backdrop?.addEventListener("click", closeMenu);
+      sidebar?.querySelectorAll("[data-page]").forEach(item => item.addEventListener("click", closeMenu));
+    })();
+
     // PWA: her açılışta yeni Service Worker sürümünü kontrol et.
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async () => {
