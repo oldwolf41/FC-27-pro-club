@@ -57,15 +57,20 @@
       </header>
       <div class="layout">
         <aside class="sidebar">
-          <button class="nav-item active" data-page="overview">▦ <span>Genel Bakış</span></button>
+          <div class="nav-group-label">KULÜP</div>
+          <button class="nav-item active" data-page="overview">▦ <span>Ana Ekran</span></button>
           <button class="nav-item" data-page="players">♙ <span>Oyuncular</span></button>
-          <button class="nav-item" data-page="matches">🏆 <span>Organizasyon</span></button>
-          <button class="nav-item" data-page="league">📊 <span>Lig Takibi</span></button>
+          <div class="nav-group-label">MAÇ MERKEZİ</div>
+          <button class="nav-item" data-page="matches">🏆 <span>Organizasyonlar</span></button>
           <button class="nav-item" data-page="daySquad">📋 <span>Kadro & Taktik</span></button>
+          <button class="nav-item" data-page="league">📊 <span>NEXT & EML Ligleri</span></button>
           <button class="nav-item" data-page="calendar">◷ <span>Takvim</span></button>
-          <button class="nav-item" data-page="development">📈 <span>Gelişim Merkezi</span></button><button class="nav-item" data-page="stats">↗ <span>İstatistikler</span></button>
+          <div class="nav-group-label">PERFORMANS</div>
+          <button class="nav-item" data-page="development">📈 <span>Oyuncu Gelişimi</span></button>
+          <button class="nav-item" data-page="stats">↗ <span>İstatistikler</span></button>
+          <div class="nav-group-label admin-only hidden">YÖNETİM</div>
           <button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button>
-          <button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Takım</span></button>
+          <button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Ayarları</span></button>
         </aside>
         <section class="content">
           <div class="welcome-row"><div><p class="eyebrow">TAKIM MERKEZİ</p><h2 id="page-title">Genel Bakış</h2><p class="muted" id="welcome-text">Takımının güncel durumu.</p></div><div class="date-chip" id="today"></div></div>
@@ -73,13 +78,14 @@
         </section>
       </div>
       <nav class="mobile-nav">
-        <button class="active" data-page="overview">▦<small>Ana sayfa</small></button>
+        <button class="active" data-page="overview">▦<small>Ana</small></button>
         <button data-page="players">♙<small>Oyuncular</small></button>
         <button data-page="matches">🏆<small>Organizasyon</small></button>
-        <button data-page="league">📊<small>Lig</small></button>
-        <button data-page="daySquad">📋<small>Kadro & Taktik</small></button>
+        <button data-page="daySquad">📋<small>Kadro</small></button>
+        <button data-page="league">📊<small>NEXT / EML</small></button>
         <button data-page="calendar">◷<small>Takvim</small></button>
-        <button data-page="development">📈<small>Gelişim</small></button><button data-page="stats">↗<small>İstatistik</small></button>
+        <button data-page="development">📈<small>Gelişim</small></button>
+        <button data-page="stats">↗<small>İstatistik</small></button>
         <button class="admin-only hidden" data-page="approvals">✓<small>Onaylar <b id="pending-count-m">0</b></small></button>
         <button class="admin-only hidden" data-page="tracker">↻<small>Tracker</small></button>
       </nav>
