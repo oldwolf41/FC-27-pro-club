@@ -584,3 +584,43 @@
 .tactics-saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:11px;background:#101a22;color:var(--text)}
 .tactics-saved-item b,.tactics-saved-item small{display:block}.tactics-saved-item b{font-size:12px}.tactics-saved-item small{font-size:10px;color:var(--muted);margin-top:4px}
 @media(max-width:620px){.tactics-board-controls{grid-template-columns:1fr 1fr}.tactics-board-controls label:last-child{grid-column:1/-1}.tactics-board-toolbar h3{font-size:20px}.tactics-board-actions{width:100%}.tactics-board-actions .action-btn{flex:1;padding:8px 7px;font-size:10px}.tactics-field-wrap{max-width:100%}.tactics-token{min-width:44px;max-width:72px;padding:4px 5px}.tactics-token>b{font-size:8px}.tactics-token>span{width:20px;height:20px;font-size:10px}.tactics-saved-list{grid-template-columns:1fr}.tactics-add-player{align-items:end}.tactics-add-player label{flex:1;min-width:150px}}
+
+/* Sabit üst bar ve kaydırmada görünür kalan menü */
+#dashboard-screen>.topbar{
+  position:sticky;
+  top:0;
+  z-index:30;
+  background:rgba(17,28,36,.97);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+@media(min-width:621px){
+  #dashboard-screen>.layout{align-items:start}
+  #dashboard-screen .sidebar{
+    position:sticky;
+    top:76px;
+    height:calc(100vh - 76px);
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+}
+@media(max-width:620px){
+  #dashboard-screen>.topbar{height:64px}
+  #dashboard-screen .sidebar.mobile-open{
+    position:fixed;
+    top:64px;
+    bottom:0;
+    height:auto;
+    z-index:31;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #dashboard-screen .mobile-menu-backdrop.show{
+    position:fixed;
+    z-index:30;
+    top:64px;
+    bottom:0;
+  }
+}
