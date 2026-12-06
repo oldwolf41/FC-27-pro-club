@@ -493,3 +493,33 @@
 @media(max-width:620px){.dev-hero{align-items:flex-start}.dev-team-average{min-width:86px;padding:10px}.dev-team-average strong{font-size:27px}.dev-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.tactics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-player-card{padding:12px}.dev-metrics{gap:10px}}
 
 @media(max-width:620px){.mobile-nav{overflow-x:auto;justify-content:flex-start}.mobile-nav button{flex:0 0 54px;min-width:54px}}
+
+/* Organization chronology and grouped navigation */
+.nav-group-label{padding:18px 13px 7px;color:#657984;font-size:9px;font-weight:800;letter-spacing:1.7px}
+.nav-group-label:first-child{padding-top:2px}
+.org-date-group+.org-date-group{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+.org-date-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 4px 10px}
+.org-date-heading strong{font:700 12px 'Space Grotesk';color:var(--text)}
+.org-date-heading small{font-size:10px;color:var(--muted)}
+.completed-org-group .org-date-heading strong{color:var(--muted)}
+.dev-controls{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.5fr);gap:16px;align-items:end;margin:14px 0}
+.dev-controls label{margin:0;font-size:11px}
+.dev-compare-selects{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dev-compare-grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0;margin-top:8px;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+.dev-compare-grid>div{padding:12px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-width:0}
+.dev-compare-grid>div:nth-child(3n){border-right:0}
+.dev-compare-grid>div:nth-last-child(-n+3){border-bottom:0}
+.dev-compare-names{background:#101d26}
+.dev-compare-names span,.dev-compare-names strong{display:block}
+.dev-compare-names span{font-size:10px;color:var(--muted);margin-bottom:8px}
+.dev-compare-names strong{font-size:12px;overflow-wrap:anywhere;margin-top:7px}
+.dev-compare-metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:8px}
+.dev-compare-metric strong{display:block;font:700 15px 'Space Grotesk';margin-top:7px}
+@media(max-width:700px){
+ .dev-controls{grid-template-columns:1fr;gap:8px;padding:14px}
+ .dev-compare-selects{grid-template-columns:1fr 1fr;gap:8px}
+ .dev-compare-grid>div{padding:10px 7px}
+ .dev-compare-metric strong{font-size:13px}
+ .dev-compare-names strong{font-size:10px}
+ .nav-group-label{padding-top:15px}
+}
