@@ -491,3 +491,5 @@
 .tactics-metric strong{display:block;margin:5px 0;font-size:14px}
 .league-team-summary{margin:14px 0}
 @media(max-width:620px){.dev-hero{align-items:flex-start}.dev-team-average{min-width:86px;padding:10px}.dev-team-average strong{font-size:27px}.dev-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.tactics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-player-card{padding:12px}.dev-metrics{gap:10px}}
+
+@media(max-width:620px){.mobile-nav{overflow-x:auto;justify-content:flex-start}.mobile-nav button{flex:0 0 54px;min-width:54px}}
