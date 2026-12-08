@@ -13,6 +13,8 @@ module.exports = async function handler(req, res) {
   // Supabase sb_secret_* keys are API keys, not JWTs: send them only as apikey.
   // Do not place a secret key in Authorization: Bearer.
   const headers={"apikey":service,"Content-Type":"application/json"};
+  // Legacy service_role JWT keys also need Authorization; sb_secret_* keys must stay apikey-only.
+  if(!service.startsWith("sb_secret_")) headers.Authorization="Bearer "+service;
   try {
     const who=await fetch(`${url}/auth/v1/user`,{headers:{"apikey":anon,"Authorization":`Bearer ${token}`}});
     if(!who.ok) return res.status(401).json({error:"Oturum geçersiz veya süresi dolmuş."});
