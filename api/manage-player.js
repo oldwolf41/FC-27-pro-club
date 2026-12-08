@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
     }
     if(body.action==="delete"){
       // Remove player-linked records first; matches themselves remain.
-      for(const table of ["player_stats","match_attendance","absences"]){
+      for(const table of ["player_stats","match_attendance","absences","team_events"]){
         const r=await fetch(`${url}/rest/v1/${table}?player_id=eq.${playerId}`,{method:"DELETE",headers});
         if(!r.ok&&r.status!==404){const e=await r.json().catch(()=>({}));return res.status(r.status).json({error:e.message||`${table} kayıtları silinemedi.`});}
       }
