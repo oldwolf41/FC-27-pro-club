@@ -420,24 +420,20 @@ async function openPlayerAdminEditor(player){
 }
 async function deletePlayerAccount(player,button){
   if(!player||player.role==="captain"){toast("Kaptan hesabı bu ekrandan silinemez.");return}
-  if(!confirm(\`\${player.display_name||player.username} hesabı kalıcı olarak silinecek. Oyuncu istatistikleri de silinecek. Devam edilsin mi?\`))return;
-  const check=prompt(\`Onaylamak için kullanıcı adını yaz: \${player.username}\`);
+  if(!confirm((player.display_name||player.username)+" hesabı kalıcı olarak silinecek. Oyuncu istatistikleri de silinecek. Devam edilsin mi?"))return;
+  const check=prompt("Onaylamak için kullanıcı adını yaz: "+player.username);
   if(check===null||normalizeUsername(check)!==normalizeUsername(player.username||"")){toast("Onay eşleşmedi; işlem iptal edildi.");return}
-  const originalText=button?.textContent;
+  const originalText=button?button.textContent:"Hesabı sil";
   if(button){button.disabled=true;button.textContent="Siliniyor…"}
   toast("Hesap silme işlemi başlatıldı…");
   try{
-    const {data:{session}}=await db.auth.getSession();
+    const sessionResult=await db.auth.getSession();const session=sessionResult.data&&sessionResult.data.session;
     if(!session)throw new Error("Oturum bulunamadı. Çıkış yapıp tekrar giriş yap.");
-    const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:\`Bearer \${session.access_token}\`},body:JSON.stringify({action:"delete",playerId:player.id})});
+    const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"delete",playerId:player.id})});
     const raw=await r.text();let out={};try{out=raw?JSON.parse(raw):{}}catch(_){out={detail:raw}}
-    if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?\`HTTP \${out.supabase_status}\`:\`HTTP \${r.status}\`].filter(Boolean).join(" — ")||"Hesap silinemedi.");
-    toast("Oyuncu hesabı tamamen silindi.");
-    await renderPlayers();
-  }catch(e){
-    toast("Silme başarısız: "+(e?.message||"Bilinmeyen hata"));
-    if(button){button.disabled=false;button.textContent=originalText||"Hesabı sil"}
-  }
+    if(!r.ok)throw new Error([out.error,out.detail,out.supabase_status?"HTTP "+out.supabase_status:"HTTP "+r.status].filter(Boolean).join(" — ")||"Hesap silinemedi.");
+    toast("Oyuncu hesabı tamamen silindi.");await renderPlayers();
+  }catch(e){toast("Silme başarısız: "+(e&&e.message?e.message:"Bilinmeyen hata"));if(button){button.disabled=false;button.textContent=originalText}}
 }
 function matchCategory(match,competition){
  const kind=String(competition?.event_type||match?.match_type||"").toLowerCase();
