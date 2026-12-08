@@ -418,11 +418,26 @@ async function openPlayerAdminEditor(player){
     try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"edit",playerId:player.id,display_name,username,shirt_number,first_position,second_position,third_position})});const out=await r.json();if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?`HTTP ${out.supabase_status}`:""].filter(Boolean).join(" — ")||"Güncellenemedi");close();toast("Oyuncu bilgileri güncellendi.");await renderPlayers()}catch(e){btn.disabled=false;toast(e.message)}
   });document.body.appendChild(overlay);
 }
-async function deletePlayerAccount(player){
+async function deletePlayerAccount(player,button){
   if(!player||player.role==="captain"){toast("Kaptan hesabı bu ekrandan silinemez.");return}
-  if(!confirm(`${player.display_name||player.username} hesabı kalıcı olarak silinecek. Oyuncu istatistikleri de silinecek. Devam edilsin mi?`))return;
-  const check=prompt(`Onaylamak için kullanıcı adını yaz: ${player.username}`);if(check===null||normalizeUsername(check)!==normalizeUsername(player.username||"")){toast("Onay eşleşmedi; işlem iptal edildi.");return}
-  try{const {data:{session}}=await db.auth.getSession();const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"delete",playerId:player.id})});const out=await r.json();if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?`HTTP ${out.supabase_status}`:""].filter(Boolean).join(" — ")||"Silinemedi");toast("Oyuncu hesabı tamamen silindi.");await renderPlayers()}catch(e){toast(e.message)}
+  if(!confirm(\`\${player.display_name||player.username} hesabı kalıcı olarak silinecek. Oyuncu istatistikleri de silinecek. Devam edilsin mi?\`))return;
+  const check=prompt(\`Onaylamak için kullanıcı adını yaz: \${player.username}\`);
+  if(check===null||normalizeUsername(check)!==normalizeUsername(player.username||"")){toast("Onay eşleşmedi; işlem iptal edildi.");return}
+  const originalText=button?.textContent;
+  if(button){button.disabled=true;button.textContent="Siliniyor…"}
+  toast("Hesap silme işlemi başlatıldı…");
+  try{
+    const {data:{session}}=await db.auth.getSession();
+    if(!session)throw new Error("Oturum bulunamadı. Çıkış yapıp tekrar giriş yap.");
+    const r=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:\`Bearer \${session.access_token}\`},body:JSON.stringify({action:"delete",playerId:player.id})});
+    const raw=await r.text();let out={};try{out=raw?JSON.parse(raw):{}}catch(_){out={detail:raw}}
+    if(!r.ok)throw Error([out.error,out.detail,out.supabase_status?\`HTTP \${out.supabase_status}\`:\`HTTP \${r.status}\`].filter(Boolean).join(" — ")||"Hesap silinemedi.");
+    toast("Oyuncu hesabı tamamen silindi.");
+    await renderPlayers();
+  }catch(e){
+    toast("Silme başarısız: "+(e?.message||"Bilinmeyen hata"));
+    if(button){button.disabled=false;button.textContent=originalText||"Hesabı sil"}
+  }
 }
 function matchCategory(match,competition){
  const kind=String(competition?.event_type||match?.match_type||"").toLowerCase();
@@ -576,7 +591,7 @@ async function renderPlayers(){
   content.querySelectorAll("[data-player-profile]").forEach(b=>b.addEventListener("click",()=>openPlayerProfile(b.dataset.playerProfile)));
   content.querySelectorAll("[data-card-png]").forEach(b=>b.addEventListener("click",async()=>{const pl=players.find(x=>x.id===b.dataset.cardPng);try{downloadBlob(await createPlayerCardPng(pl,agg.get(pl.id)),`kart-${normalizeUsername(pl.display_name||pl.username||"oyuncu")||"oyuncu"}.png`);toast("Oyuncu kartı indirildi.")}catch(err){toast(err.message)}}));
   if(manager)content.querySelectorAll("[data-edit-player]").forEach(b=>b.addEventListener("click",()=>openPlayerAdminEditor(players.find(p=>p.id===b.dataset.editPlayer))));
-  if(manager)content.querySelectorAll("[data-delete-player]").forEach(b=>b.addEventListener("click",()=>deletePlayerAccount(players.find(p=>p.id===b.dataset.deletePlayer))));
+  if(manager)content.querySelectorAll("[data-delete-player]").forEach(b=>b.addEventListener("click",()=>deletePlayerAccount(players.find(p=>p.id===b.dataset.deletePlayer),b)));
   $("my-positions-form").addEventListener("submit",async e=>{
     e.preventDefault();const first=$("my-position-1").value,second=$("my-position-2").value||null,third=$("my-position-3").value||null;
     const chosen=[first,second,third].filter(Boolean);if(!first||new Set(chosen).size!==chosen.length){toast("1. mevkiyi seç; tercihler farklı olsun.");return}
