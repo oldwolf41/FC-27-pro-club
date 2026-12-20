@@ -443,17 +443,24 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rati
  x.drawImage(photo,0,0,W,H);
  // Oyuncu adı ve forma numarasını fotoğraftaki formanın sırtına uygula.
  const jersey={
-  forward:{x:620,y:810,scale:1.0},
-  midfield:{x:510,y:805,scale:1.0},
-  defender:{x:390,y:790,scale:1.0},
-  goalkeeper:{x:500,y:600,scale:1.0}
+  // Koordinatlar kaynak fotoğraflardaki basılı numaraların gerçek konumlarına göre ayarlandı.
+  forward:{x:690,y:706,scale:1.0,erase:92},
+  midfield:{x:575,y:741,scale:1.0,erase:88},
+  defender:{x:455,y:451,scale:1.0,erase:82},
+  goalkeeper:null
  }[group];
  const jerseyName=String(playerName||"").toLocaleUpperCase("tr-TR").trim();
  const jerseyNo=shirtNumber===null||shirtNumber===undefined||shirtNumber===""?"":String(shirtNumber);
- if(jerseyNo){
+ if(jerseyNo&&jersey){
   x.save();x.textAlign="center";x.textBaseline="middle";
   x.translate(jersey.x,jersey.y);
   x.scale(jersey.scale,jersey.scale);
+  // Kaynak fotoğrafa gömülü eski numarayı yumuşak kenarlı koyu maske ile temizle.
+  const erase=x.createRadialGradient(0,24,8,0,24,jersey.erase);
+  erase.addColorStop(0,"rgba(5,7,13,.98)");
+  erase.addColorStop(.68,"rgba(5,7,13,.90)");
+  erase.addColorStop(1,"rgba(5,7,13,0)");
+  x.fillStyle=erase;x.beginPath();x.ellipse(0,24,jersey.erase*.78,jersey.erase,0,0,Math.PI*2);x.fill();
   x.fillStyle="rgba(0,0,0,.48)";x.font="900 82px Arial";
   x.strokeStyle="rgba(0,0,0,.72)";x.lineWidth=9;x.strokeText(jerseyNo,0,24);
   x.fillStyle="#f7f7fb";x.fillText(jerseyNo,0,24);
