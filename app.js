@@ -526,9 +526,9 @@ async function openPlayerProfile(playerId){
    sheet.querySelector("[data-profile-close]").addEventListener("click",close);
    sheet.querySelector("[data-profile-jpeg]").addEventListener("click",async()=>{
     try{
-     const reportMetrics=metrics.map(([label,value])=>({label,value}));
-     const reportPlayers=history.slice(0,10).map(r=>({name:(r.match.opponent||"Rakip")+" · "+(r.match.match_date?new Date(r.match.match_date).toLocaleDateString("tr-TR"):"Tarih yok"),value:"G "+(Number(r.goals)||0)+"  |  A "+(Number(r.assists)||0)+"  |  R "+(r.rating===null?"—":Number(r.rating).toFixed(1))}));
-     const trendRows=ratedHistory.slice(0,10).reverse();const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:reportMetrics,players:reportPlayers,charts:[{type:"line",title:"Son maç rating trendi",labels:trendRows.map(r=>r.match.match_date?new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—"),series:[{name:p.display_name||p.username||"Oyuncu",color:"#a78bfa",values:trendRows.map(r=>Number(r.rating)||0)}]}],notes:["Veriler kaydedilmiş maç istatistiklerinden hesaplanır.","Rapor tarihi: "+new Date().toLocaleDateString("tr-TR")]});
+     const trendRows=ratedHistory.slice(0,10).reverse();
+     const summary=appearances+" maç  ·  "+goals+" gol  ·  "+assists+" asist  ·  Ort. rating "+(avg===null?"—":avg.toFixed(2))+"  ·  MVP "+mvp;
+     const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:[],players:[],charts:[{type:"line",title:"Son maç rating trendi",labels:trendRows.map(r=>r.match.match_date?new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—"),series:[{name:p.display_name||p.username||"Oyuncu",color:"#a78bfa",values:trendRows.map(r=>Number(r.rating)||0)}]}],notes:[summary,"Yalnızca kaydedilmiş maç verileri · Rapor tarihi "+new Date().toLocaleDateString("tr-TR")]});
      await shareJpeg(blob,"fc27-"+String(p.username||p.display_name||"oyuncu").replace(/[^a-z0-9]+/gi,"-")+"-istatistik.jpg","Oyuncu performans raporu");
     }catch(err){toast(err.message||"JPEG oluşturulamadı.")}
    });
