@@ -667,3 +667,5 @@
 .media-preview{padding:16px;background:linear-gradient(135deg,#0b1722,#142b37);border:1px solid var(--line);border-radius:16px}
 .media-poster-preview{width:min(100%,680px);max-height:900px;object-fit:contain;box-shadow:0 16px 44px #0008}
 @media(max-width:700px){.media-tools{grid-template-columns:1fr}.media-poster-preview{max-height:none}}
+
+#media-period-wrap{display:grid;gap:7px;color:var(--muted);font-size:12px}#media-period{width:100%;min-width:0;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;color-scheme:dark}
