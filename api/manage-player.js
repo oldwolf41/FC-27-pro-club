@@ -33,22 +33,12 @@ module.exports = async function handler(req, res) {
     if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
     if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
     if(String(callerRows[0].role||"").trim().toLowerCase()!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
-    // Kaptan kendi profilinde yalnızca forma numarasını değiştirebilir.
-    // Ekranda kendi satırında forma alanı gösterildiği için bu işlem API'de de desteklenmeli.
-    if(playerId===caller.id){
-      if(body.action!=="edit") return res.status(403).json({error:"Kaptan kendi hesabını silemez."});
-      const ownShirt=body.shirt_number===null||body.shirt_number===""?null:Number(body.shirt_number);
-      if(ownShirt!==null&&(!Number.isInteger(ownShirt)||ownShirt<0||ownShirt>99)) return res.status(400).json({error:"Forma numarası 0–99 arasında olmalı."});
-      const ownPatch=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(caller.id)}&select=id,shirt_number`,{method:"PATCH",headers:{...headers,"Prefer":"return=representation"},body:JSON.stringify({shirt_number:ownShirt})});
-      const ownText=await ownPatch.text();let ownRows=[];try{ownRows=ownText?JSON.parse(ownText):[]}catch{}
-      if(!ownPatch.ok){let e={};try{e=JSON.parse(ownText)}catch{}return res.status(ownPatch.status).json({error:e.message||e.details||"Kaptan forma numarası kaydedilemedi.",detail:e.hint||undefined});}
-      if(!Array.isArray(ownRows)||!ownRows.length) return res.status(404).json({error:"Kaptan profili güncellenemedi."});
-      return res.status(200).json({ok:true,message:"Forma numarası kaydedildi.",shirt_number:ownRows[0].shirt_number,player_id:caller.id});
-    }
+    // Kaptan tüm onaylı oyuncu profillerini düzenleyebilir.
+    // Yalnızca kendi hesabını silerek kulüp yönetimini kilitlemesi engellenir.
+    if(playerId===caller.id&&body.action==="delete") return res.status(403).json({error:"Kendi kaptan hesabını silemezsin."});
     const targetRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,role,username,status`,{headers});
     const targets=await targetRes.json(), target=targets[0];
     if(!targetRes.ok||!target||target.status!=="approved") return res.status(404).json({error:"Onaylı oyuncu bulunamadı."});
-    if(String(target.role||"").trim().toLowerCase()==="captain") return res.status(403).json({error:"Kaptan hesabı bu ekrandan silinemez veya düzenlenemez."});
     if(body.action==="edit"){
       const display_name=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
       const allowed=["GK","CB","LB","RB","CDM","CM","CAM","LM","RM","LW","RW","ST"];
