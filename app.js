@@ -704,16 +704,25 @@ async function renderPlayers(){
           <span><b>${t?t.g:0}</b> <span class="muted">Gol</span></span>
           <span><b>${t?t.a:0}</b> <span class="muted">Asist</span></span>
         </div>
+        <div class="player-shirt-control">${manager?`<label>Forma #<input type="number" min="0" max="99" inputmode="numeric" value="${p.shirt_number??""}" data-shirt-input="${p.id}" aria-label="Forma numarası"></label><button type="button" class="action-btn" data-shirt-save="${p.id}">Kaydet</button>`:`<span class="muted small">${p.shirt_number!=null?"Forma #"+escapeHtml(p.shirt_number):"Forma no. yok"}</span>`}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="action-btn" data-player-profile="${p.id}">Profil</button><button class="action-btn" data-card-png="${p.id}">Kart</button>
+          <button class="action-btn" data-player-profile="${p.id}"Profil</button><button class="action-btn" data-card-png="${p.id}">Kart</button>
           ${manager?`<button class="action-btn" data-edit-player="${p.id}">Düzenle</button><button class="delete-btn" data-delete-player="${p.id}">Hesabı sil</button>`:""}
         </div>
       </article>`;
     }).join("");
     return `<section style="padding:4px 0 14px"><div class="row-between" style="padding:10px 0"><h3 style="margin:0">${escapeHtml(label)}</h3><span class="muted small">${grouped.get(label).length} oyuncu</span></div>${rows}</section>`;
   }).join("");
-  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel"><div class="row-between" style="gap:10px;flex-wrap:wrap"><div><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Kaleci, defans, orta saha, forvet</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="action-btn" id="export-player-list">Dışa aktar</button><button type="button" class="action-btn" id="share-player-list">Paylaş</button></div></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
+  content.innerHTML=`${manager?brandPanelHtml():""}<div class="panel"><h3>Mevki tercihlerim</h3><form id="my-positions-form" class="position-form"><label>1. mevki${positionSelectHtml("my-position-1",currentProfile.first_position||currentProfile.position||"",true)}</label><label>2. mevki${positionSelectHtml("my-position-2",currentProfile.second_position||"")}</label><label>3. mevki${positionSelectHtml("my-position-3",currentProfile.third_position||"")}</label><button class="action-btn green">Kaydet</button></form></div><div class="panel player-roster-print" id="player-roster-print"><div class="row-between" style="gap:10px;flex-wrap:wrap"><div><h3>Takım oyuncuları</h3><span class="muted small">${players.length} oyuncu · Kaleci, defans, orta saha, forvet</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="action-btn" id="print-player-list">Yazdır</button><button type="button" class="action-btn" id="export-player-list">CSV indir</button><button type="button" class="action-btn" id="share-player-list">Paylaş</button></div></div>${listHtml||'<div class="empty">Henüz onaylı oyuncu yok.</div>'}</div>`;
   const playerListText=["TAKIM OYUNCU LİSTESİ",...groupLabels.filter(label=>grouped.get(label).length).flatMap(label=>[label.toLocaleUpperCase("tr-TR"),...grouped.get(label).sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>"- "+(p.display_name||p.username||"Oyuncu")+" ("+((POSITION_NAMES[p.first_position||p.position]||p.first_position||p.position||"Mevki yok"))+")")])].join("\n");
+  $("print-player-list").addEventListener("click",()=>{
+    const groups=groupLabels.filter(label=>grouped.get(label).length).map(label=>{
+      const rows=grouped.get(label).slice().sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>`<tr><td class="num">${p.shirt_number??"—"}</td><td>${escapeHtml(p.display_name||p.username||"Oyuncu")}</td><td>${escapeHtml(p.username?"@"+p.username:"—")}</td><td>${escapeHtml([p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" · ")||"Mevki yok")}</td></tr>`).join("");
+      return `<section><h2>${escapeHtml(label)}</h2><table><thead><tr><th>Forma</th><th>Oyuncu</th><th>Kullanıcı</th><th>Mevkiler</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    }).join("");
+    const win=window.open("","_blank","width=900,height=700");if(!win){toast("Yazdırma penceresi açılamadı. Açılır pencerelere izin ver.");return}
+    win.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>VENOM FC Oyuncu Listesi</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#17232b;margin:0}header{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid #6d35bc;padding-bottom:12px;margin-bottom:18px}header small{letter-spacing:2px;color:#6d35bc;font-weight:bold}h1{font-size:24px;margin:5px 0 0}header span{font-size:11px;color:#59656d}section{margin:16px 0 22px;break-inside:avoid}h2{font-size:14px;color:#55269a;border-bottom:1px solid #d8dce1;padding-bottom:7px}table{width:100%;border-collapse:collapse}th{background:#17232b;color:#fff;text-align:left;font-size:10px;padding:8px}td{padding:8px;border-bottom:1px solid #e1e5e8;font-size:11px}tr:nth-child(even) td{background:#f5f6f8}.num{font-weight:bold;color:#55269a;width:55px}footer{margin-top:24px;border-top:1px solid #d8dce1;padding-top:8px;color:#6b747b;font-size:9px}</style></head><body><header><div><small>VENOM FC · FC 27 MANAGER</small><h1>Takım Oyuncu Listesi</h1></div><span>${new Date().toLocaleDateString("tr-TR")}</span></header>${groups}<footer>VENOM FC · Kulüp oyuncu kadrosu</footer><script>window.onload=()=>{window.focus();window.print()}</script></body></html>`);win.document.close();
+  });
   $("export-player-list").addEventListener("click",()=>{
     const csvRows=[["Grup","Oyuncu","Kullanıcı adı","Birincil mevki","İkinci mevki","Üçüncü mevki","Maç","Gol","Asist","OVR"]];
     groupLabels.filter(label=>grouped.get(label).length).forEach(label=>grouped.get(label).forEach(p=>{const t=agg.get(p.id);csvRows.push([label,p.display_name||"",p.username||"",p.first_position||p.position||"",p.second_position||"",p.third_position||"",t?t.m.size:0,t?t.g:0,t?t.a:0,ovrOf(t)??""])}));
@@ -727,6 +736,19 @@ async function renderPlayers(){
       else{downloadBlob(new Blob([playerListText],{type:"text/plain;charset=utf-8"}),"takim-oyuncu-listesi.txt");toast("Paylaşım desteklenmiyor; liste indirildi.");}
     }catch(err){if(err.name!=="AbortError")toast("Paylaşım açılamadı.");}
   });
+  if(manager)content.querySelectorAll("[data-shirt-save]").forEach(button=>button.addEventListener("click",async()=>{
+    const player=players.find(p=>p.id===button.dataset.shirtSave),input=content.querySelector(`[data-shirt-input="${button.dataset.shirtSave}"]`);
+    const raw=input?.value.trim()??"",shirt_number=raw===""?null:Number(raw);
+    if(!player||shirt_number!==null&&(!Number.isInteger(shirt_number)||shirt_number<0||shirt_number>99)){toast("Forma numarası 0–99 arasında olmalı.");return}
+    const original=button.textContent;button.disabled=true;button.textContent="Kaydediliyor…";
+    try{
+      const session=(await db.auth.getSession()).data.session;if(!session)throw new Error("Oturum bulunamadı; yeniden giriş yap.");
+      const response=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"edit",playerId:player.id,display_name:player.display_name||player.username,username:player.username,shirt_number,first_position:player.first_position||player.position,second_position:player.second_position||null,third_position:player.third_position||null})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Forma numarası kaydedilemedi.");
+      player.shirt_number=shirt_number;toast("Forma numarası kaydedildi.");button.textContent="Kaydedildi";
+      setTimeout(()=>{if(button.isConnected){button.disabled=false;button.textContent=original}},900);
+    }catch(err){toast(err.message);button.disabled=false;button.textContent=original}
+  }));
   if(manager){
     const panel=document.createElement("div");panel.className="panel";
     panel.innerHTML="<div class=\"row-between\"><h3>Tüm kullanıcı hesapları</h3><button class=\"action-btn\" id=\"load-all-users\">Listeyi getir</button></div><div id=\"all-users-list\" class=\"muted small\">Kayıtlı, bekleyen ve onaylı tüm hesapları görüntüle.</div>";
