@@ -451,25 +451,27 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rati
  }[group];
  const jerseyName=String(playerName||"").toLocaleUpperCase("tr-TR").trim();
  const jerseyNo=shirtNumber===null||shirtNumber===undefined||shirtNumber===""?"":String(shirtNumber);
- if(jerseyNo&&jersey){
+ if(jersey){
   x.save();x.textAlign="center";x.textBaseline="middle";
   x.translate(jersey.x,jersey.y);
   x.scale(jersey.scale,jersey.scale);
-  // Kaynak fotoğrafa gömülü eski numarayı yumuşak kenarlı koyu maske ile temizle.
-  const erase=x.createRadialGradient(0,24,8,0,24,jersey.erase);
-  erase.addColorStop(0,"rgba(5,7,13,.98)");
-  erase.addColorStop(.68,"rgba(5,7,13,.90)");
+  // Eski numarayı her koşulda kapat; forma numarası boşsa fotoğraftaki sabit numara görünmesin.
+  const erase=x.createRadialGradient(0,24,10,0,24,jersey.erase);
+  erase.addColorStop(0,"rgba(5,7,13,1)");
+  erase.addColorStop(.82,"rgba(5,7,13,.98)");
   erase.addColorStop(1,"rgba(5,7,13,0)");
-  x.fillStyle=erase;x.beginPath();x.ellipse(0,24,jersey.erase*.78,jersey.erase,0,0,Math.PI*2);x.fill();
-  x.fillStyle="rgba(0,0,0,.48)";x.font="900 82px Arial";
-  x.strokeStyle="rgba(0,0,0,.72)";x.lineWidth=9;x.strokeText(jerseyNo,0,24);
-  x.fillStyle="#f7f7fb";x.fillText(jerseyNo,0,24);
-  if(jerseyName){
-   let nameSize=jerseyName.length>13?17:jerseyName.length>9?20:24;
-   x.font="800 "+nameSize+"px Arial";x.letterSpacing="1px";
-   x.strokeStyle="rgba(0,0,0,.85)";x.lineWidth=5;
-   x.strokeText(jerseyName.slice(0,18),0,-32,190);
-   x.fillStyle="#ffffff";x.fillText(jerseyName.slice(0,18),0,-32,190);
+  x.fillStyle=erase;x.beginPath();x.ellipse(0,24,jersey.erase*.82,jersey.erase,0,0,Math.PI*2);x.fill();
+  if(jerseyNo){
+   x.fillStyle="rgba(0,0,0,.48)";x.font="900 82px Arial";
+   x.strokeStyle="rgba(0,0,0,.72)";x.lineWidth=9;x.strokeText(jerseyNo,0,24);
+   x.fillStyle="#f7f7fb";x.fillText(jerseyNo,0,24);
+   if(jerseyName){
+    let nameSize=jerseyName.length>13?17:jerseyName.length>9?20:24;
+    x.font="800 "+nameSize+"px Arial";x.letterSpacing="1px";
+    x.strokeStyle="rgba(0,0,0,.85)";x.lineWidth=5;
+    x.strokeText(jerseyName.slice(0,18),0,-32,190);
+    x.fillStyle="#ffffff";x.fillText(jerseyName.slice(0,18),0,-32,190);
+   }
   }
   x.restore();
  }
