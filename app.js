@@ -436,7 +436,7 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const p=String(position||"").toUpperCase();
  const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
  const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
- const sceneRects={forward:[0,0,512,512],midfield:[512,0,512,512],goalkeeper:[0,512,512,512],defender:[512,512,512,512]};
+ const sceneRects={forward:[0,0,128,200],midfield:[128,0,128,200],goalkeeper:[0,200,128,200],defender:[128,200,128,200]};
  const [sx,sy,sw,sh]=sceneRects[group]||sceneRects.forward;
  if(photo && photo.naturalWidth>0){x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);}
  else {
