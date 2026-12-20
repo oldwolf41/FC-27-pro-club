@@ -718,3 +718,17 @@
 .player-shirt-control .action-btn{min-height:34px;padding:6px 8px;font-size:10px}
 @media(max-width:900px){.player-list-row{grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);gap:9px 12px}.player-list-stats{justify-content:flex-start;gap:18px}.player-shirt-control{justify-content:flex-start}.player-list-actions{justify-content:flex-start}}
 @media(max-width:620px){.player-roster-print{padding:12px!important}.player-list-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 7px;padding:10px 0}.player-list-identity{gap:7px}.player-list-number{width:32px;height:32px;flex-basis:32px;font-size:11px}.player-list-name strong{font-size:12px}.player-list-name small{font-size:9px}.player-list-stats{grid-column:1/-1;justify-content:space-between;padding:3px 5px 2px 39px;gap:7px}.player-list-stats b{font-size:12px}.player-list-stats small{font-size:8px}.player-shirt-control{grid-column:1/-1;padding-left:39px;flex-wrap:wrap}.player-list-actions{grid-column:1/-1;padding-left:39px;justify-content:flex-start}.player-list-actions .action-btn,.player-list-actions .delete-btn{flex:0 0 auto}.player-roster-print>.row-between{align-items:flex-start}.player-roster-print>.row-between>div:last-child{width:100%}.player-roster-print>.row-between>div:last-child .action-btn{flex:1;padding:8px 6px;font-size:10px}}
+
+
+/* Sade oyuncu listesi: yalnızca isim, kullanıcı adı, mevki ve forma */
+.player-list-row{grid-template-columns:minmax(0,1fr) auto auto!important;gap:12px;align-items:center}
+.player-list-position{color:var(--muted);font-size:11px;margin-top:3px}
+.player-list-name small{display:block}
+@media(max-width:620px){
+ .player-list-row{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important}
+ .player-list-identity{min-width:0}
+ .player-list-name{min-width:0}
+ .player-list-name strong,.player-list-name small{overflow-wrap:anywhere}
+ .player-shirt-control{grid-column:1/-1;padding-left:39px}
+ .player-list-actions{grid-column:1/-1;padding-left:39px}
+}
