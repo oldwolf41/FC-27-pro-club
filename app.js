@@ -437,22 +437,9 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
  const scenes={forward:[0,0,256,320],midfield:[256,0,256,320],goalkeeper:[0,320,256,320],defender:[256,320,256,320]};
  const [sx,sy,sw,sh]=scenes[group]||scenes.forward;
- let photo=null;
- if(monthly){
-  const parts=await Promise.all([0,1,2,3,4,5].map(async n=>{const r=await fetch(new URL("./media/monthly-award-scenes.webp.b64."+n,document.baseURI));if(!r.ok)throw new Error("Aylık ödül fotoğrafı yüklenemedi");return r.text()}));
-  const monthlyImage=await loadImage("data:image/webp;base64,"+parts.join(""));
-  const crop={forward:[0,0,384,576],midfield:[384,0,384,576],goalkeeper:[0,576,384,576],defender:[384,576,384,576]}[group]||[0,0,384,576];
-  const scale=Math.max(W/monthlyImage.naturalWidth,H/monthlyImage.naturalHeight),dw=monthlyImage.naturalWidth*scale,dh=monthlyImage.naturalHeight*scale;
-  const full=document.createElement("canvas");full.width=768;full.height=1152;full.getContext("2d").drawImage(monthlyImage,0,0);
-  const scene=document.createElement("canvas");scene.width=384;scene.height=576;scene.getContext("2d").drawImage(full,...crop,0,0,384,576);
-  const sceneImage=await loadImage(scene.toDataURL("image/png"));
-  const sceneScale=Math.max(W/384,H/576),sceneW=384*sceneScale,sceneH=576*sceneScale;
-  x.drawImage(sceneImage,(W-sceneW)/2,(H-sceneH)/2,sceneW,sceneH);
- }else{
-  photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
-  if(photo&&photo.naturalWidth>0)x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
-  else {const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#15182b");bg.addColorStop(1,"#050812");x.fillStyle=bg;x.fillRect(0,0,W,H)}
- }
+ const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
+ if(photo&&photo.naturalWidth>0)x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
+ else {const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#15182b");bg.addColorStop(1,"#050812");x.fillStyle=bg;x.fillRect(0,0,W,H)}
  const top=x.createLinearGradient(0,0,0,560);top.addColorStop(0,"rgba(3,6,16,.94)");top.addColorStop(.58,"rgba(3,6,16,.35)");top.addColorStop(1,"rgba(3,6,16,0)");x.fillStyle=top;x.fillRect(0,0,W,560);
  const bottom=x.createLinearGradient(0,690,0,H);bottom.addColorStop(0,"rgba(4,7,17,0)");bottom.addColorStop(.25,"rgba(4,7,17,.72)");bottom.addColorStop(.48,"rgba(4,7,17,.97)");bottom.addColorStop(1,"#03050d");x.fillStyle=bottom;x.fillRect(0,650,W,H-650);
  x.fillStyle=accent;x.fillRect(0,0,W,12);
