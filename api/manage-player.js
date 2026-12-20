@@ -50,9 +50,14 @@ module.exports = async function handler(req, res) {
         const authUpdate=await fetch(`${url}/auth/v1/admin/users/${playerId}`,{method:"PUT",headers,body:JSON.stringify({email:`${username}@fc27.invalid`,email_confirm:true,user_metadata:{display_name,username,first_position:body.first_position,second_position:body.second_position,third_position:body.third_position}})});
         if(!authUpdate.ok){const e=await authUpdate.json().catch(()=>({}));return res.status(authUpdate.status).json({error:e.msg||e.message||"Kullanıcı adı giriş hesabına aktarılamadı."});}
       }
-      const patch=await fetch(`${url}/rest/v1/profiles?id=eq.${playerId}`,{method:"PATCH",headers:{...headers,"Prefer":"return=minimal"},body:JSON.stringify({display_name,username,shirt_number:shirt,first_position:body.first_position,second_position:body.second_position,third_position:body.third_position})});
-      if(!patch.ok){const e=await patch.json().catch(()=>({}));return res.status(patch.status).json({error:e.message||"Profil güncellenemedi."});}
-      return res.status(200).json({ok:true,message:"Oyuncu güncellendi."});
+      const patch=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,display_name,username,shirt_number,first_position,second_position,third_position`,{method:"PATCH",headers:{...headers,"Prefer":"return=representation"},body:JSON.stringify({display_name,username,shirt_number:shirt,first_position:body.first_position,second_position:body.second_position,third_position:body.third_position})});
+      const patchText=await patch.text();
+      let updatedRows=[];try{updatedRows=patchText?JSON.parse(patchText):[]}catch{updatedRows=[]}
+      if(!patch.ok){let e={};try{e=JSON.parse(patchText)}catch{}return res.status(patch.status).json({error:e.message||e.details||"Profil güncellenemedi.",detail:e.hint||undefined,supabase_status:patch.status});}
+      if(!Array.isArray(updatedRows)||!updatedRows.length)return res.status(404).json({error:"Profil güncellendi yanıtı boş. Oyuncu kaydı bulunamadığı için forma numarası kaydedilemedi."});
+      const saved=updatedRows[0];
+      if((saved.shirt_number??null)!==shirt)return res.status(502).json({error:"Forma numarası veritabanına yazıldı olarak doğrulanamadı. Tekrar dene."});
+      return res.status(200).json({ok:true,message:"Oyuncu güncellendi.",shirt_number:saved.shirt_number,player_id:saved.id});
     }
     if(body.action==="delete"){
       // Remove player-linked records first; matches themselves remain.
