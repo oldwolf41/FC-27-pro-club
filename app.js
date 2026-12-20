@@ -435,13 +435,10 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const x=cv.getContext("2d"),monthly=awardType==="monthly",accent=monthly?"#d8b15b":"#a7f36b";
  const p=String(position||"").toUpperCase();
  const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
- const awardPhotos={
-  goalkeeper:"https://images.unsplash.com/photo-1757032542526-3594292ba021?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1800",
-  defender:"https://images.unsplash.com/photo-1757032542654-bc0948131a35?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1800",
-  midfield:"https://images.unsplash.com/photo-1748112445699-cb7f94e78ed4?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1800",
-  forward:"https://images.unsplash.com/photo-1528810704676-d066ed00577c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1800"
- };
- const photo=await new Promise((resolve,reject)=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Mevkiye ait futbol fotoğrafı yüklenemedi. İnternet bağlantısını kontrol edip tekrar deneyin."));img.src=awardPhotos[group]});
+ const photo=await loadImage("/media/award-scenes.jpg");
+ const sceneRects={forward:[0,0,96,120],midfield:[96,0,96,120],goalkeeper:[0,120,96,120],defender:[96,120,96,120]};
+ const [sx,sy,sw,sh]=sceneRects[group]||sceneRects.forward;
+ x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
  const scale=Math.max(W/photo.width,H/photo.height),iw=photo.width*scale,ih=photo.height*scale;
  x.drawImage(photo,(W-iw)/2,(H-ih)/2,iw,ih);
  const shade=x.createLinearGradient(0,0,0,H);shade.addColorStop(0,"#030713d9");shade.addColorStop(.22,"#03071344");shade.addColorStop(.5,"#03071312");shade.addColorStop(.66,"#03071355");shade.addColorStop(1,"#02040bf5");x.fillStyle=shade;x.fillRect(0,0,W,H);
