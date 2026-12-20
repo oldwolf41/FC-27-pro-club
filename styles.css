@@ -696,3 +696,25 @@
 .player-shirt-control input{width:66px;min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit}
 .player-shirt-control .action-btn{min-height:36px;padding:7px 10px}
 @media(max-width:620px){.player-shirt-control{flex:1 1 100%;padding-left:54px}.player-shirt-control label{display:flex;align-items:center;gap:7px}}
+
+
+/* Oyuncu kadrosu: kart yerine kompakt, mobil uyumlu liste */
+.player-roster-print{min-width:0;overflow:hidden}
+.player-list-row{display:grid;grid-template-columns:minmax(170px,1.3fr) minmax(170px,1fr) auto minmax(150px,auto);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line,#263944);min-width:0}
+.player-list-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.player-list-number{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#182b36;border:1px solid #344b59;color:var(--green);font:800 13px 'Space Grotesk';font-variant-numeric:tabular-nums}
+.player-list-name{min-width:0}
+.player-list-name strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.player-list-name small{display:block;color:var(--muted);font-size:10px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+.player-list-stats{display:flex;align-items:center;justify-content:space-around;gap:9px;min-width:0}
+.player-list-stats span{text-align:center;min-width:30px}
+.player-list-stats b{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+.player-list-stats small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
+.player-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.player-list-actions .action-btn,.player-list-actions .delete-btn{padding:7px 9px;font-size:10px;min-height:32px}
+.player-shirt-control{display:flex;align-items:center;gap:6px;min-width:0}
+.player-shirt-control label{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px}
+.player-shirt-control input{width:54px;min-width:0;min-height:34px}
+.player-shirt-control .action-btn{min-height:34px;padding:6px 8px;font-size:10px}
+@media(max-width:900px){.player-list-row{grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);gap:9px 12px}.player-list-stats{justify-content:flex-start;gap:18px}.player-shirt-control{justify-content:flex-start}.player-list-actions{justify-content:flex-start}}
+@media(max-width:620px){.player-roster-print{padding:12px!important}.player-list-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 7px;padding:10px 0}.player-list-identity{gap:7px}.player-list-number{width:32px;height:32px;flex-basis:32px;font-size:11px}.player-list-name strong{font-size:12px}.player-list-name small{font-size:9px}.player-list-stats{grid-column:1/-1;justify-content:space-between;padding:3px 5px 2px 39px;gap:7px}.player-list-stats b{font-size:12px}.player-list-stats small{font-size:8px}.player-shirt-control{grid-column:1/-1;padding-left:39px;flex-wrap:wrap}.player-list-actions{grid-column:1/-1;padding-left:39px;justify-content:flex-start}.player-list-actions .action-btn,.player-list-actions .delete-btn{flex:0 0 auto}.player-roster-print>.row-between{align-items:flex-start}.player-roster-print>.row-between>div:last-child{width:100%}.player-roster-print>.row-between>div:last-child .action-btn{flex:1;padding:8px 6px;font-size:10px}}
