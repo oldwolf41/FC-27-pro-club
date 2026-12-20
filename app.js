@@ -431,7 +431,7 @@ async function renderOrganizationPerformance(){
 }
 
 async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rating,periodLabel,awardType="weekly"}){
- const W=1024,H=1536,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const W=832,H=1536,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#55b9ff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
  const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":
@@ -441,57 +441,47 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rati
  const file=files[group],photo=await loadImage(new URL("./media/"+file,document.baseURI).href);
  if(!photo||!photo.naturalWidth)throw new Error("Oyuncu ödülü fotoğrafı yüklenemedi: "+file);
  x.drawImage(photo,0,0,W,H);
- // Oyuncu adı ve forma numarasını fotoğraftaki formanın sırtına uygula.
  const jersey={
-  // Koordinatlar kaynak fotoğraflardaki basılı numaraların gerçek konumlarına göre ayarlandı.
-  forward:{x:690,y:706,scale:1.0,erase:92},
-  midfield:{x:575,y:741,scale:1.0,erase:88},
-  defender:{x:455,y:451,scale:1.0,erase:82},
-  goalkeeper:null
+  // Her kaynak fotoğrafın kendi kadrajı ve forma açısına göre ayrı konum.
+  defender:{x:360,y:450,w:66,h:93,angle:-.08,size:76},
+  midfield:{x:420,y:840,w:75,h:105,angle:.04,size:88},
+  forward:{x:515,y:825,w:72,h:102,angle:-.05,size:86},
+  goalkeeper:{x:520,y:390,w:66,h:94,angle:.10,size:78}
  }[group];
- const jerseyName=String(playerName||"").toLocaleUpperCase("tr-TR").trim();
  const jerseyNo=shirtNumber===null||shirtNumber===undefined||shirtNumber===""?"":String(shirtNumber);
- if(jersey){
-  x.save();x.textAlign="center";x.textBaseline="middle";
-  x.translate(jersey.x,jersey.y);
-  x.scale(jersey.scale,jersey.scale);
-  // Eski numarayı her koşulda kapat; forma numarası boşsa fotoğraftaki sabit numara görünmesin.
-  const erase=x.createRadialGradient(0,24,10,0,24,jersey.erase);
-  erase.addColorStop(0,"rgba(5,7,13,1)");
-  erase.addColorStop(.82,"rgba(5,7,13,.98)");
-  erase.addColorStop(1,"rgba(5,7,13,0)");
-  x.fillStyle=erase;x.beginPath();x.ellipse(0,24,jersey.erase*.82,jersey.erase,0,0,Math.PI*2);x.fill();
-  if(jerseyNo){
-   x.fillStyle="rgba(0,0,0,.48)";x.font="900 82px Arial";
-   x.strokeStyle="rgba(0,0,0,.72)";x.lineWidth=9;x.strokeText(jerseyNo,0,24);
-   x.fillStyle="#f7f7fb";x.fillText(jerseyNo,0,24);
-   if(jerseyName){
-    let nameSize=jerseyName.length>13?17:jerseyName.length>9?20:24;
-    x.font="800 "+nameSize+"px Arial";x.letterSpacing="1px";
-    x.strokeStyle="rgba(0,0,0,.85)";x.lineWidth=5;
-    x.strokeText(jerseyName.slice(0,18),0,-32,190);
-    x.fillStyle="#ffffff";x.fillText(jerseyName.slice(0,18),0,-32,190);
-   }
-  }
+ if(jerseyNo){
+  x.save();x.translate(jersey.x,jersey.y);x.rotate(jersey.angle);
+  // Fotoğraftaki sabit numara için yumuşak, forma rengine yakın koyu temizleme alanı.
+  const patch=x.createRadialGradient(0,0,Math.min(jersey.w,jersey.h)*.12,0,0,jersey.h*.72);
+  patch.addColorStop(0,"rgba(7,8,14,.98)");patch.addColorStop(.72,"rgba(7,8,14,.91)");patch.addColorStop(1,"rgba(7,8,14,0)");
+  x.fillStyle=patch;x.beginPath();x.ellipse(0,0,jersey.w,jersey.h,0,0,Math.PI*2);x.fill();
+  x.textAlign="center";x.textBaseline="middle";x.font="900 "+jersey.size+"px Arial";
+  x.lineJoin="round";x.strokeStyle="rgba(0,0,0,.55)";x.lineWidth=5;x.strokeText(jerseyNo,0,2,jersey.w*1.7);
+  x.fillStyle="#f7f7fb";x.shadowColor="rgba(255,255,255,.24)";x.shadowBlur=3;x.fillText(jerseyNo,0,2,jersey.w*1.7);
   x.restore();
  }
- // Tüm mevkilerde aynı yüksek çözünürlüklü fotoğraf seti kullanılır.
- // Üst bant, kaynak görselde gömülü AYIN OYUNCUSU yazısını kapatıp ödül türünü dinamik basar.
- const top=x.createLinearGradient(0,0,0,470);
- top.addColorStop(0,"rgba(2,4,10,.98)");top.addColorStop(.72,"rgba(2,4,10,.91)");top.addColorStop(1,"rgba(2,4,10,.10)");
- x.fillStyle=top;x.fillRect(0,0,W,470);
- x.textAlign="center";x.fillStyle="#d8b86f";x.font="700 24px Arial";x.letterSpacing="7px";
- x.fillText("FC 27 MANAGER",W/2,78);x.letterSpacing="0px";
- x.fillStyle=accent;x.font="900 66px Arial";x.shadowColor="#000";x.shadowBlur=20;
- x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",W/2,250);x.shadowBlur=0;
+ // Üst başlık
+ const top=x.createLinearGradient(0,0,0,390);
+ top.addColorStop(0,"rgba(2,4,10,.98)");top.addColorStop(.76,"rgba(2,4,10,.90)");top.addColorStop(1,"rgba(2,4,10,0)");
+ x.fillStyle=top;x.fillRect(0,0,W,390);
+ x.textAlign="center";x.fillStyle="#d8b86f";x.font="700 20px Arial";x.letterSpacing="6px";
+ x.fillText("VENOM FC",W/2,72);x.letterSpacing="0px";
+ x.fillStyle=accent;x.font="900 49px Arial";x.shadowColor="#000";x.shadowBlur=16;
+ x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",W/2,190);x.shadowBlur=0;
+ // Alt bilgi alanı: oyuncu adı ve mevki artık formanın üzerine yazılmaz.
  const shade=x.createLinearGradient(0,1050,0,H);
- shade.addColorStop(0,"rgba(3,5,12,0)");shade.addColorStop(.22,"rgba(3,5,12,.82)");
- shade.addColorStop(.50,"rgba(3,5,12,.98)");shade.addColorStop(1,"rgba(3,5,12,1)");
- x.fillStyle=shade;x.fillRect(0,1030,W,H-1030);
- x.textAlign="center";x.fillStyle="#fff";x.font="900 70px Arial";x.shadowColor="#000";x.shadowBlur=18;
- x.fillText(fitCanvasText(x,String(playerName||"").toLocaleUpperCase("tr-TR"),900),W/2,1300);x.shadowBlur=0;
- x.fillStyle=accent;x.font="900 112px Arial";x.shadowColor=accent+"88";x.shadowBlur=24;
- x.fillText(Number(rating).toFixed(2),W/2,1460);x.shadowBlur=0;
+ shade.addColorStop(0,"rgba(3,5,12,0)");shade.addColorStop(.20,"rgba(3,5,12,.78)");
+ shade.addColorStop(.43,"rgba(3,5,12,.96)");shade.addColorStop(1,"rgba(3,5,12,.99)");
+ x.fillStyle=shade;x.fillRect(0,1010,W,H-1010);
+ const name=String(playerName||"OYUNCU").toLocaleUpperCase("tr-TR");
+ x.textAlign="center";x.fillStyle="#fff";x.shadowColor="#000";x.shadowBlur=12;
+ x.font="900 56px Arial";x.fillText(fitCanvasText(x,name,740),W/2,1190);x.shadowBlur=0;
+ x.fillStyle=accent;x.font="700 25px Arial";x.letterSpacing="4px";
+ x.fillText(group==="goalkeeper"?"KALECİ":group==="defender"?"DEFANS":group==="midfield"?"ORTA SAHA":"FORVET",W/2,1250);x.letterSpacing="0px";
+ x.fillStyle="#d8b86f";x.font="700 20px Arial";x.fillText("FORMA NUMARASI",W/2,1320);
+ x.fillStyle="#fff";x.font="900 54px Arial";x.fillText(jerseyNo?"#"+jerseyNo:"—",W/2,1380);
+ x.fillStyle=accent;x.font="900 76px Arial";x.shadowColor=accent+"66";x.shadowBlur=18;
+ x.fillText(Number(rating).toFixed(2),W/2,1480);x.shadowBlur=0;
  return jpegBlobOf(cv);
 }
 async function renderMediaCenter(){
