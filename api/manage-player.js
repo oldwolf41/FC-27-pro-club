@@ -38,6 +38,14 @@ module.exports = async function handler(req, res) {
     const targets=await targetRes.json(), target=targets[0];
     if(!targetRes.ok||!target||target.status!=="approved") return res.status(404).json({error:"Onaylı oyuncu bulunamadı."});
     if(String(target.role||"").trim().toLowerCase()==="captain") return res.status(403).json({error:"Kaptan hesabı bu ekrandan silinemez veya düzenlenemez."});
+    if(body.action==="set_roster_status"){
+      const allowedRoster=["active","trial","archived"];
+      const roster_status=String(body.roster_status||"");
+      if(!allowedRoster.includes(roster_status)) return res.status(400).json({error:"Oyuncu statüsü geçersiz."});
+      const update=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}`,{method:"PATCH",headers:{...headers,"Prefer":"return=minimal"},body:JSON.stringify({roster_status})});
+      if(!update.ok){const e=await update.json().catch(()=>({}));return res.status(update.status).json({error:e.message||"Oyuncu statüsü güncellenemedi."});}
+      return res.status(200).json({ok:true,message:"Oyuncu statüsü güncellendi."});
+    }
     if(body.action==="edit"){
       const display_name=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
       const allowed=["GK","CB","LB","RB","CDM","CM","CAM","LM","RM","LW","RW","ST"];
