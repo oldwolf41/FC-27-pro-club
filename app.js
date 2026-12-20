@@ -168,36 +168,25 @@ async function createTournamentStagePosterJpeg(comp){
  return createReportJpeg({title:comp.title||"Turnuva",subtitle:"Turnuva formatı ve aşama planı",eyebrow:"TURNUVA AŞAMALARI",metrics:[{label:"TOPLAM AŞAMA",value:stages.length},{label:"İLK AŞAMA",value:stages[0]||"Belirtilmedi"},{label:"SON AŞAMA",value:stages[stages.length-1]||"Belirtilmedi"}],players,notes:["Aşamalar organizasyon oluşturulurken belirlenen sıraya göre listelenmiştir.","FC 27 Pro Club Manager"]});
 }
 async function createReportJpeg({title,subtitle,players,metrics,charts=[],notes=[],eyebrow="OYUNCU PERFORMANS RAPORU"}){
- const width=1200,rowHeight=58,metricHeight=108,top=300,chartHeight=charts.reduce((n,c)=>n+(c.type==="groupedBar"?Math.max(190,70+c.labels.length*38):300),0),height=top+Math.ceil(metrics.length/3)*metricHeight+chartHeight+players.length*rowHeight+notes.length*38+120;
- const cv=document.createElement("canvas");cv.width=width;cv.height=height;const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
- const bg=x.createLinearGradient(0,0,width,height);bg.addColorStop(0,"#07111c");bg.addColorStop(.55,"#102633");bg.addColorStop(1,"#08131e");x.fillStyle=bg;x.fillRect(0,0,width,height);x.fillStyle=accent;x.fillRect(0,0,width,12);
- const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;if(logo){x.save();x.beginPath();x.arc(105,96,44,0,Math.PI*2);x.clip();x.drawImage(logo,61,52,88,88);x.restore()}
- x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 32px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),850),180,84);
- x.fillStyle="#9eb2bb";x.font="600 18px Arial";x.fillText(fitCanvasText(x,eyebrow,850),180,120);x.fillStyle="#fff";x.font="800 48px Arial";x.fillText(fitCanvasText(x,title,1060),64,205);
- x.fillStyle="#a9bbc2";x.font="600 20px Arial";x.fillText(fitCanvasText(x,subtitle||"",1060),66,245);let y=top;
- metrics.forEach((m,i)=>{const col=i%3,row=Math.floor(i/3),xx=64+col*365,yy=y+row*metricHeight;roundRect(x,xx,yy,330,86,16,"#17313d","#35515d");x.fillStyle="#9eb2bb";x.font="700 15px Arial";x.textAlign="left";x.fillText(String(m.label||"").toUpperCase(),xx+20,yy+30);x.fillStyle=accent;x.font="800 34px Arial";x.fillText(fitCanvasText(x,String(m.value??"—"),280),xx+20,yy+68)});
- y+=Math.ceil(metrics.length/3)*metricHeight+18;
- charts.forEach(chart=>{
-  x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 22px Arial";x.fillText(fitCanvasText(x,chart.title||"Performans grafiği",1040),66,y+24);y+=42;
-  const series=chart.series||[];
-  if(chart.type==="groupedBar"){
-   const labels=chart.labels||[],plotX=310,plotW=790,rowH=34;
-   labels.forEach((label,i)=>{const yy=y+i*rowH;x.fillStyle="#a9bbc2";x.font="600 15px Arial";x.textAlign="right";x.fillText(fitCanvasText(x,label,220),plotX-18,yy+22);
-    series.forEach((s,j)=>{const val=Number(s.values?.[i])||0,max=Number(chart.maxValues?.[i])||Math.max(1,...series.map(z=>Number(z.values?.[i])||0)),w=val>0?Math.max(3,val/max*plotW*.88):0,by=yy+j*12;x.fillStyle="#263b46";roundRect(x,plotX,by,plotW*.88,8,4,"#263b46","#263b46");if(w)roundRect(x,plotX,by,w,8,4,s.color||"#a7f36b",s.color||"#a7f36b");x.fillStyle="#e8eef1";x.textAlign="left";x.font="700 12px Arial";x.fillText(val.toFixed(chart.digits??0),plotX+plotW*.88+12,by+8)});
-   });y+=labels.length*rowH+12;
-  }else{
-   const labels=chart.labels||[],left=95,right=1090,topY=y+12,bottom=y+185,plotH=bottom-topY,plotW=right-left;
-   [0,1,2,3,4].forEach(i=>{const yy=topY+plotH*i/4;x.strokeStyle="#29414d";x.lineWidth=1;x.beginPath();x.moveTo(left,yy);x.lineTo(right,yy);x.stroke()});
-   series.forEach(s=>{const vals=s.values||[],max=Math.max(10,...vals.map(Number)),min=Math.min(0,...vals.map(Number)),range=Math.max(1,max-min);x.strokeStyle=s.color||"#a7f36b";x.lineWidth=5;x.lineJoin="round";x.beginPath();vals.forEach((v,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1)),yy=bottom-(Number(v)-min)/range*plotH;i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke();vals.forEach((v,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1)),yy=bottom-(Number(v)-min)/range*plotH;x.fillStyle=s.color||"#a7f36b";x.beginPath();x.arc(xx,yy,6,0,Math.PI*2);x.fill()})});
-   labels.forEach((label,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1));x.fillStyle="#a9bbc2";x.font="600 11px Arial";x.textAlign="center";x.fillText(fitCanvasText(x,label,90),xx,bottom+22)});y+=220;
-  }
-  let lx=70;series.forEach(s=>{x.fillStyle=s.color||"#a7f36b";x.fillRect(lx,y,13,13);x.fillStyle="#dbe5e9";x.textAlign="left";x.font="600 13px Arial";x.fillText(fitCanvasText(x,s.name||"Seri",220),lx+20,y+12);lx+=Math.min(360,x.measureText(s.name||"Seri").width+60)});y+=32;
- });
- players.forEach(p=>{roundRect(x,64,y,width-128,48,12,"#142e3a","#35515d");x.fillStyle="#fff";x.textAlign="left";x.font="700 19px Arial";x.fillText(fitCanvasText(x,p.name||"",760),86,y+31);x.fillStyle=p.color||accent;x.textAlign="right";x.font="700 18px Arial";x.fillText(fitCanvasText(x,p.value||"",300),1110,y+31);y+=rowHeight});
- notes.forEach(note=>{x.textAlign="left";x.fillStyle="#9eb2bb";x.font="600 16px Arial";x.fillText(fitCanvasText(x,note,1060),70,y+20);y+=38});
- x.textAlign="center";x.fillStyle="#8299a3";x.font="600 15px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  •  FC 27 MANAGER",600,height-28);return jpegBlobOf(cv);
+ const width=1600,pad=88,metricHeight=124,top=350;
+ const chartHeight=charts.reduce((n,c)=>n+(c.type==="groupedBar"?130+(c.labels||[]).length*(48+(c.series||[]).length*25):340),0);
+ const height=top+Math.ceil(metrics.length/3)*metricHeight+chartHeight+players.length*68+notes.length*44+130;
+ const cv=document.createElement("canvas");cv.width=width;cv.height=height;
+ const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
+ const bg=x.createLinearGradient(0,0,width,height);bg.addColorStop(0,"#07111c");bg.addColorStop(.55,"#102633");bg.addColorStop(1,"#08131e");x.fillStyle=bg;x.fillRect(0,0,width,height);x.fillStyle=accent;x.fillRect(0,0,width,14);
+ const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;if(logo){x.save();x.beginPath();x.arc(126,112,54,0,Math.PI*2);x.clip();x.drawImage(logo,72,58,108,108);x.restore()}
+ x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 42px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),1100),220,100);
+ x.fillStyle="#9eb2bb";x.font="700 23px Arial";x.fillText(fitCanvasText(x,eyebrow,1100),220,145);x.fillStyle="#fff";x.font="800 62px Arial";x.fillText(fitCanvasText(x,title,1400),pad,245);
+ x.fillStyle="#a9bbc2";x.font="600 27px Arial";x.fillText(fitCanvasText(x,subtitle||"",1400),pad,292);let y=top;
+ if(metrics.length){x.fillStyle="#f4f7f8";x.font="800 29px Arial";x.fillText("GENEL PERFORMANS",pad,y-22);metrics.forEach((m,i)=>{const col=i%3,row=Math.floor(i/3),xx=pad+col*475,yy=y+row*metricHeight;roundRect(x,xx,yy,440,100,18,"#17313d","#35515d");x.fillStyle="#a9bbc2";x.font="700 19px Arial";x.textAlign="left";x.fillText(String(m.label||"").toUpperCase(),xx+24,yy+36);x.fillStyle=m.color||accent;x.font="800 42px Arial";x.fillText(fitCanvasText(x,String(m.value??"—"),390),xx+24,yy+80)});y+=Math.ceil(metrics.length/3)*metricHeight+30;}
+ charts.forEach(chart=>{x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 30px Arial";x.fillText(fitCanvasText(x,chart.title||"Performans grafiği",1400),pad,y+30);y+=58;const series=chart.series||[],labels=chart.labels||[];
+ if(chart.type==="groupedBar"){const plotX=390,plotW=1040,rowH=48+series.length*25;labels.forEach((label,i)=>{const yy=y+i*rowH;x.fillStyle="#dbe5e9";x.font="700 21px Arial";x.textAlign="right";x.fillText(fitCanvasText(x,label,270),plotX-28,yy+27);series.forEach((s,j)=>{const val=Math.max(0,Number(s.values?.[i])||0),max=Number(chart.scaleMax)||Number(chart.maxValues?.[i])||Math.max(1,...series.map(z=>Number(z.values?.[i])||0)),trackW=plotW*.84,w=val>0?Math.max(4,Math.min(trackW,val/max*trackW)):0,by=yy+j*25;roundRect(x,plotX,by,trackW,16,8,"#263b46","#263b46");if(w)roundRect(x,plotX,by,w,16,8,s.color||accent,s.color||accent);x.fillStyle="#f4f7f8";x.textAlign="left";x.font="700 18px Arial";x.fillText(val.toFixed(chart.digits??0),plotX+trackW+18,by+15)})});y+=labels.length*rowH+24;
+ }else{const left=150,right=1435,topY=y+12,bottom=y+245,plotH=bottom-topY,plotW=right-left;[0,2.5,5,7.5,10].forEach(v=>{const yy=bottom-v/10*plotH;x.strokeStyle="#29414d";x.lineWidth=2;x.beginPath();x.moveTo(left,yy);x.lineTo(right,yy);x.stroke();x.fillStyle="#9eb2bb";x.font="600 16px Arial";x.textAlign="right";x.fillText(v.toFixed(1),left-18,yy+6)});series.forEach(s=>{const vals=s.values||[];x.strokeStyle=s.color||accent;x.lineWidth=7;x.lineJoin="round";x.lineCap="round";x.beginPath();vals.forEach((v,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1)),yy=bottom-Math.max(0,Math.min(10,Number(v)||0))/10*plotH;i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke();vals.forEach((v,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1)),yy=bottom-Math.max(0,Math.min(10,Number(v)||0))/10*plotH;x.fillStyle=s.color||accent;x.beginPath();x.arc(xx,yy,9,0,Math.PI*2);x.fill();x.fillStyle="#f4f7f8";x.font="700 17px Arial";x.textAlign="center";x.fillText(Number(v).toFixed(1),xx,yy-18)})});labels.forEach((label,i)=>{const xx=left+(labels.length<2?0:i*plotW/(labels.length-1));x.fillStyle="#c0cdd2";x.font="600 16px Arial";x.textAlign="center";x.fillText(fitCanvasText(x,label,110),xx,bottom+30)});y+=300;}
+ let lx=pad;series.forEach(s=>{x.fillStyle=s.color||accent;x.fillRect(lx,y,18,18);x.fillStyle="#dbe5e9";x.textAlign="left";x.font="600 18px Arial";x.fillText(fitCanvasText(x,s.name||"Seri",300),lx+28,y+16);lx+=Math.min(470,x.measureText(s.name||"Seri").width+90)});y+=48;});
+ players.forEach(p=>{roundRect(x,pad,y,width-pad*2,58,14,"#142e3a","#35515d");x.fillStyle="#fff";x.textAlign="left";x.font="700 23px Arial";x.fillText(fitCanvasText(x,p.name||"",900),pad+28,y+38);x.fillStyle=p.color||accent;x.textAlign="right";x.font="700 22px Arial";x.fillText(fitCanvasText(x,p.value||"",400),width-pad-28,y+38);y+=68});
+ notes.forEach(note=>{x.textAlign="left";x.fillStyle="#a9bbc2";x.font="600 19px Arial";x.fillText(fitCanvasText(x,note,1400),pad,y+24);y+=44});
+ x.textAlign="center";x.fillStyle="#8299a3";x.font="600 18px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  •  FC 27 MANAGER",width/2,height-32);return jpegBlobOf(cv);
 }
-
 function playerAggregates(rows){const m=new Map();for(const r of rows){if(r.played===false)continue;const t=m.get(r.player_id)||{m:new Set(),g:0,a:0,r:[]};if(r.match_id!==null)t.m.add(r.match_id);t.g+=r.goals||0;t.a+=r.assists||0;if(r.rating!==null)t.r.push(Number(r.rating));m.set(r.player_id,t)}return m}
 const ovrOf=t=>t&&t.r.length?Math.round(t.r.reduce((a,b)=>a+b,0)/t.r.length*10):null;
 const tierOf=o=>o===null?"none":o>=75?"gold":o>=65?"silver":"bronze";
@@ -548,7 +537,9 @@ async function openPlayerProfile(playerId){
       {type:"groupedBar",title:"Form karşılaştırması · son 5 / önceki 5",labels:["Rating ortalaması"],series:[{name:"Son 5 maç",color:"#a7f36b",values:[formMean(recentFive)??0]},{name:"Önceki 5 maç",color:"#55b8ff",values:[formMean(previousFive)??0]}],digits:2}
      ]:[];
      const summary=appearances+" maç  ·  "+goals+" gol  ·  "+assists+" asist  ·  Ort. rating "+(avg===null?"—":avg.toFixed(2))+"  ·  MVP "+mvp;
-     const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:[],players:[],charts:[...categoryCharts,...formCharts],notes:[summary,"Yalnızca kaydedilmiş maç verileri · Rapor tarihi "+new Date().toLocaleDateString("tr-TR")]});
+     const reportMetrics=[{label:"Oynanan maç",value:appearances},{label:"Gol",value:goals,color:"#f5a623"},{label:"Asist",value:assists,color:"#55b8ff"},{label:"Ortalama rating",value:avg===null?"—":avg.toFixed(2),color:"#a78bfa"},{label:"MVP",value:mvp},{label:"Gol / maç",value:appearances?(goals/appearances).toFixed(2):"0"},{label:"Asist / maç",value:appearances?(assists/appearances).toFixed(2):"0"},{label:"Son 5 rating",value:formMean(recentFive)===null?"—":formMean(recentFive).toFixed(2)},{label:"En yüksek rating",value:highest===null?"—":highest.toFixed(1)}];
+     const reportCharts=[...categoryCharts.map(c=>c.title==="Organizasyon türüne göre ortalama rating"?{...c,scaleMax:10}:c),...formCharts];
+     const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:reportMetrics,players:[],charts:reportCharts,notes:[summary,"Rating grafikleri 0–10 ölçeğinde gösterilir. Yalnızca kaydedilmiş maç verileri · Rapor tarihi "+new Date().toLocaleDateString("tr-TR")]});
      await shareJpeg(blob,"fc27-"+String(p.username||p.display_name||"oyuncu").replace(/[^a-z0-9]+/gi,"-")+"-istatistik.jpg","Oyuncu performans raporu");
     }catch(err){toast(err.message||"JPEG oluşturulamadı.")}
    });
