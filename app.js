@@ -163,7 +163,7 @@ const tierOf=o=>o===null?"none":o>=75?"gold":o>=65?"silver":"bronze";
 function playerCardsHtml(list,agg,manager){
   return `<div class="panel players-panel"><div class="row-between"><h3>Takım oyuncuları</h3><span class="muted small">${list.length} oyuncu</span></div><div class="pcard-grid">${list.map(p=>{
     const t=agg.get(p.id),ovr=ovrOf(t),pos=p.first_position||p.position||"—",prefs=[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).join(" · ")||"Mevki yok";
-    return `<article class="pcard tier-${tierOf(ovr)}">${p.role!=="player"?`<span class="pcard-role">${p.role==="captain"?"KAPTAN":"YRD. KAPTAN"}</span>`:""}<div class="pcard-top"><div class="pcard-ovr"><b>${ovr??"—"}</b><span>${escapeHtml(pos)}</span></div><div class="pcard-avatar">${escapeHtml(playerInitials(p))}${p.shirt_number!=null?`<i>#${escapeHtml(p.shirt_number)}</i>`:""}</div></div><h4>${escapeHtml(p.display_name||"Oyuncu")}</h4><p class="pcard-user">${p.username?"@"+escapeHtml(p.username):"—"}</p><p class="pcard-prefs">${escapeHtml(prefs)}</p><div class="pcard-stats"><div><b>${t?t.m.size:0}</b><span>MAÇ</span></div><div><b>${t?t.g:0}</b><span>GOL</span></div><div><b>${t?t.a:0}</b><span>AST</span></div></div><div class="pcard-actions"><button class="action-btn" data-card-png="${p.id}">Kart indir</button>${manager?`<button class="action-btn" data-edit-player="${p.id}">Düzenle</button><button class="delete-btn" data-delete-player="${p.id}">Hesabı sil</button>`:""}</div></article>`;
+    return `<article class="pcard tier-${tierOf(ovr)}">${p.role!=="player"?`<span class="pcard-role">${p.role==="captain"?"KAPTAN":"YRD. KAPTAN"}</span>`:""}<div class="pcard-top"><div class="pcard-ovr"><b>${ovr??"—"}</b><span>${escapeHtml(pos)}</span></div><div class="pcard-avatar">${escapeHtml(playerInitials(p))}${p.shirt_number!=null?`<i>#${escapeHtml(p.shirt_number)}</i>`:""}</div></div><h4>${escapeHtml(p.display_name||"Oyuncu")}</h4><p class="pcard-user">${p.username?"@"+escapeHtml(p.username):"—"}</p><p class="pcard-prefs">${escapeHtml(prefs)}</p><div class="pcard-stats"><div><b>${t?t.m.size:0}</b><span>MAÇ</span></div><div><b>${t?t.g:0}</b><span>GOL</span></div><div><b>${t?t.a:0}</b><span>AST</span></div></div><div class="pcard-actions"><button class="action-btn" data-card-png="${p.id}">Kart indir</button>${manager?`<button class="action-btn" data-edit-player="${p.id}">Düzenle</button><button class="action-btn" data-roster-status="${p.id}" data-status="${p.roster_status||"active"}">${(p.roster_status||"active")==="active"?"Denemeye al":(p.roster_status||"active")==="trial"?"Aktife al":"Arşivden çıkar"}</button><button class="delete-btn" data-delete-player="${p.id}">Hesabı sil</button>`:""}</div></article>`;
   }).join("")}</div><p class="muted small" style="margin:14px 0 0">OVR = ortalama rating × 10 (rating girilmemişse “—”). 75+ altın, 65+ gümüş, altı bronz.</p></div>`;
 }
 async function createPlayerCardPng(p,t){
@@ -487,15 +487,17 @@ async function renderPlayers(){
   // Oyuncu sayfasındaki yönetim işlemleri yalnızca kaptana açık.
   const manager=currentProfile?.role==="captain";
   const content=$("page-content");
-  const {data,error}=await db.from("profiles").select("id,username,display_name,first_position,second_position,third_position,position,shirt_number,role").eq("status","approved");
+  const {data,error}=await db.from("profiles").select("id,username,display_name,first_position,second_position,third_position,position,shirt_number,role,roster_status").eq("status","approved");
   if(error){content.innerHTML=`<div class="empty">${escapeHtml(error.message)}</div>`;return}
   const players=sortPlayersByPosition(data||[]),statsRes=await db.from("player_stats").select("player_id,match_id,goals,assists,rating,played");
   const agg=playerAggregates(statsRes.data||[]);
-  const groupLabels=["Kaleci","Defans","Orta saha","Forvet","Mevki belirtilmemiş"];
+  const groupLabels=["Aktif · Kaleci","Aktif · Defans","Aktif · Orta saha","Aktif · Forvet","Aktif · Mevki belirtilmemiş","Deneme · Kaleci","Deneme · Defans","Deneme · Orta saha","Deneme · Forvet","Deneme · Mevki belirtilmemiş","Arşiv"];
   const grouped=new Map(groupLabels.map(label=>[label,[]]));
   for(const p of players){
     const primary=p.first_position||p.position||"";
-    const label=POSITION_GROUPS[primary]||"Mevki belirtilmemiş";
+    const roster=p.roster_status||"active";
+    const base=POSITION_GROUPS[primary]||"Mevki belirtilmemiş";
+    const label=roster==="archived"?"Arşiv":(roster==="trial"?"Deneme":"Aktif")+" · "+base;
     grouped.get(label).push(p);
   }
   const orderedKeys=groupLabels.filter(label=>grouped.get(label).length);
@@ -535,6 +537,20 @@ async function renderPlayers(){
     }catch(err){if(err.name!=="AbortError")toast("Paylaşım açılamadı.");}
   });
   if(manager){
+    content.querySelectorAll("[data-roster-status]").forEach(button=>button.addEventListener("click",async()=>{
+      const current=button.dataset.status;
+      const next=current==="active"?"trial":current==="trial"?"archived":"active";
+      const labels={active:"Aktif",trial:"Deneme",archived:"Arşiv"};
+      if(!confirm((button.closest(".player-list-row")?.querySelector("strong")?.textContent||"Oyuncu")+" statüsü "+labels[next]+" olarak değiştirilsin mi?"))return;
+      button.disabled=true;
+      try{
+        const session=(await db.auth.getSession()).data.session;
+        if(!session)throw new Error("Oturum bulunamadı; yeniden giriş yap.");
+        const response=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_roster_status",playerId:button.dataset.rosterStatus,roster_status:next})});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||"Statü değiştirilemedi.");
+        toast("Oyuncu statüsü "+labels[next]+" olarak güncellendi.");await renderPlayers();
+      }catch(error){toast(error.message||"İşlem başarısız.");button.disabled=false;}
+    }));
     const panel=document.createElement("div");panel.className="panel";
     panel.innerHTML="<div class=\"row-between\"><h3>Tüm kullanıcı hesapları</h3><button class=\"action-btn\" id=\"load-all-users\">Listeyi getir</button></div><div id=\"all-users-list\" class=\"muted small\">Kayıtlı, bekleyen ve onaylı tüm hesapları görüntüle.</div>";
     content.appendChild(panel);
