@@ -430,93 +430,66 @@ async function renderOrganizationPerformance(){
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
 
+async function createWeeklyAwardPosterJpeg({playerName,position,rating,weekLabel}){
+ const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
+ const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#050d17");bg.addColorStop(.48,"#102534");bg.addColorStop(1,"#06111c");x.fillStyle=bg;x.fillRect(0,0,W,H);
+ // Stadium atmosphere and subtle pitch geometry.
+ const glow=x.createRadialGradient(540,590,40,540,590,570);glow.addColorStop(0,accent+"28");glow.addColorStop(.55,"#1c526044");glow.addColorStop(1,"#07111c00");x.fillStyle=glow;x.fillRect(0,0,W,H);
+ x.save();x.globalAlpha=.13;x.strokeStyle="#9bb8c4";x.lineWidth=2;
+ for(let i=0;i<7;i++){x.beginPath();x.moveTo(80+i*155,300);x.lineTo(80+i*155,1080);x.stroke()}
+ x.beginPath();x.ellipse(540,790,410,300,0,0,Math.PI*2);x.stroke();x.beginPath();x.moveTo(80,790);x.lineTo(1000,790);x.stroke();x.restore();
+ // Top accent and club identity.
+ x.fillStyle=accent;x.fillRect(0,0,W,12);x.fillRect(72,184,90,5);
+ const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
+ if(logo){x.save();x.shadowColor=accent+"66";x.shadowBlur=24;x.beginPath();x.arc(118,105,49,0,Math.PI*2);x.clip();x.drawImage(logo,69,56,98,98);x.restore()}
+ x.textAlign="left";x.fillStyle="#f4f8fa";x.font="800 38px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),760),190,100);
+ x.fillStyle="#91a8b4";x.font="700 17px Arial";x.letterSpacing="3px";x.fillText("PLAYER OF THE WEEK",190,137);x.letterSpacing="0px";
+ x.fillStyle="#ffffff";x.font="900 66px Arial";x.fillText("HAFTANIN",72,270);x.fillText("OYUNCUSU",72,342);
+ x.fillStyle="#a9bbc2";x.font="600 22px Arial";x.fillText(weekLabel,76,390);
+ // Dramatic position-specific player artwork, deliberately faceless.
+ const p=String(position||"").toUpperCase();
+ const kit=p==="GK"?"#e7b64e":["CB","LB","RB","LCB","RCB","LWB","RWB"].includes(p)?"#39b8a8":["CDM","CM","CAM","LM","RM"].includes(p)?"#718cf0":"#d45b88";
+ x.save();x.shadowColor=kit+"66";x.shadowBlur=55;x.translate(540,755);x.scale(1.42,1.42);drawPositionFootballer(x,0,0,p,kit);x.restore();
+ // Position tag.
+ const posLabel=({GK:"GOALKEEPER",CB:"CENTRE BACK",LB:"LEFT BACK",RB:"RIGHT BACK",CDM:"DEFENSIVE MIDFIELDER",CM:"CENTRAL MIDFIELDER",CAM:"ATTACKING MIDFIELDER",LM:"LEFT MIDFIELDER",RM:"RIGHT MIDFIELDER",LW:"LEFT WINGER",RW:"RIGHT WINGER",ST:"STRIKER",CF:"CENTRE FORWARD"})[p]||p||"PLAYER";
+ x.textAlign="center";roundRect(x,345,1030,390,54,27,"#ffffff12",accent+"88");x.fillStyle="#f4f8fa";x.font="800 21px Arial";x.fillText(posLabel,540,1065);
+ // Player name and single rating metric.
+ x.fillStyle="#f4f8fa";x.font="900 47px Arial";x.fillText(fitCanvasText(x,playerName.toLocaleUpperCase("tr-TR"),900),540,1150);
+ x.fillStyle="#9fb2bd";x.font="700 16px Arial";x.fillText("AVERAGE MATCH RATING",540,1200);
+ x.fillStyle=accent;x.font="900 76px Arial";x.shadowColor=accent+"66";x.shadowBlur=22;x.fillText(Number(rating).toFixed(2),540,1280);x.shadowBlur=0;
+ x.textAlign="center";x.fillStyle="#718995";x.font="600 14px Arial";x.fillText((teamBrand.name||"VENOM FC").toUpperCase()+"  •  FC 27 PRO CLUB",540,1327);
+ return jpegBlobOf(cv);
+}
 async function renderMediaCenter(){
- const root=$("page-content");root.innerHTML='<div class="empty">Kulüp medya merkezi hazırlanıyor…</div>';
+ const root=$("page-content");root.innerHTML='<div class="empty">Haftanın oyuncusu hazırlanıyor…</div>';
  try{
   const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
-  const played=d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null);
-  const opts=played.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.opponent||"Rakip")+' · '+m.goals_for+'-'+m.goals_against+'</option>').join("");
-  root.innerHTML='<div class="panel media-studio"><p class="eyebrow">VENOM FC · SOSYAL MEDYA</p><h3>Poster stüdyosu</h3><p class="muted small">Haftalık ve aylık ödüller ile organizasyon bazlı gol/asist liderleri.</p><div class="media-tools"><label>Poster türü<select id="media-kind"><option value="result">Maç sonucu</option><option value="mvp">Maçın oyuncusu</option><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option><option value="leader">Gol ve asist liderleri</option></select></label><label id="media-match-wrap">Maç seç<select id="media-match">'+opts+'</select></label><label id="media-period-wrap" hidden><span id="media-period-label">Hafta seç</span><input id="media-period" type="date"></label><label id="media-category-wrap" hidden>Organizasyon filtresi<select id="media-category"><option value="all">Tüm organizasyonlar</option><option value="next">NEX Süper Lig</option><option value="eml">EML Lig</option><option value="training">Antrenman</option><option value="tournament">Turnuva</option></select></label><button class="action-btn green" id="media-generate">Poster oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint" hidden></p><div id="media-preview" class="media-preview"><div class="empty">Poster türünü seçip JPEG oluştur.</div></div></div>';
-  const kind=$("media-kind"),matchSelect=$("media-match"),periodInput=$("media-period");
-  const posOf=p=>p?.first_position||p?.position||p?.second_position||p?.third_position||"—";
-  const nameOf=p=>p?.display_name||p?.username||"Oyuncu";
-  const dateLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const updatePeriodHint=()=>{
-   const hint=$("media-period-hint"),raw=periodInput.value;
-   if(!raw){hint.hidden=true;return}
-   if(kind.value==="weekly"){
-    const d0=new Date(raw+"T12:00:00"),day=(d0.getDay()+6)%7,start=new Date(d0);start.setDate(d0.getDate()-day);const end=new Date(start);end.setDate(start.getDate()+6);
-    hint.textContent="Seçilen hafta: "+start.toLocaleDateString("tr-TR")+" – "+end.toLocaleDateString("tr-TR")+" (Pazartesi–Pazar)";
-   }else hint.textContent="Seçilen ay: "+new Date(raw+"-01T12:00:00").toLocaleDateString("tr-TR",{month:"long",year:"numeric"});
-   hint.hidden=false;
-  };
-  const syncControls=()=>{
-   const v=kind.value,award=v==="weekly"||v==="monthly",leader=v==="leader";
-   $("media-match-wrap").hidden=award||leader;
-   $("media-period-wrap").hidden=!award;
-   $("media-category-wrap").hidden=!leader;
-   if(award){
-    periodInput.type=v==="monthly"?"month":"date";
-    if(!periodInput.value)periodInput.value=v==="monthly"?new Date().toISOString().slice(0,7):dateLocal(new Date());
-    $("media-period-label").textContent=v==="monthly"?"Ay seç":"Haftadan bir tarih seç";
-    updatePeriodHint();
-   }else $("media-period-hint").hidden=true;
-  };
-  kind.addEventListener("change",syncControls);
-  periodInput.addEventListener("change",updatePeriodHint);
-  syncControls();
-  const periodAward=period=>{
-   const raw=periodInput.value,chosen=new Date(period==="monthly"?raw+"-01T12:00:00":raw+"T12:00:00");
-   if(!raw||!Number.isFinite(chosen.getTime()))throw new Error("Önce hafta veya ay seç.");
-   let startDate,endDate;
-   if(period==="weekly"){const day=(chosen.getDay()+6)%7;startDate=new Date(chosen);startDate.setDate(chosen.getDate()-day);startDate.setHours(0,0,0,0);endDate=new Date(startDate);endDate.setDate(startDate.getDate()+1);endDate.setDate(startDate.getDate()+6);endDate.setHours(23,59,59,999)}
-   else{startDate=new Date(chosen.getFullYear(),chosen.getMonth(),1);endDate=new Date(chosen.getFullYear(),chosen.getMonth()+1,0,23,59,59,999)}
-   const periodMatches=played.filter(m=>{const dt=new Date(m.match_date);return Number.isFinite(dt.getTime())&&dt>=startDate&&dt<=endDate});
-   const ids=new Set(periodMatches.map(m=>String(m.id))),rows=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
-   const totals=new Map();rows.forEach(r=>{const t=totals.get(r.player_id)||{matches:new Set(),ratings:[],goals:0,assists:0,mvp:0};t.matches.add(String(r.match_id));t.ratings.push(Number(r.rating));t.goals+=Number(r.goals)||0;t.assists+=Number(r.assists)||0;totals.set(r.player_id,t)});
-   const best=new Map();rows.forEach(r=>{const k=String(r.match_id),old=best.get(k);if(!old||Number(r.rating)>Number(old.rating))best.set(k,r)});best.forEach(r=>{const t=totals.get(r.player_id);if(t)t.mvp++});
-   const candidates=[...totals].map(([id,t])=>({p:d.players.find(p=>String(p.id)===String(id)),t,avg:t.ratings.reduce((a,b)=>a+b,0)/t.ratings.length})).filter(x=>x.p).sort((a,b)=>b.avg-a.avg||b.t.matches.size-a.t.matches.size||b.t.goals-a.t.goals||b.t.assists-a.t.assists);
-   return {winner:candidates[0]||null,candidates,periodMatches,startDate,endDate};
-  };
-  $("media-generate").onclick=async()=>{
-   const btn=$("media-generate");btn.disabled=true;btn.textContent="Hazırlanıyor…";
+  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Haftanın oyuncusu</h3><p class="muted small">NEX, EML ve turnuva maçlarının ortalama rating değerine göre seçilir.</p><div class="media-tools weekly-award-tools"><label>Hafta için bir tarih seç<input id="media-period" type="date"></label><button class="action-btn green" id="media-generate">Haftanın oyuncusu posterini oluştur</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Haftayı seçip posteri oluştur.</div></div></div>';
+  const periodInput=$("media-period"),hint=$("media-period-hint"),btn=$("media-generate");
+  const now=new Date(),localNow=new Date(now.getTime()-now.getTimezoneOffset()*60000);periodInput.value=localNow.toISOString().slice(0,10);
+  const getWeek=()=>{const selected=new Date(periodInput.value+"T12:00:00");if(!periodInput.value||!Number.isFinite(selected.getTime()))throw new Error("Lütfen bir tarih seç.");const start=new Date(selected),day=(selected.getDay()+6)%7;start.setDate(selected.getDate()-day);start.setHours(0,0,0,0);const end=new Date(start);end.setDate(start.getDate()+6);end.setHours(23,59,59,999);return {start,end,label:start.toLocaleDateString("tr-TR")+" – "+end.toLocaleDateString("tr-TR")}};
+  const updateHint=()=>{try{hint.textContent="Seçilen hafta · "+getWeek().label+"  |  Pazartesi – Pazar"}catch{hint.textContent="Hafta seçimi bekleniyor."}};periodInput.addEventListener("change",updateHint);updateHint();
+  btn.addEventListener("click",async()=>{
+   btn.disabled=true;btn.textContent="Poster hazırlanıyor…";
    try{
-    let title="",subtitle="",metrics=[],players=[],charts=[],heroPlayer=null,filename=kind.value,notes=[];
-    if(kind.value==="leader"){
-     const selected=$("media-category").value;
-     const eligible=played.filter(m=>selected==="all"||matchCategory(m,cm.get(String(m.competition_id)))===selected);
-     const ids=new Set(eligible.map(m=>String(m.id)));
-     const sums=new Map();d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false).forEach(r=>{const t=sums.get(r.player_id)||{g:0,a:0,matches:new Set()};t.g+=Number(r.goals)||0;t.a+=Number(r.assists)||0;t.matches.add(String(r.match_id));sums.set(r.player_id,t)});
-     const ranked=[...sums].map(([id,t])=>({p:d.players.find(p=>String(p.id)===String(id)),...t})).filter(x=>x.p);
-     const goals=ranked.slice().sort((a,b)=>b.g-a.g||b.matches.size-a.matches.size).slice(0,5),assists=ranked.slice().sort((a,b)=>b.a-a.a||b.matches.size-a.matches.size).slice(0,5);
-     const categoryLabel={all:"TÜM ORGANİZASYONLAR",next:"NEX SÜPER LİG",eml:"EML LİG",training:"ANTRENMAN",tournament:"TURNUVA"}[selected];
-     title="GOL & ASİST LİDERLERİ";subtitle="VENOM FC · "+categoryLabel; 
-     metrics=[{label:"TAMAMLANAN MAÇ",value:eligible.length},{label:"TOPLAM GOL",value:ranked.reduce((n,x)=>n+x.g,0)},{label:"TOPLAM ASİST",value:ranked.reduce((n,x)=>n+x.a,0)}];
-     players=[{name:"⚽ GOL KRALLIĞI",value:"" },...goals.map((x,i)=>({name:(i+1)+". "+nameOf(x.p),value:x.g+" gol · "+x.matches.size+" maç"})),{name:"🎯 ASİST KRALLIĞI",value:""},...assists.map((x,i)=>({name:(i+1)+". "+nameOf(x.p),value:x.a+" asist · "+x.matches.size+" maç"}))];
-     notes=["Sıralama yalnızca seçilen organizasyon kategorisindeki tamamlanmış maçlardan hesaplanır."];
-    }else if(kind.value==="weekly"||kind.value==="monthly"){
-     const period=periodAward(kind.value),chosen=period.winner;if(!chosen)throw new Error("Seçilen dönemde rating kaydı bulunan maç yok.");
-     const t=chosen.t,p=chosen.p;
-     title=kind.value==="weekly"?"HAFTANIN OYUNCUSU":"AYIN OYUNCUSU";
-     subtitle=nameOf(p)+" · "+posOf(p)+" · "+period.startDate.toLocaleDateString("tr-TR")+" – "+period.endDate.toLocaleDateString("tr-TR");
-     heroPlayer={position:posOf(p)};
-     metrics=[{label:"ORT. RATING",value:chosen.avg.toFixed(2)},{label:"MAÇ",value:t.matches.size},{label:"GOL",value:t.goals},{label:"ASİST",value:t.assists},{label:"MVP",value:t.mvp}];
-     players=period.candidates.slice(1,4).map((x,i)=>({name:(i+2)+". "+nameOf(x.p),value:x.avg.toFixed(2)+" rating · "+x.t.matches.size+" maç"}));
-     notes=["Seçim ölçütü: seçilen dönemdeki maçların ortalama oyuncu rating'i.", "Değerlendirilen tamamlanmış maç: "+period.periodMatches.length];
-    }else{
-     const m=played.find(x=>String(x.id)===matchSelect.value);if(!m)throw new Error("Önce bir maç kaydet.");
-     const rows=d.stats.filter(r=>String(r.match_id)===String(m.id)&&r.played!==false),pmap=new Map(d.players.map(p=>[String(p.id),p]));
-     const sorted=rows.slice().sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
-     title=kind.value==="mvp"?"MAÇIN OYUNCUSU":"MAÇ SONUCU";subtitle="VENOM FC · "+(m.opponent||"Rakip")+" · "+(m.match_date?new Date(m.match_date).toLocaleDateString("tr-TR"):"");
-     const mvp=sorted[0],mp=mvp&&pmap.get(String(mvp.player_id));heroPlayer=kind.value==="mvp"&&mp?{position:posOf(mp)}:null;
-     metrics=[{label:"SKOR",value:m.goals_for+" - "+m.goals_against},{label:"ORGANİZASYON",value:cm.get(String(m.competition_id))?.title||m.competition||"Maç"},{label:"MAÇIN OYUNCUSU",value:mp?nameOf(mp):"Belirlenemedi"},{label:"MEVKİ",value:mp?posOf(mp):"—"},{label:"RATING",value:mvp?.rating===null||!mvp?"—":Number(mvp.rating).toFixed(1)},{label:"GOL",value:rows.reduce((n,x)=>n+(Number(x.goals)||0),0)},{label:"ASİST",value:rows.reduce((n,x)=>n+(Number(x.assists)||0),0)}];
-     players=sorted.slice(0,8).map(x=>({name:nameOf(pmap.get(String(x.player_id))),value:"Rating "+(x.rating===null?"—":Number(x.rating).toFixed(1))+" · "+(Number(x.goals)||0)+" gol · "+(Number(x.assists)||0)+" asist"}));
-    }
-    const blob=await createReportJpeg({title,subtitle,eyebrow:"VENOM FC · KULÜP MEDYA MERKEZİ",metrics,players,charts,heroPlayer,notes:notes.length?notes:["FC 27 MANAGER · "+new Date().toLocaleDateString("tr-TR")]});
-    const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview" src="'+url+'" alt="Oluşturulan kulüp posteri">';
-    await shareJpeg(blob,"venom-fc-"+filename+".jpg",title);
-   }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Poster oluştur ve paylaş"}
-  };
+    const {start,end,label}=getWeek();
+    const eligible=d.matches.filter(m=>{
+     const dt=new Date(m.match_date);if(!Number.isFinite(dt.getTime())||dt<start||dt>end||m.goals_for===null||m.goals_against===null)return false;
+     return ["next","eml","tournament"].includes(matchCategory(m,cm.get(String(m.competition_id))));
+    });
+    const ids=new Set(eligible.map(m=>String(m.id)));
+    const ratings=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
+    const totals=new Map();
+    ratings.forEach(r=>{const item=totals.get(String(r.player_id))||{values:[],matches:new Set()};item.values.push(Number(r.rating));item.matches.add(String(r.match_id));totals.set(String(r.player_id),item)});
+    const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),avg:t.values.reduce((a,b)=>a+b,0)/t.values.length,matches:t.matches.size})).filter(x=>x.player).sort((a,b)=>b.avg-a.avg||b.matches-a.matches);
+    const winner=ranked[0];if(!winner)throw new Error("Bu haftada NEX, EML veya Turnuva kategorisinde rating girilmiş tamamlanmış maç bulunamadı.");
+    const position=winner.player.first_position||winner.player.position||winner.player.second_position||winner.player.third_position||"—";
+    const blob=await createWeeklyAwardPosterJpeg({playerName:winner.player.display_name||winner.player.username||"Oyuncu",position,rating:winner.avg,weekLabel:label});
+    const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Haftanın oyuncusu dikey posteri">';
+    await shareJpeg(blob,"venom-fc-haftanin-oyuncusu.jpg","Venom FC · Haftanın Oyuncusu");
+   }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Haftanın oyuncusu posterini oluştur"}
+  });
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
 async function renderPage(page){
