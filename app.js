@@ -436,27 +436,24 @@ async function renderMediaCenter(){
   const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
   const played=d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null);
   const opts=played.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.opponent||"Rakip")+' · '+m.goals_for+'-'+m.goals_against+'</option>').join("");
-  root.innerHTML='<div class="panel"><p class="eyebrow">VENOM FC · SOSYAL MEDYA</p><h3>Poster stüdyosu</h3><p class="muted small">Mevkiye özel futbolcu illüstrasyonları ve gerçek maç performans verileriyle poster hazırla.</p><div class="media-tools"><label>Poster türü<select id="media-kind"><option value="result">Maç sonucu</option><option value="mvp">Maçın oyuncusu</option><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option><option value="leader">Gol ve asist liderleri</option></select></label><label id="media-match-wrap">Maç seç<select id="media-match">'+opts+'</select></label><button class="action-btn green" id="media-generate">Poster oluştur ve paylaş</button></div><div id="media-preview" class="media-preview"><div class="empty">Poster türünü seçip JPEG oluştur.</div></div></div>';
+  root.innerHTML='<div class="panel"><p class="eyebrow">VENOM FC · SOSYAL MEDYA</p><h3>Poster stüdyosu</h3><p class="muted small">Mevkiye özel futbolcu illüstrasyonları ve gerçek maç performans verileriyle poster hazırla.</p><div class="media-tools"><label>Poster türü<select id="media-kind"><option value="result">Maç sonucu</option><option value="mvp">Maçın oyuncusu</option><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option><option value="leader">Gol ve asist liderleri</option></select></label><label id="media-match-wrap">Maç seç<select id="media-match">'+opts+'</select></label><label id="media-period-wrap" hidden>Dönem seç<input id="media-period" type="date" value="2026-12-20"></label><button class="action-btn green" id="media-generate">Poster oluştur ve paylaş</button></div><div id="media-preview" class="media-preview"><div class="empty">Poster türünü seçip JPEG oluştur.</div></div></div>';
   const kind=$("media-kind"),matchSelect=$("media-match");
   const posOf=p=>p?.first_position||p?.position||p?.second_position||p?.third_position||"—";
   const nameOf=p=>p?.display_name||p?.username||"Oyuncu";
   const periodAward=period=>{
-   const now=new Date(),startDate=new Date(now);
-   if(period==="weekly"){const day=(now.getDay()+6)%7;startDate.setDate(now.getDate()-day);startDate.setHours(0,0,0,0)}
-   else{startDate.setDate(1);startDate.setHours(0,0,0,0)}
-   const endDate=new Date(now);endDate.setHours(23,59,59,999);
+   const raw=$("media-period").value,chosen=new Date(period==="monthly"?raw+"-01":raw+"T12:00:00");
+   if(!raw||!Number.isFinite(chosen.getTime()))throw new Error("Geçerli bir hafta veya ay seç.");
+   let startDate,endDate;
+   if(period==="weekly"){const day=(chosen.getDay()+6)%7;startDate=new Date(chosen);startDate.setDate(chosen.getDate()-day);startDate.setHours(0,0,0,0);endDate=new Date(startDate);endDate.setDate(startDate.getDate()+6);endDate.setHours(23,59,59,999)}
+   else{startDate=new Date(chosen.getFullYear(),chosen.getMonth(),1);endDate=new Date(chosen.getFullYear(),chosen.getMonth()+1,0,23,59,59,999)}
    const periodMatches=played.filter(m=>{const dt=new Date(m.match_date);return Number.isFinite(dt.getTime())&&dt>=startDate&&dt<=endDate});
-   const ids=new Set(periodMatches.map(m=>String(m.id)));
-   const rows=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
-   const totals=new Map();
-   rows.forEach(r=>{const t=totals.get(r.player_id)||{matches:new Set(),ratings:[],goals:0,assists:0,mvp:0};t.matches.add(String(r.match_id));t.ratings.push(Number(r.rating));t.goals+=Number(r.goals)||0;t.assists+=Number(r.assists)||0;totals.set(r.player_id,t)});
-   const bestByMatch=new Map();
-   rows.forEach(r=>{const key=String(r.match_id),old=bestByMatch.get(key);if(!old||Number(r.rating)>Number(old.rating))bestByMatch.set(key,r)});
-   bestByMatch.forEach(r=>{const t=totals.get(r.player_id);if(t)t.mvp++});
+   const ids=new Set(periodMatches.map(m=>String(m.id))),rows=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
+   const totals=new Map();rows.forEach(r=>{const t=totals.get(r.player_id)||{matches:new Set(),ratings:[],goals:0,assists:0,mvp:0};t.matches.add(String(r.match_id));t.ratings.push(Number(r.rating));t.goals+=Number(r.goals)||0;t.assists+=Number(r.assists)||0;totals.set(r.player_id,t)});
+   const best=new Map();rows.forEach(r=>{const k=String(r.match_id),old=best.get(k);if(!old||Number(r.rating)>Number(old.rating))best.set(k,r)});best.forEach(r=>{const t=totals.get(r.player_id);if(t)t.mvp++});
    const candidates=[...totals].map(([id,t])=>({p:d.players.find(p=>p.id===id),t,avg:t.ratings.reduce((a,b)=>a+b,0)/t.ratings.length})).filter(x=>x.p).sort((a,b)=>b.avg-a.avg||b.t.matches.size-a.t.matches.size||b.t.goals-a.t.goals||b.t.assists-a.t.assists);
    return {winner:candidates[0]||null,candidates,periodMatches,startDate,endDate};
   };
-  kind.addEventListener("change",()=>{$("media-match-wrap").hidden=["leader","weekly","monthly"].includes(kind.value)});
+  kind.addEventListener("change",()=>{const award=["weekly","monthly"].includes(kind.value);$("media-match-wrap").hidden=["leader","weekly","monthly"].includes(kind.value);$("media-period-wrap").hidden=!award;const picker=$("media-period");picker.type=kind.value==="monthly"?"month":"date";picker.value=kind.value==="monthly"?new Date().toISOString().slice(0,7):new Date().toISOString().slice(0,10)});
   $("media-generate").onclick=async()=>{
    const btn=$("media-generate");btn.disabled=true;btn.textContent="Hazırlanıyor…";
    try{
