@@ -435,6 +435,33 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#b58aff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
  const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
+ if(monthly){
+  const files={defender:"1797772311461.jpg",goalkeeper:"1797772361839.jpg",midfield:"1797772612631.jpg",forward:"1797772695661.jpg"};
+  const photo=await loadImage(new URL("./media/"+files[group],document.baseURI).href);
+  if(!photo||!photo.naturalWidth)throw new Error("Ayın oyuncusu fotoğrafı yüklenemedi: "+files[group]);
+  const MW=1024,MH=1536;cv.width=MW;cv.height=MH;
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+  x.drawImage(photo,0,0,MW,MH);
+  const shade=x.createLinearGradient(0,1110,0,MH);
+  shade.addColorStop(0,"rgba(3,5,12,0)");
+  shade.addColorStop(.22,"rgba(3,5,12,.78)");
+  shade.addColorStop(.48,"rgba(3,5,12,.97)");
+  shade.addColorStop(1,"rgba(3,5,12,.99)");
+  x.fillStyle=shade;x.fillRect(0,1080,MW,MH-1080);
+  if(group==="defender"||group==="goalkeeper"){
+   x.textAlign="center";x.fillStyle="#f1d18a";x.font="800 34px Arial";
+   x.shadowColor="#000";x.shadowBlur=14;x.fillText("AYIN OYUNCUSU",MW/2,275);x.shadowBlur=0;
+  }
+  x.textAlign="center";
+  x.fillStyle="#fff";x.font="900 68px Arial";
+  x.shadowColor="#000";x.shadowBlur=18;
+  x.fillText(fitCanvasText(x,String(playerName||"").toLocaleUpperCase("tr-TR"),880),MW/2,1305);
+  x.shadowBlur=0;
+  x.fillStyle="#e8c36f";x.font="900 112px Arial";
+  x.shadowColor="#d7a93f88";x.shadowBlur=22;
+  x.fillText(Number(rating).toFixed(2),MW/2,1460);x.shadowBlur=0;
+  return jpegBlobOf(cv);
+ }
  const scenes={forward:[0,0,128,200],midfield:[128,0,128,200],goalkeeper:[0,200,128,200],defender:[128,200,128,200]};
  const [sx,sy,sw,sh]=scenes[group]||scenes.forward;
  const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
