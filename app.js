@@ -513,8 +513,17 @@ async function renderMediaCenter(){
     const totals=new Map();ratings.forEach(r=>{const t=totals.get(String(r.player_id))||{values:[],matches:new Set()};t.values.push(Number(r.rating));t.matches.add(String(r.match_id));totals.set(String(r.player_id),t)});
     const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),avg:t.values.reduce((a,b)=>a+b,0)/t.values.length,matches:t.matches.size})).filter(x=>x.player).sort((a,b)=>b.avg-a.avg||b.matches-a.matches);
     const winner=ranked[0];if(!winner)throw new Error("Bu dönemde NEX, EML veya Turnuva kategorisinde rating girilmiş tamamlanmış maç bulunamadı.");
-    const p=winner.player,position=p.first_position||p.position||p.second_position||p.third_position||"—";
-    const blob=await createPlayerAwardPosterJpeg({playerName:p.display_name||p.username||"Oyuncu",shirtNumber:p.shirt_number,position,rating:winner.avg,periodLabel:range.label,awardType:kind.value});
+    const p=winner.player;
+    // Ödül oluşturulurken forma numarasını güncel profilden yeniden oku.
+    const {data:latestProfile,error:profileError}=await db.from("profiles")
+      .select("id,display_name,username,first_position,second_position,third_position,position,shirt_number")
+      .eq("id",p.id).single();
+    if(profileError)throw new Error("Kazanan oyuncunun forma numarası okunamadı: "+profileError.message);
+    if(!latestProfile)throw new Error("Kazanan oyuncunun profili bulunamadı.");
+    const position=latestProfile.first_position||latestProfile.position||latestProfile.second_position||latestProfile.third_position||p.first_position||p.position||"—";
+    const shirtNumber=latestProfile.shirt_number;
+    if(shirtNumber===null||shirtNumber===undefined||shirtNumber==="")throw new Error((latestProfile.display_name||latestProfile.username||"Kazanan oyuncu")+" için forma numarası kayıtlı görünmüyor. Oyuncu listesinden tekrar kaydet.");
+    const blob=await createPlayerAwardPosterJpeg({playerName:latestProfile.display_name||latestProfile.username||p.display_name||p.username||"Oyuncu",shirtNumber,position,rating:winner.avg,periodLabel:range.label,awardType:kind.value});
     const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Venom FC oyuncu ödülü posteri">';
     await shareJpeg(blob,"venom-fc-"+(kind.value==="weekly"?"haftanin":"ayin")+"-oyuncusu.jpg","Venom FC · "+(kind.value==="weekly"?"Haftanın":"Ayın")+" Oyuncusu");
    }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Posteri oluştur ve paylaş"}
