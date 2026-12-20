@@ -1208,6 +1208,15 @@ function buildTrackerSuggestedLineup(match,formation,roster){
   return slots;
 }
 
+const TRACKER_FORMATION_PREF_KEY="fc27-tracker-default-formation";
+function getTrackerDefaultFormation(){
+  try{const value=localStorage.getItem(TRACKER_FORMATION_PREF_KEY);return Object.prototype.hasOwnProperty.call(FORMATIONS,value)?value:"4-3-3"}catch{return "4-3-3"}
+}
+function setTrackerDefaultFormation(value){
+  if(!Object.prototype.hasOwnProperty.call(FORMATIONS,value))return false;
+  try{localStorage.setItem(TRACKER_FORMATION_PREF_KEY,value);return true}catch{return false}
+}
+
 async function renderTrackerSettings(){
   const content=$("page-content");
   if(!["captain","assistant"].includes(currentProfile?.role)){content.innerHTML='<div class="panel"><div class="empty">Bu alan yalnızca takım yöneticilerine açıktır.</div></div>';return}
@@ -1254,11 +1263,18 @@ async function renderTrackerSettings(){
     </div>
     <div class="panel"><div class="row-between"><div><p class="eyebrow">EA FC 27 VERİLERİ</p><h3>Son maçları Tracker'dan getir</h3></div><button class="action-btn green" id="tracker-fetch-matches" ${active?"":"disabled"}>Maçları Getir</button></div>
       <label style="margin:12px 0">Maçları hangi organizasyona ekleyelim?<select id="tracker-target-competition">${competitionOptions("")}</select></label>
+      <div class="row-between" style="gap:10px;margin:12px 0"><label style="flex:1">Varsayılan Tracker formasyonu<select id="tracker-default-formation">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${f===getTrackerDefaultFormation()?"selected":""}>${f}</option>`).join("")}</select></label><button class="action-btn green" id="tracker-save-default-formation" type="button">Varsayılanı kaydet</button></div>
+      <p class="muted small">Kaydettiğin formasyon bundan sonraki Tracker maçlarında otomatik seçilir. Bu cihaz ve tarayıcıda saklanır.</p>
       <p class="muted small">Önce bir lig / turnuva / antrenman seç. Yeni aktaracağın maçlar bu organizasyona bağlanacak. Oyuncu eşleştirmeleri ve performansları korunur.</p><div id="tracker-match-preview"><div class="empty">Maçları görmek için “Maçları Getir” düğmesine bas.</div></div>
     </div>
     <div class="panel"><h3>Daha önce aktarılan Tracker maçları</h3><p class="muted small">Organizasyona bağlı olmayan maçları buradan seçtiğin organizasyona taşıyabilirsin.</p><label>Hedef organizasyon<select id="tracker-move-competition">${competitionOptions("")}</select></label><div id="tracker-existing-matches"><div class="empty">Kayıtlı Tracker maçları yükleniyor…</div></div></div>
     </div>`;
   let fetchedMatches=[];
+  const defaultFormationSelect=$("tracker-default-formation");
+  $("tracker-save-default-formation")?.addEventListener("click",()=>{
+    if(!setTrackerDefaultFormation(defaultFormationSelect?.value||"4-3-3")){toast("Varsayılan formasyon kaydedilemedi.");return}
+    toast("Varsayılan Tracker formasyonu kaydedildi.");
+  });
   const preview=$("tracker-match-preview");
   const playerOptions=(selected)=>'<option value="">Eşleştirme yok / takım dışı</option>'+roster.map(p=>`<option value="${p.id}" ${p.id===selected?"selected":""}>${escapeHtml(p.display_name||p.username||"Oyuncu")}${p.username?" (@"+escapeHtml(p.username)+")":""}</option>`).join("");
   const drawPreview=()=>{
@@ -1284,7 +1300,7 @@ async function renderTrackerSettings(){
       if(!m.lineupTouched)updateTrackerLineup(m,Number(sel.dataset.mapMatch));
     }));
     fetchedMatches.forEach((m,i)=>{
-      m.selectedFormation=m.selectedFormation||"4-3-3";
+      m.selectedFormation=m.selectedFormation||getTrackerDefaultFormation();
       updateTrackerLineup(m,i);
       preview.querySelector(`[data-lineup-formation="${i}"]`).addEventListener("change",e=>{
         m.selectedFormation=e.target.value;m.lineupTouched=false;updateTrackerLineup(m,i);
