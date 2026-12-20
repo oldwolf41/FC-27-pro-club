@@ -433,8 +433,8 @@ async function renderOrganizationPerformance(){
 async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLabel,awardType="weekly"}){
  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
- const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#b58aff",p=String(position||"").toUpperCase();
- const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
+ const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#b58aff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
+ const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
  const scenes={forward:[0,0,128,200],midfield:[128,0,128,200],goalkeeper:[0,200,128,200],defender:[128,200,128,200]};
  const [sx,sy,sw,sh]=scenes[group]||scenes.forward;
  const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
