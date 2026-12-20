@@ -168,7 +168,7 @@ async function createTournamentStagePosterJpeg(comp){
  return createReportJpeg({title:comp.title||"Turnuva",subtitle:"Turnuva formatı ve aşama planı",eyebrow:"TURNUVA AŞAMALARI",metrics:[{label:"TOPLAM AŞAMA",value:stages.length},{label:"İLK AŞAMA",value:stages[0]||"Belirtilmedi"},{label:"SON AŞAMA",value:stages[stages.length-1]||"Belirtilmedi"}],players,notes:["Aşamalar organizasyon oluşturulurken belirlenen sıraya göre listelenmiştir.","FC 27 Pro Club Manager"]});
 }
 async function createReportJpeg({title,subtitle,players,metrics,charts=[],notes=[],eyebrow="OYUNCU PERFORMANS RAPORU"}){
- const width=1200,rowHeight=58,metricHeight=108,top=300,chartHeight=charts.reduce((n,c)=>n+(c.type==="groupedBar"?Math.max(190,70+c.labels.length*38):260),0),height=top+Math.ceil(metrics.length/3)*metricHeight+chartHeight+players.length*rowHeight+notes.length*38+120;
+ const width=1200,rowHeight=58,metricHeight=108,top=300,chartHeight=charts.reduce((n,c)=>n+(c.type==="groupedBar"?Math.max(190,70+c.labels.length*38):300),0),height=top+Math.ceil(metrics.length/3)*metricHeight+chartHeight+players.length*rowHeight+notes.length*38+120;
  const cv=document.createElement("canvas");cv.width=width;cv.height=height;const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
  const bg=x.createLinearGradient(0,0,width,height);bg.addColorStop(0,"#07111c");bg.addColorStop(.55,"#102633");bg.addColorStop(1,"#08131e");x.fillStyle=bg;x.fillRect(0,0,width,height);x.fillStyle=accent;x.fillRect(0,0,width,12);
  const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;if(logo){x.save();x.beginPath();x.arc(105,96,44,0,Math.PI*2);x.clip();x.drawImage(logo,61,52,88,88);x.restore()}
