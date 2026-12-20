@@ -687,3 +687,5 @@
 .weekly-award-preview{display:block;width:min(100%,540px)!important;height:auto!important;aspect-ratio:4/5;object-fit:contain;margin:20px auto;border-radius:14px;box-shadow:0 18px 55px #0008}
 .weekly-award-studio .media-preview{display:block;min-height:0}
 @media(max-width:640px){.weekly-award-tools{grid-template-columns:1fr}.weekly-award-tools button{width:100%}}
+
+#award-period-label{display:grid;gap:7px}#award-period{width:100%;min-width:0;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;color-scheme:dark}.weekly-award-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.weekly-award-preview{width:min(100%,540px);height:auto;aspect-ratio:4/5;object-fit:contain;border-radius:16px}@media(max-width:700px){.weekly-award-tools{grid-template-columns:1fr}.weekly-award-tools button{width:100%}}
