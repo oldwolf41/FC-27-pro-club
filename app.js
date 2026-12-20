@@ -431,60 +431,33 @@ async function renderOrganizationPerformance(){
 }
 
 async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLabel,awardType="weekly"}){
- const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const W=1024,H=1536,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
- const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#b58aff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
- const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
- if(monthly){
-  const files={defender:"1797772311461.jpg",goalkeeper:"1797772361839.jpg",midfield:"1797772612631.jpg",forward:"1797772695661.jpg"};
-  const photo=await loadImage(new URL("./media/"+files[group],document.baseURI).href);
-  if(!photo||!photo.naturalWidth)throw new Error("Ayın oyuncusu fotoğrafı yüklenemedi: "+files[group]);
-  const MW=1024,MH=1536;cv.width=MW;cv.height=MH;
-  x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
-  x.drawImage(photo,0,0,MW,MH);
-  const shade=x.createLinearGradient(0,1110,0,MH);
-  shade.addColorStop(0,"rgba(3,5,12,0)");
-  shade.addColorStop(.22,"rgba(3,5,12,.78)");
-  shade.addColorStop(.48,"rgba(3,5,12,.97)");
-  shade.addColorStop(1,"rgba(3,5,12,.99)");
-  x.fillStyle=shade;x.fillRect(0,1080,MW,MH-1080);
-  if(group==="defender"||group==="goalkeeper"){
-   x.textAlign="center";x.fillStyle="#f1d18a";x.font="800 34px Arial";
-   x.shadowColor="#000";x.shadowBlur=14;x.fillText("AYIN OYUNCUSU",MW/2,275);x.shadowBlur=0;
-  }
-  x.textAlign="center";
-  x.fillStyle="#fff";x.font="900 68px Arial";
-  x.shadowColor="#000";x.shadowBlur=18;
-  x.fillText(fitCanvasText(x,String(playerName||"").toLocaleUpperCase("tr-TR"),880),MW/2,1305);
-  x.shadowBlur=0;
-  x.fillStyle="#e8c36f";x.font="900 112px Arial";
-  x.shadowColor="#d7a93f88";x.shadowBlur=22;
-  x.fillText(Number(rating).toFixed(2),MW/2,1460);x.shadowBlur=0;
-  return jpegBlobOf(cv);
- }
- const scenes={forward:[0,0,128,200],midfield:[128,0,128,200],goalkeeper:[0,200,128,200],defender:[128,200,128,200]};
- const [sx,sy,sw,sh]=scenes[group]||scenes.forward;
- const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
- if(photo&&photo.naturalWidth>0)x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
- else {const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#15182b");bg.addColorStop(1,"#050812");x.fillStyle=bg;x.fillRect(0,0,W,H)}
- const top=x.createLinearGradient(0,0,0,560);top.addColorStop(0,"rgba(3,6,16,.94)");top.addColorStop(.58,"rgba(3,6,16,.35)");top.addColorStop(1,"rgba(3,6,16,0)");x.fillStyle=top;x.fillRect(0,0,W,560);
- const bottom=x.createLinearGradient(0,690,0,H);bottom.addColorStop(0,"rgba(4,7,17,0)");bottom.addColorStop(.25,"rgba(4,7,17,.72)");bottom.addColorStop(.48,"rgba(4,7,17,.97)");bottom.addColorStop(1,"#03050d");x.fillStyle=bottom;x.fillRect(0,650,W,H-650);
- x.fillStyle=accent;x.fillRect(0,0,W,12);
- const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
- if(logo){x.save();x.shadowColor=accent;x.shadowBlur=22;x.beginPath();x.arc(112,105,43,0,Math.PI*2);x.clip();x.drawImage(logo,69,62,86,86);x.restore()}
- x.textAlign="left";x.fillStyle="#fff";x.font="800 34px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),700),184,100);
- x.fillStyle="#c6ceda";x.font="700 16px Arial";x.letterSpacing="5px";x.fillText("FC 27  /  PRO CLUB",184,132);x.letterSpacing="0px";
- x.fillStyle=accent;x.font="800 21px Arial";x.fillText(monthly?"MONTHLY AWARD":"WEEKLY AWARD",76,245);
- x.fillStyle="#fff";x.font="900 66px Arial";x.shadowColor="#000";x.shadowBlur=18;x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",72,325);x.shadowBlur=0;
- if(!monthly){x.fillStyle="#e0e5ed";x.font="600 23px Arial";x.fillText(periodLabel,76,370)}
- const panelY=monthly?930:875;const panel=x.createLinearGradient(0,panelY,0,H);panel.addColorStop(0,"rgba(5,9,20,.78)");panel.addColorStop(.22,"rgba(5,9,20,.96)");panel.addColorStop(1,"#03050d");x.fillStyle=panel;x.fillRect(0,panelY,W,H-panelY);
- if(!monthly){x.fillStyle=accent;x.fillRect(72,panelY+42,7,330)}
- const posLabel=({GK:"KALECİ",CB:"DEFANS",LB:"DEFANS",RB:"DEFANS",LCB:"DEFANS",RCB:"DEFANS",LWB:"DEFANS",RWB:"DEFANS",CDM:"ORTA SAHA",CM:"ORTA SAHA",CAM:"ORTA SAHA",LM:"ORTA SAHA",RM:"ORTA SAHA",LW:"FORVET",RW:"FORVET",ST:"FORVET",CF:"FORVET"})[p]||p||"OYUNCU";
- if(!monthly){x.fillStyle=accent;x.font="800 22px Arial";x.fillText(posLabel,110,panelY+100)}
- x.fillStyle="#fff";x.font=monthly?"900 72px Arial":"900 64px Arial";x.fillText(fitCanvasText(x,playerName.toLocaleUpperCase("tr-TR"),870),108,panelY+(monthly?155:190));
- x.fillStyle="#aeb9c8";x.font="700 19px Arial";x.letterSpacing="4px";x.fillText("ORTALAMA RATING",112,panelY+(monthly?225:260));x.letterSpacing="0px";
- x.fillStyle=accent;x.font="900 112px Arial";x.shadowColor=accent+"66";x.shadowBlur=22;x.fillText(Number(rating).toFixed(2),108,panelY+(monthly?365:385));x.shadowBlur=0;
- x.textAlign="right";x.fillStyle="#8390a2";x.font="700 16px Arial";x.fillText("VENOM FC  ·  FC 27 MANAGER",1008,1310);
+ const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#55b9ff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
+ const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":
+  ["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":
+  ["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
+ const files={defender:"1797772311461.jpg",goalkeeper:"1797772361839.jpg",midfield:"1797772612631.jpg",forward:"1797772695661.jpg"};
+ const file=files[group],photo=await loadImage(new URL("./media/"+file,document.baseURI).href);
+ if(!photo||!photo.naturalWidth)throw new Error("Oyuncu ödülü fotoğrafı yüklenemedi: "+file);
+ x.drawImage(photo,0,0,W,H);
+ // Tüm mevkilerde aynı yüksek çözünürlüklü fotoğraf seti kullanılır.
+ // Üst bant, kaynak görselde gömülü AYIN OYUNCUSU yazısını kapatıp ödül türünü dinamik basar.
+ const top=x.createLinearGradient(0,0,0,470);
+ top.addColorStop(0,"rgba(2,4,10,.98)");top.addColorStop(.72,"rgba(2,4,10,.91)");top.addColorStop(1,"rgba(2,4,10,.10)");
+ x.fillStyle=top;x.fillRect(0,0,W,470);
+ x.textAlign="center";x.fillStyle="#d8b86f";x.font="700 24px Arial";x.letterSpacing="7px";
+ x.fillText("FC 27 MANAGER",W/2,78);x.letterSpacing="0px";
+ x.fillStyle=accent;x.font="900 66px Arial";x.shadowColor="#000";x.shadowBlur=20;
+ x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",W/2,250);x.shadowBlur=0;
+ const shade=x.createLinearGradient(0,1050,0,H);
+ shade.addColorStop(0,"rgba(3,5,12,0)");shade.addColorStop(.22,"rgba(3,5,12,.82)");
+ shade.addColorStop(.50,"rgba(3,5,12,.98)");shade.addColorStop(1,"rgba(3,5,12,1)");
+ x.fillStyle=shade;x.fillRect(0,1030,W,H-1030);
+ x.textAlign="center";x.fillStyle="#fff";x.font="900 70px Arial";x.shadowColor="#000";x.shadowBlur=18;
+ x.fillText(fitCanvasText(x,String(playerName||"").toLocaleUpperCase("tr-TR"),900),W/2,1300);x.shadowBlur=0;
+ x.fillStyle=accent;x.font="900 112px Arial";x.shadowColor=accent+"88";x.shadowBlur=24;
+ x.fillText(Number(rating).toFixed(2),W/2,1460);x.shadowBlur=0;
  return jpegBlobOf(cv);
 }
 async function renderMediaCenter(){
