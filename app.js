@@ -435,10 +435,13 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const x=cv.getContext("2d"),monthly=awardType==="monthly",accent=monthly?"#d8b15b":"#a7f36b";
  const p=String(position||"").toUpperCase();
  const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
- const photo=await loadImage("/media/award-scenes.jpg");
- const sceneRects={forward:[0,0,96,120],midfield:[96,0,96,120],goalkeeper:[0,120,96,120],defender:[96,120,96,120]};
+ const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
+ const sceneRects={forward:[0,0,512,512],midfield:[512,0,512,512],goalkeeper:[0,512,512,512],defender:[512,512,512,512]};
  const [sx,sy,sw,sh]=sceneRects[group]||sceneRects.forward;
- x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
+ if(photo && photo.naturalWidth>0){x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);}
+ else {
+   const fallback=x.createLinearGradient(0,0,W,H);fallback.addColorStop(0,monthly?"#332817":"#21143a");fallback.addColorStop(.55,"#102633");fallback.addColorStop(1,"#050812");x.fillStyle=fallback;x.fillRect(0,0,W,H);
+ }
  const shade=x.createLinearGradient(0,0,0,H);shade.addColorStop(0,"#030713d9");shade.addColorStop(.22,"#03071344");shade.addColorStop(.5,"#03071312");shade.addColorStop(.66,"#03071355");shade.addColorStop(1,"#02040bf5");x.fillStyle=shade;x.fillRect(0,0,W,H);
  const side=x.createLinearGradient(0,0,W,0);side.addColorStop(0,monthly?"#8c641c66":"#4a176b77");side.addColorStop(.52,"#00000000");side.addColorStop(1,monthly?"#8c641c33":"#4a176b44");x.fillStyle=side;x.fillRect(0,0,W,H);
  x.fillStyle=accent;x.fillRect(0,0,W,12);x.fillRect(72,190,100,5);
