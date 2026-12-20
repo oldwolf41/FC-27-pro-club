@@ -645,3 +645,6 @@
 .tactics-token.opponent{border-color:#ff9292!important;background:#56252d!important}
 .tactics-token.opponent>span{background:#ff7777!important;color:#281014!important}
 @media(max-width:620px){.tactics-drawing-tools{display:grid;grid-template-columns:1fr 1fr}.tactics-drawing-tools .action-btn{width:100%;white-space:normal}}
+
+.competition-stages-wrap{grid-column:1/-1}.competition-stages-wrap textarea{width:100%;resize:vertical}.competition-stages-wrap[hidden]{display:none}.competition-stages-wrap small{display:block;margin-top:5px}.competition-stage-list{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.competition-stage-list>b{width:100%;font-size:11px;color:var(--muted)}.competition-stage-list span{padding:6px 9px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;font-size:11px}.profile-export-row{display:flex;justify-content:flex-end;margin:12px 0}.profile-export-row .action-btn{max-width:100%}@media(max-width:620px){.profile-export-row{justify-content:stretch}.profile-export-row .action-btn{width:100%}}
+.compare-leader{display:inline-block;margin-left:7px;color:var(--green);font-size:9px;font-weight:800}.compare-main .profile-export-row{margin-top:18px}@media(max-width:620px){.compare-main .profile-export-row .action-btn{width:100%}}
