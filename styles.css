@@ -677,3 +677,13 @@
 .media-hint{grid-column:1/-1;margin:-2px 0 2px;padding:10px 12px;border-left:3px solid var(--green);border-radius:0 8px 8px 0;background:#142a31;color:#c8d8dc;font-size:12px}
 .media-studio{overflow:hidden}.media-studio .media-tools{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.media-studio .media-tools>button{min-height:44px}.media-studio .media-tools label{min-width:0}
 @media(max-width:700px){.media-studio .media-tools{grid-template-columns:1fr}.media-studio .media-tools>button{width:100%}}
+
+/* Haftanın oyuncusu: sade kontrol ve dikey poster önizlemesi */
+.weekly-award-studio{max-width:920px;margin-inline:auto}
+.weekly-award-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(240px,1fr);align-items:end;gap:14px}
+.weekly-award-tools label{display:grid;gap:8px;color:var(--muted);font-size:13px}
+.weekly-award-tools input{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);color-scheme:dark;font:inherit}
+.weekly-award-tools button{min-height:46px}
+.weekly-award-preview{display:block;width:min(100%,540px)!important;height:auto!important;aspect-ratio:4/5;object-fit:contain;margin:20px auto;border-radius:14px;box-shadow:0 18px 55px #0008}
+.weekly-award-studio .media-preview{display:block;min-height:0}
+@media(max-width:640px){.weekly-award-tools{grid-template-columns:1fr}.weekly-award-tools button{width:100%}}
