@@ -777,8 +777,12 @@ async function renderPlayers(){
     try{
       const session=(await db.auth.getSession()).data.session;if(!session)throw new Error("Oturum bulunamadı; yeniden giriş yap.");
       const response=await fetch("/api/manage-player",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"edit",playerId:player.id,display_name:player.display_name||player.username,username:player.username,shirt_number,first_position:player.first_position||player.position,second_position:player.second_position||null,third_position:player.third_position||null})});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||"Forma numarası kaydedilemedi.");
-      player.shirt_number=shirt_number;toast("Forma numarası kaydedildi.");button.textContent="Kaydedildi";
+      const result=await response.json();if(!response.ok)throw new Error([result.error,result.detail].filter(Boolean).join(" — ")||"Forma numarası kaydedilemedi.");
+      if(result.shirt_number!==shirt_number)throw new Error("Sunucu kaydedilen forma numarasını doğrulayamadı.");
+      player.shirt_number=result.shirt_number;
+      const numberEl=button.closest(".player-list-row")?.querySelector(".player-list-number");
+      if(numberEl)numberEl.textContent=result.shirt_number==null?"—":"#"+result.shirt_number;
+      toast("Forma numarası kaydedildi ve veritabanında doğrulandı.");button.textContent="Kaydedildi";
       setTimeout(()=>{if(button.isConnected){button.disabled=false;button.textContent=original}},900);
     }catch(err){toast(err.message);button.disabled=false;button.textContent=original}
   }));
