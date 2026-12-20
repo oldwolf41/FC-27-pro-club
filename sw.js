@@ -1,4 +1,4 @@
-const CACHE_NAME = "fc27-pro-club-v69";
+const CACHE_NAME = "fc27-pro-club-v70";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,7 +9,11 @@ const APP_SHELL = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
-  "./media/award-scenes.jpg"
+  "./media/award-scenes.jpg",
+  "./media/1797772311461.jpg",
+  "./media/1797772361839.jpg",
+  "./media/1797772612631.jpg",
+  "./media/1797772695661.jpg"
 ];
 
 self.addEventListener("message", (event) => {
