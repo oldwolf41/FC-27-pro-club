@@ -527,8 +527,28 @@ async function openPlayerProfile(playerId){
    sheet.querySelector("[data-profile-jpeg]").addEventListener("click",async()=>{
     try{
      const trendRows=ratedHistory.slice(0,10).reverse();
+     const categoryDefs=[
+      ["next","NEX Süper Lig"],["eml","EML Lig"],["otherLeague","Diğer Lig"],["tournament","Turnuva"],["training","Antrenman"],["other","Diğer"]
+     ];
+     const categoryRows=categoryDefs.map(([key,label])=>{
+      const list=selected.filter(r=>matchCategory(r.match,comps.get(String(r.match.competition_id)))===key);
+      const rated=list.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating)));
+      return {label,matches:new Set(list.map(r=>String(r.match_id))).size,goals:list.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:list.reduce((n,r)=>n+(Number(r.assists)||0),0),avg:rated.length? rated.reduce((n,r)=>n+Number(r.rating),0)/rated.length:null};
+     }).filter(x=>x.matches>0);
+     const categoryLabels=categoryRows.map(x=>x.label);
+     const categoryCharts=categoryRows.length?[
+      {type:"groupedBar",title:"Organizasyon türüne göre maç sayısı",labels:categoryLabels,series:[{name:"Oynanan maç",color:"#a7f36b",values:categoryRows.map(x=>x.matches)}],digits:0},
+      {type:"groupedBar",title:"Organizasyon türüne göre ortalama rating",labels:categoryLabels,series:[{name:"Ort. rating",color:"#a78bfa",values:categoryRows.map(x=>x.avg??0)}],digits:2},
+      {type:"groupedBar",title:"Gol ve asist katkısı",labels:categoryLabels,series:[{name:"Gol",color:"#f5a623",values:categoryRows.map(x=>x.goals)},{name:"Asist",color:"#55b8ff",values:categoryRows.map(x=>x.assists)}],digits:0}
+     ]:[];
+     const recentFive=recent10.slice(0,5),previousFive=recent10.slice(5,10);
+     const formMean=list=>list.length?list.reduce((n,r)=>n+Number(r.rating),0)/list.length:null;
+     const formCharts=recent10.length?[
+      {type:"line",title:"Son 10 maç rating formu",labels:trendRows.map(r=>r.match.match_date?new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—"),series:[{name:"Maç rating",color:"#a78bfa",values:trendRows.map(r=>Number(r.rating)||0)}]},
+      {type:"groupedBar",title:"Form karşılaştırması · son 5 / önceki 5",labels:["Rating ortalaması"],series:[{name:"Son 5 maç",color:"#a7f36b",values:[formMean(recentFive)??0]},{name:"Önceki 5 maç",color:"#55b8ff",values:[formMean(previousFive)??0]}],digits:2}
+     ]:[];
      const summary=appearances+" maç  ·  "+goals+" gol  ·  "+assists+" asist  ·  Ort. rating "+(avg===null?"—":avg.toFixed(2))+"  ·  MVP "+mvp;
-     const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:[],players:[],charts:[{type:"line",title:"Son maç rating trendi",labels:trendRows.map(r=>r.match.match_date?new Date(r.match.match_date).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"}):"—"),series:[{name:p.display_name||p.username||"Oyuncu",color:"#a78bfa",values:trendRows.map(r=>Number(r.rating)||0)}]}],notes:[summary,"Yalnızca kaydedilmiş maç verileri · Rapor tarihi "+new Date().toLocaleDateString("tr-TR")]});
+     const blob=await createReportJpeg({title:p.display_name||p.username||"Oyuncu",subtitle:(p.username?"@"+p.username+" · ":"")+playerPrefsText(p)+" · "+(labels.find(x=>x[0]===active)?.[1]||"Genel"),metrics:[],players:[],charts:[...categoryCharts,...formCharts],notes:[summary,"Yalnızca kaydedilmiş maç verileri · Rapor tarihi "+new Date().toLocaleDateString("tr-TR")]});
      await shareJpeg(blob,"fc27-"+String(p.username||p.display_name||"oyuncu").replace(/[^a-z0-9]+/gi,"-")+"-istatistik.jpg","Oyuncu performans raporu");
     }catch(err){toast(err.message||"JPEG oluşturulamadı.")}
    });
