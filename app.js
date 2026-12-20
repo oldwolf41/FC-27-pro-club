@@ -462,14 +462,14 @@ async function renderMediaCenter(){
   $("media-generate").onclick=async()=>{
    const btn=$("media-generate");btn.disabled=true;btn.textContent="Hazırlanıyor…";
    try{
-    let title="",subtitle="",metrics=[],players=[],charts=[],heroPlayer=null,filename=kind.value;
+    let title="",subtitle="",metrics=[],players=[],charts=[],heroPlayer=null,filename=kind.value,notes=[];
     if(kind.value==="leader"){
      const sums=new Map();d.stats.filter(r=>r.played!==false).forEach(r=>{const t=sums.get(r.player_id)||{g:0,a:0};t.g+=Number(r.goals)||0;t.a+=Number(r.assists)||0;sums.set(r.player_id,t)});
      const ranked=[...sums].map(([id,t])=>({name:nameOf(d.players.find(p=>p.id===id)),...t}));title="Sezon liderleri";subtitle="VENOM FC · Gol ve asist";players=[...ranked.slice().sort((a,b)=>b.g-a.g).slice(0,5).map(x=>({name:x.name,value:x.g+" gol"})),...ranked.slice().sort((a,b)=>b.a-a.a).slice(0,5).map(x=>({name:x.name,value:x.a+" asist"}))];metrics=[{label:"Kayıtlı oyuncu",value:d.players.length},{label:"Tamamlanan maç",value:played.length}];
     }else if(kind.value==="weekly"||kind.value==="monthly"){
      const period=periodAward(kind.value),chosen=period.winner;if(!chosen)throw new Error("Bu dönem için rating'i kayıtlı maç bulunamadı.");
      const t=chosen.t,p=chosen.p,range=kind.value==="weekly"?"HAFTANIN OYUNCUSU":"AYIN OYUNCUSU";
-     title=range;subtitle=nameOf(p)+" · "+posOf(p)+" · "+period.startDate.toLocaleDateString("tr-TR")+" – "+period.endDate.toLocaleDateString("tr-TR");
+     title=range;subtitle=nameOf(p)+" · "+posOf(p)+" · "+period.startDate.toLocaleDateString("tr-TR")+" – "+period.endDate.toLocaleDateString("tr-TR")+" · "+(kind.value==="weekly"?"Hafta içi":"Ay içi")+" güncel performans";
      heroPlayer={position:posOf(p)};
      metrics=[{label:"OYUNCU",value:nameOf(p)},{label:"MEVKİ",value:posOf(p)},{label:"ORT. RATING",value:chosen.avg.toFixed(2)},{label:"MAÇ",value:t.matches.size},{label:"GOL",value:t.goals},{label:"ASİST",value:t.assists},{label:"MVP",value:t.mvp}];
      players=period.candidates.slice(1,4).map((x,i)=>({name:(i+2)+". "+nameOf(x.p),value:x.avg.toFixed(2)+" rating · "+x.t.matches.size+" maç"}));
@@ -483,7 +483,7 @@ async function renderMediaCenter(){
      metrics=[{label:"SKOR",value:m.goals_for+" - "+m.goals_against},{label:"ORGANİZASYON",value:cm.get(String(m.competition_id))?.title||m.competition||"Maç"},{label:"MAÇIN OYUNCUSU",value:mp?nameOf(mp):"Belirlenemedi"},{label:"MEVKİ",value:mp?posOf(mp):"—"},{label:"RATING",value:mvp?.rating===null||!mvp?"—":Number(mvp.rating).toFixed(1)},{label:"GOL",value:rows.reduce((n,x)=>n+(Number(x.goals)||0),0)},{label:"ASİST",value:rows.reduce((n,x)=>n+(Number(x.assists)||0),0)}];
      players=sorted.slice(0,8).map(x=>({name:nameOf(pmap.get(x.player_id)),value:"Rating "+(x.rating===null?"—":Number(x.rating).toFixed(1))+" · "+(Number(x.goals)||0)+" gol · "+(Number(x.assists)||0)+" asist"}));
     }
-    const blob=await createReportJpeg({title,subtitle,eyebrow:"VENOM FC · KULÜP MEDYA MERKEZİ",metrics,players,charts,heroPlayer,notes:typeof notes!=="undefined"?notes:["FC 27 MANAGER · "+new Date().toLocaleDateString("tr-TR")]});
+    const blob=await createReportJpeg({title,subtitle,eyebrow:"VENOM FC · KULÜP MEDYA MERKEZİ",metrics,players,charts,heroPlayer,notes:notes.length?notes:["FC 27 MANAGER · "+new Date().toLocaleDateString("tr-TR")]});
     const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview" src="'+url+'" alt="Oluşturulan kulüp posteri">';
     await shareJpeg(blob,"venom-fc-"+filename+".jpg",title);
    }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Poster oluştur ve paylaş"}
