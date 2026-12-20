@@ -439,8 +439,6 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const sceneRects={forward:[0,0,96,120],midfield:[96,0,96,120],goalkeeper:[0,120,96,120],defender:[96,120,96,120]};
  const [sx,sy,sw,sh]=sceneRects[group]||sceneRects.forward;
  x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
- const scale=Math.max(W/photo.width,H/photo.height),iw=photo.width*scale,ih=photo.height*scale;
- x.drawImage(photo,(W-iw)/2,(H-ih)/2,iw,ih);
  const shade=x.createLinearGradient(0,0,0,H);shade.addColorStop(0,"#030713d9");shade.addColorStop(.22,"#03071344");shade.addColorStop(.5,"#03071312");shade.addColorStop(.66,"#03071355");shade.addColorStop(1,"#02040bf5");x.fillStyle=shade;x.fillRect(0,0,W,H);
  const side=x.createLinearGradient(0,0,W,0);side.addColorStop(0,monthly?"#8c641c66":"#4a176b77");side.addColorStop(.52,"#00000000");side.addColorStop(1,monthly?"#8c641c33":"#4a176b44");x.fillStyle=side;x.fillRect(0,0,W,H);
  x.fillStyle=accent;x.fillRect(0,0,W,12);x.fillRect(72,190,100,5);
