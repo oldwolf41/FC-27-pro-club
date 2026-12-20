@@ -435,7 +435,7 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#b58aff",p=String(position||"").toUpperCase();
  const group=["GK","GK1"].includes(p)?"goalkeeper":["CB","LB","RB","LCB","RCB","LWB","RWB","DEF"].includes(p)?"defender":["CDM","CM","CAM","LM","RM","MID"].includes(p)?"midfield":"forward";
- const scenes={forward:[0,0,256,320],midfield:[256,0,256,320],goalkeeper:[0,320,256,320],defender:[256,320,256,320]};
+ const scenes={forward:[0,0,128,200],midfield:[128,0,128,200],goalkeeper:[0,200,128,200],defender:[128,200,128,200]};
  const [sx,sy,sw,sh]=scenes[group]||scenes.forward;
  const photo=await loadImage(new URL("./media/award-scenes.jpg",document.baseURI).href);
  if(photo&&photo.naturalWidth>0)x.drawImage(photo,sx,sy,sw,sh,0,0,W,H);
