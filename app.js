@@ -449,14 +449,14 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  x.fillStyle="#c6ceda";x.font="700 16px Arial";x.letterSpacing="5px";x.fillText("FC 27  /  PRO CLUB",184,132);x.letterSpacing="0px";
  x.fillStyle=accent;x.font="800 21px Arial";x.fillText(monthly?"MONTHLY AWARD":"WEEKLY AWARD",76,245);
  x.fillStyle="#fff";x.font="900 66px Arial";x.shadowColor="#000";x.shadowBlur=18;x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",72,325);x.shadowBlur=0;
- x.fillStyle="#e0e5ed";x.font="600 23px Arial";x.fillText(periodLabel,76,370);
- const panelY=875;const panel=x.createLinearGradient(0,panelY,0,H);panel.addColorStop(0,"rgba(5,9,20,.78)");panel.addColorStop(.22,"rgba(5,9,20,.96)");panel.addColorStop(1,"#03050d");x.fillStyle=panel;x.fillRect(0,panelY,W,H-panelY);
- x.fillStyle=accent;x.fillRect(72,panelY+42,7,330);
+ if(!monthly){x.fillStyle="#e0e5ed";x.font="600 23px Arial";x.fillText(periodLabel,76,370)}
+ const panelY=monthly?930:875;const panel=x.createLinearGradient(0,panelY,0,H);panel.addColorStop(0,"rgba(5,9,20,.78)");panel.addColorStop(.22,"rgba(5,9,20,.96)");panel.addColorStop(1,"#03050d");x.fillStyle=panel;x.fillRect(0,panelY,W,H-panelY);
+ if(!monthly){x.fillStyle=accent;x.fillRect(72,panelY+42,7,330)}
  const posLabel=({GK:"KALECİ",CB:"DEFANS",LB:"DEFANS",RB:"DEFANS",LCB:"DEFANS",RCB:"DEFANS",LWB:"DEFANS",RWB:"DEFANS",CDM:"ORTA SAHA",CM:"ORTA SAHA",CAM:"ORTA SAHA",LM:"ORTA SAHA",RM:"ORTA SAHA",LW:"FORVET",RW:"FORVET",ST:"FORVET",CF:"FORVET"})[p]||p||"OYUNCU";
- x.fillStyle=accent;x.font="800 22px Arial";x.fillText(posLabel,110,panelY+100);
- x.fillStyle="#fff";x.font="900 64px Arial";x.fillText(fitCanvasText(x,playerName.toLocaleUpperCase("tr-TR"),870),108,panelY+190);
- x.fillStyle="#aeb9c8";x.font="700 19px Arial";x.letterSpacing="4px";x.fillText("ORTALAMA RATING",112,panelY+260);x.letterSpacing="0px";
- x.fillStyle=accent;x.font="900 112px Arial";x.shadowColor=accent+"66";x.shadowBlur=22;x.fillText(Number(rating).toFixed(2),108,panelY+385);x.shadowBlur=0;
+ if(!monthly){x.fillStyle=accent;x.font="800 22px Arial";x.fillText(posLabel,110,panelY+100)}
+ x.fillStyle="#fff";x.font=monthly?"900 72px Arial":"900 64px Arial";x.fillText(fitCanvasText(x,playerName.toLocaleUpperCase("tr-TR"),870),108,panelY+(monthly?155:190));
+ x.fillStyle="#aeb9c8";x.font="700 19px Arial";x.letterSpacing="4px";x.fillText("ORTALAMA RATING",112,panelY+(monthly?225:260));x.letterSpacing="0px";
+ x.fillStyle=accent;x.font="900 112px Arial";x.shadowColor=accent+"66";x.shadowBlur=22;x.fillText(Number(rating).toFixed(2),108,panelY+(monthly?365:385));x.shadowBlur=0;
  x.textAlign="right";x.fillStyle="#8390a2";x.font="700 16px Arial";x.fillText("VENOM FC  ·  FC 27 MANAGER",1008,1310);
  return jpegBlobOf(cv);
 }
