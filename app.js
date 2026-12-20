@@ -360,10 +360,95 @@ async function renderTacticsBoard(){
  $("tactics-save").addEventListener("click",async()=>{const title=$("tactics-title").value.trim();if(!title)return toast("Taktiğe bir isim ver.");const payload={title,category:$("tactics-category").value,formation:"Serbest",players:tacticsBoardState.players,arrows:tacticsBoardState.arrows,updated_by:currentUser.id,updated_at:new Date().toISOString()};const q=tacticsBoardState.id?db.from("team_tactics").update(payload).eq("id",tacticsBoardState.id):db.from("team_tactics").insert(payload).select("id").single();const {data,error}=await q;if(error){toast("Kaydedilemedi: "+error.message);return}if(data?.id)tacticsBoardState.id=data.id;toast("Taktik takım genelinde kaydedildi.");await renderTacticsBoard()});
 }
 
+
+async function loadClubAnalytics(){
+ const [p,m,s,c]=await Promise.all([
+  db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position").eq("status","approved"),
+  db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").order("match_date",{ascending:false}),
+  db.from("player_stats").select("player_id,match_id,goals,assists,rating,played"),
+  db.from("team_competitions").select("id,event_type,title,starts_at,status")
+ ]);
+ const err=p.error||m.error||s.error||c.error;if(err)throw err;
+ return {players:p.data||[],matches:m.data||[],stats:s.data||[],comps:c.data||[]};
+}
+async function renderMatchAnalysis(){
+ const root=$("page-content");root.innerHTML='<div class="empty">Maç verileri analiz ediliyor…</div>';
+ try{
+  const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
+  const played=d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null);
+  if(!played.length){root.innerHTML='<div class="panel empty">Henüz skoru kaydedilmiş maç yok. Maç sonuçları girildiğinde detaylı analiz burada oluşacak.</div>';return}
+  const options=played.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.opponent||"Rakip")+' · '+(m.match_date?new Date(m.match_date).toLocaleDateString("tr-TR"):"Tarih yok")+' · '+m.goals_for+'-'+m.goals_against+'</option>').join("");
+  root.innerHTML='<div class="panel"><div class="row-between"><div><p class="eyebrow">MAÇ RAPORU</p><h3>Maç seç ve analiz et</h3></div><select id="match-analysis-select">'+options+'</select></div><div id="match-analysis-body"></div></div>';
+  const render=()=>{
+   const m=played.find(x=>String(x.id)===$("match-analysis-select").value);if(!m)return;
+   const rows=d.stats.filter(x=>String(x.match_id)===String(m.id)&&x.played!==false),pmap=new Map(d.players.map(x=>[x.id,x]));
+   const sorted=rows.slice().sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
+   const rated=rows.filter(x=>x.rating!==null&&Number.isFinite(Number(x.rating))),avg=rated.length?rated.reduce((n,x)=>n+Number(x.rating),0)/rated.length:null;
+   const cat=matchCategory(m,cm.get(String(m.competition_id)));
+   const label={next:"NEX Süper Lig",eml:"EML Lig",otherLeague:"Lig",tournament:"Turnuva",training:"Antrenman",other:"Diğer"}[cat];
+   $("match-analysis-body").innerHTML='<div class="analysis-score"><div><small>VENOM FC</small><strong>'+m.goals_for+'</strong></div><span>—</span><div><small>'+escapeHtml(m.opponent||"Rakip")+'</small><strong>'+m.goals_against+'</strong></div></div><div class="analysis-kpis"><div><b>'+rows.length+'</b><small>Oyuncu kaydı</small></div><div><b>'+(avg===null?"—":avg.toFixed(2))+'</b><small>Takım rating</small></div><div><b>'+rows.reduce((n,x)=>n+(Number(x.goals)||0),0)+'</b><small>Gol</small></div><div><b>'+rows.reduce((n,x)=>n+(Number(x.assists)||0),0)+'</b><small>Asist</small></div></div><p class="muted small">'+escapeHtml(label)+' · '+(m.match_date?displayDateTime(m.match_date):"Tarih yok")+'</p><h4>Oyuncu performans sıralaması</h4><div class="analysis-player-list">'+sorted.map((x,i)=>'<div class="analysis-player-row"><span class="analysis-rank">'+(i+1)+'</span><b>'+escapeHtml(pmap.get(x.player_id)?.display_name||pmap.get(x.player_id)?.username||"Oyuncu")+'</b><span>⚽ '+(Number(x.goals)||0)+'</span><span>🎯 '+(Number(x.assists)||0)+'</span><strong>'+(x.rating===null?"—":Number(x.rating).toFixed(1))+'</strong></div>').join("")+'</div><div class="profile-export-row"><button class="action-btn green" id="match-analysis-jpeg">Maç raporunu JPEG paylaş</button></div>';
+   $("match-analysis-jpeg").onclick=async()=>{try{const blob=await createReportJpeg({title:"Maç Analizi",subtitle:"VENOM FC · "+(m.opponent||"Rakip")+" · "+(m.match_date?displayDateTime(m.match_date):""),eyebrow:"MAÇ PERFORMANS RAPORU",metrics:[{label:"SKOR",value:m.goals_for+" - "+m.goals_against},{label:"TAKIM RATING",value:avg===null?"—":avg.toFixed(2)},{label:"OYUNCU",value:rows.length},{label:"GOL",value:rows.reduce((n,x)=>n+(Number(x.goals)||0),0)},{label:"ASİST",value:rows.reduce((n,x)=>n+(Number(x.assists)||0),0)}],players:sorted.map(x=>({name:pmap.get(x.player_id)?.display_name||"Oyuncu",value:"Rating "+(x.rating===null?"—":Number(x.rating).toFixed(1))+" · "+(Number(x.goals)||0)+" gol · "+(Number(x.assists)||0)+" asist"})),charts:[]});await shareJpeg(blob,"venom-fc-mac-analizi.jpg","VENOM FC maç analizi")}catch(e){toast(e.message||"Rapor oluşturulamadı")}};
+  };
+  $("match-analysis-select").addEventListener("change",render);render();
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+}
+async function renderClubStrength(){
+ const root=$("page-content");root.innerHTML='<div class="empty">Kulüp kadrosu analiz ediliyor…</div>';
+ try{
+  const d=await loadClubAnalytics(),totals=new Map();
+  d.stats.filter(r=>r.played!==false).forEach(r=>{const t=totals.get(r.player_id)||{matches:new Set(),ratings:[],goals:0,assists:0};if(r.match_id)t.matches.add(String(r.match_id));if(r.rating!==null&&Number.isFinite(Number(r.rating)))t.ratings.push(Number(r.rating));t.goals+=Number(r.goals)||0;t.assists+=Number(r.assists)||0;totals.set(r.player_id,t)});
+  const groups=[["Kaleci",["GK"]],["Defans",["CB","LB","RB"]],["Orta saha",["CDM","CM","CAM","LM","RM"]],["Hücum",["LW","RW","ST"]]];
+  const rows=groups.map(([name,positions])=>{const ps=d.players.filter(p=>positions.includes(p.first_position||p.position||""));const rated=ps.flatMap(p=>totals.get(p.id)?.ratings||[]);return {name,count:ps.length,avg:rated.length?rated.reduce((a,b)=>a+b,0)/rated.length:null,goals:ps.reduce((n,p)=>n+(totals.get(p.id)?.goals||0),0),assists:ps.reduce((n,p)=>n+(totals.get(p.id)?.assists||0),0),top:ps.map(p=>({p,t:totals.get(p.id)})).filter(x=>x.t?.ratings.length).sort((a,b)=>b.t.ratings.reduce((x,y)=>x+y,0)/b.t.ratings.length-a.t.ratings.reduce((x,y)=>x+y,0)/a.t.ratings.length)[0]||null}});
+  const overallRatings=[...totals.values()].flatMap(t=>t.ratings),overall=overallRatings.length?overallRatings.reduce((a,b)=>a+b,0)/overallRatings.length:null;
+  root.innerHTML='<div class="analysis-kpis"><div><b>'+d.players.length+'</b><small>Aktif oyuncu</small></div><div><b>'+d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null).length+'</b><small>Tamamlanan maç</small></div><div><b>'+(overall===null?"—":overall.toFixed(2))+'</b><small>Genel rating</small></div><div><b>'+d.players.filter(p=>!p.first_position&&!p.position).length+'</b><small>Mevki eksik</small></div></div><div class="panel"><p class="eyebrow">MEVKİ BAZLI KADRO ANALİZİ</p><h3>Kulüp güç haritası</h3><div class="strength-grid">'+rows.map(r=>'<article class="strength-card"><div class="row-between"><h4>'+r.name+'</h4><b>'+(r.avg===null?"—":r.avg.toFixed(2)+'/10')+'</b></div><div class="strength-track"><i style="width:'+Math.max(0,Math.min(100,(r.avg||0)*10))+'%"></i></div><div class="strength-meta"><span>'+r.count+' oyuncu</span><span>⚽ '+r.goals+' · 🎯 '+r.assists+'</span></div><small>'+(r.top?'En yüksek rating: '+escapeHtml(r.top.p.display_name||r.top.p.username||"Oyuncu")+' · '+(r.top.t.ratings.reduce((a,b)=>a+b,0)/r.top.t.ratings.length).toFixed(2):"Rating verisi yok")+'</small></article>').join("")+'</div><p class="muted small">Mevki gücü, oyuncuların kayıtlı rating ortalamalarıyla hesaplanır. Mevki ataması olmayan oyuncular gruplara dahil edilmez.</p></div>';
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+}
+async function renderOrganizationPerformance(){
+ const root=$("page-content");root.innerHTML='<div class="empty">Organizasyon verileri hesaplanıyor…</div>';
+ try{
+  const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
+  const done=d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null);
+  const categories=[["next","NEX Süper Lig"],["eml","EML Lig"],["otherLeague","Diğer lig"],["tournament","Turnuva"],["training","Antrenman"],["other","Diğer"]];
+  const stats=categories.map(([key,label])=>{const ms=done.filter(m=>matchCategory(m,cm.get(String(m.competition_id)))===key),wins=ms.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=ms.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=ms.length-wins-draws;const ids=new Set(ms.map(m=>String(m.id))),ps=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false),ratings=ps.filter(r=>r.rating!==null).map(r=>Number(r.rating));return {label,matches:ms.length,wins,draws,losses,gf:ms.reduce((n,m)=>n+Number(m.goals_for||0),0),ga:ms.reduce((n,m)=>n+Number(m.goals_against||0),0),avg:ratings.length?ratings.reduce((a,b)=>a+b,0)/ratings.length:null}}).filter(x=>x.matches);
+  root.innerHTML='<div class="panel"><p class="eyebrow">SEZON RAPORU</p><h3>Organizasyon performansı</h3><div class="org-performance-list">'+(stats.length?stats.map(x=>'<article class="org-performance-card"><div class="row-between"><h4>'+x.label+'</h4><strong>'+x.matches+' maç</strong></div><div class="org-result-bars"><span class="win" style="flex:'+x.wins+'"></span><span class="draw" style="flex:'+x.draws+'"></span><span class="loss" style="flex:'+x.losses+'"></span></div><div class="org-performance-meta"><span>G '+x.wins+' · B '+x.draws+' · M '+x.losses+'</span><span>Gol '+x.gf+':'+x.ga+'</span><b>Rating '+(x.avg===null?"—":x.avg.toFixed(2))+'</b></div></article>').join(""):'<div class="empty">Henüz tamamlanmış organizasyon maçı yok.</div>')+'</div><div class="muted small">Antrenmanlar sonuç ve skor analizinden ayrı kategori olarak gösterilir.</div></div>';
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+}
+async function renderMediaCenter(){
+ const root=$("page-content");root.innerHTML='<div class="empty">Kulüp medya merkezi hazırlanıyor…</div>';
+ try{
+  const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
+  const played=d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null),opts=played.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.opponent||"Rakip")+' · '+m.goals_for+'-'+m.goals_against+'</option>').join("");
+  root.innerHTML='<div class="panel"><p class="eyebrow">VENOM FC · SOSYAL MEDYA</p><h3>Otomatik poster stüdyosu</h3><p class="muted small">Kaydedilmiş maç ve oyuncu verilerinden paylaşılabilir JPEG görseller oluştur.</p><div class="media-tools"><label>Poster türü<select id="media-kind"><option value="result">Maç sonucu</option><option value="mvp">Maçın oyuncusu</option><option value="leader">Gol ve asist liderleri</option></select></label><label id="media-match-wrap">Maç seç<select id="media-match">'+opts+'</select></label><button class="action-btn green" id="media-generate">JPEG oluştur ve paylaş</button></div><div id="media-preview" class="media-preview"><div class="empty">Poster türünü seçip JPEG oluştur.</div></div></div>';
+  const kind=$("media-kind"),matchSelect=$("media-match");
+  kind.addEventListener("change",()=>{$("media-match-wrap").hidden=kind.value==="leader"});
+  $("media-generate").onclick=async()=>{
+   const btn=$("media-generate");btn.disabled=true;btn.textContent="Hazırlanıyor…";
+   try{
+    let title="",subtitle="",metrics=[],players=[],charts=[];
+    if(kind.value==="leader"){
+     const sums=new Map();d.stats.filter(r=>r.played!==false).forEach(r=>{const t=sums.get(r.player_id)||{g:0,a:0};t.g+=Number(r.goals)||0;t.a+=Number(r.assists)||0;sums.set(r.player_id,t)});
+     const ranked=[...sums].map(([id,t])=>({name:d.players.find(p=>p.id===id)?.display_name||"Oyuncu",...t}));title="Sezon liderleri";subtitle="VENOM FC · Gol ve asist";players=[...ranked.slice().sort((a,b)=>b.g-a.g).slice(0,5).map(x=>({name:x.name,value:x.g+" gol"})),...ranked.slice().sort((a,b)=>b.a-a.a).slice(0,5).map(x=>({name:x.name,value:x.a+" asist"}))];metrics=[{label:"Kayıtlı oyuncu",value:d.players.length},{label:"Tamamlanan maç",value:played.length}];
+    }else{
+     const m=played.find(x=>String(x.id)===matchSelect.value);if(!m)throw new Error("Önce bir maç kaydet.");
+     const rows=d.stats.filter(r=>String(r.match_id)===String(m.id)&&r.played!==false),pmap=new Map(d.players.map(p=>[p.id,p]));
+     const sorted=rows.slice().sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
+     title=kind.value==="mvp"?"Maçın oyuncusu":"Maç sonucu";subtitle="VENOM FC · "+(m.opponent||"Rakip")+" · "+(m.match_date?new Date(m.match_date).toLocaleDateString("tr-TR"):"");
+     const mvp=sorted[0],mvpName=mvp?(pmap.get(mvp.player_id)?.display_name||"Oyuncu"):"Belirlenemedi";
+     metrics=[{label:"SKOR",value:m.goals_for+" - "+m.goals_against},{label:"ORGANİZASYON",value:cm.get(String(m.competition_id))?.title||m.competition||"Maç"},{label:"MAÇIN OYUNCUSU",value:mvpName},{label:"RATING",value:mvp?.rating===null||!mvp?"—":Number(mvp.rating).toFixed(1)}];
+     players=sorted.slice(0,8).map(x=>({name:pmap.get(x.player_id)?.display_name||"Oyuncu",value:"Rating "+(x.rating===null?"—":Number(x.rating).toFixed(1))+" · "+(Number(x.goals)||0)+" gol · "+(Number(x.assists)||0)+" asist"}));
+    }
+    const blob=await createReportJpeg({title,subtitle,eyebrow:"VENOM FC · KULÜP MEDYA MERKEZİ",metrics,players,charts,notes:["FC 27 MANAGER · "+new Date().toLocaleDateString("tr-TR")]});
+    const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview" src="'+url+'" alt="Oluşturulan kulüp posteri">';
+    await shareJpeg(blob,"venom-fc-"+kind.value+".jpg",title);
+   }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="JPEG oluştur ve paylaş"}
+  };
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+}
+
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
+  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",matchAnalysis:"Maç Analiz Merkezi",clubStrength:"Kulüp Güç Analizi",orgPerformance:"Organizasyon Performansı",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="tacticsBoard"){await renderTacticsBoard();return}
   if(page==="approvals"){await renderApprovals();return}
@@ -374,6 +459,10 @@ async function renderPage(page){
   if(page==="league"){await renderLeagueTracking();return}
   if(page==="calendar"){await renderCalendar();return}
   if(page==="stats"){await renderStats();return}
+  if(page==="matchAnalysis"){await renderMatchAnalysis();return}
+  if(page==="clubStrength"){await renderClubStrength();return}
+  if(page==="orgPerformance"){await renderOrganizationPerformance();return}
+  if(page==="mediaCenter"){await renderMediaCenter();return}
   if(page==="development"){await renderDevelopmentCenter();return}
   if(page==="compare"){await renderPlayerComparison();return}
   if(page==="overview"){await renderOverview();return}
