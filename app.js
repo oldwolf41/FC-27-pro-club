@@ -1165,6 +1165,46 @@ async function setApproval(id,status){
   toast(status==="approved"?"Üyelik onaylandı.":"Başvuru reddedildi.");await renderApprovals();await refreshPendingCount();
 }
 
+
+function normalizeTrackerPosition(raw){
+  const key=String(raw||"").trim().toUpperCase().replace(/[^A-Z]/g,"");
+  const aliases={GOALKEEPER:"GK",KEEPER:"GK",GK:"GK",CENTREBACK:"CB",CENTERBACK:"CB",CB:"CB",LCB:"CB",RCB:"CB",LEFTBACK:"LB",LB:"LB",LWB:"LB",RIGHTBACK:"RB",RB:"RB",RWB:"RB",DEFENSIVEMIDFIELDER:"CDM",DM:"CDM",CDM:"CDM",CENTRALMIDFIELDER:"CM",CM:"CM",LCM:"CM",RCM:"CM",ATTACKINGMIDFIELDER:"CAM",AM:"CAM",CAM:"CAM",LEFTMIDFIELDER:"LM",LM:"LM",RIGHTMIDFIELDER:"RM",RM:"RM",LEFTWINGER:"LW",LW:"LW",RIGHTWINGER:"RW",RW:"RW",STRIKER:"ST",CENTREFORWARD:"ST",CENTERFORWARD:"ST",CF:"ST",ST:"ST"};
+  return aliases[key]||"";
+}
+function buildTrackerSuggestedLineup(match,formation,roster){
+  const slots=[],counts={};
+  (FORMATIONS[formation]||FORMATIONS["4-3-3"]).forEach(row=>row.forEach(position=>{
+    counts[position]=(counts[position]||0)+1;
+    slots.push({slot_id:`${position}-${counts[position]}`,position,player_id:null});
+  }));
+  const rosterById=new Map(roster.map(p=>[p.id,p]));
+  const priority={
+    GK:["GK"],CB:["CB","LB","RB"],LB:["LB","CB"],RB:["RB","CB"],
+    CDM:["CDM","CM","CAM"],CM:["CM","CDM","CAM","LM","RM"],CAM:["CAM","CM","ST"],
+    LM:["LM","CM","LW"],RM:["RM","CM","RW"],LW:["LW","LM","ST"],RW:["RW","RM","ST"],ST:["ST","CAM","LW","RW"]
+  };
+  const ordered=(match.players||[]).filter(p=>p.mappedPlayerId&&rosterById.has(p.mappedPlayerId))
+    .slice().sort((a,b)=>(Number(b.playedSeconds)||0)-(Number(a.playedSeconds)||0));
+  let placed=0,unknown=0;
+  for(const trackerPlayer of ordered){
+    const player=rosterById.get(trackerPlayer.mappedPlayerId);
+    const trackerPos=normalizeTrackerPosition(trackerPlayer.position);
+    const preferred=[player.first_position,player.second_position,player.third_position,player.position].filter(Boolean);
+    const candidates=trackerPos?(priority[trackerPos]||[trackerPos]):preferred;
+    if(!trackerPos)unknown++;
+    let slot=slots.find(x=>!x.player_id&&candidates.includes(x.position));
+    if(!slot&&trackerPos){
+      const group=POSITION_GROUPS[trackerPos];
+      slot=slots.find(x=>!x.player_id&&POSITION_GROUPS[x.position]===group);
+    }
+    if(slot){slot.player_id=player.id;placed++;}
+  }
+  match.autoPositioned=placed;
+  match.positionUnknown=unknown;
+  match.positionUnmatched=ordered.length-placed;
+  return slots;
+}
+
 async function renderTrackerSettings(){
   const content=$("page-content");
   if(!["captain","assistant"].includes(currentProfile?.role)){content.innerHTML='<div class="panel"><div class="empty">Bu alan yalnızca takım yöneticilerine açıktır.</div></div>';return}
@@ -1223,12 +1263,30 @@ async function renderTrackerSettings(){
     preview.innerHTML=`<div class="row-between"><span class="muted small">${fetchedMatches.length} maç bulundu</span><span class="muted small">Yeşil otomatik eşleşmeler kayıtlı adla bulundu</span></div><div class="match-card-list">${fetchedMatches.map((m,i)=>`<article class="match-card">
       <div class="match-card-top"><span class="event-type">${escapeHtml(m.sourceLabel)}</span><span class="match-date-label">${displayDateTime(m.matchDate)}</span></div>
       <div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${m.players.length} oyuncu verisi · ${m.playerGoals} gol · ${m.playerAssists} asist</p></div><div class="match-score">${m.goalsFor} – ${m.goalsAgainst}</div></div>
-      <details class="tracker-lineup-details tracker-player-details"><summary><span class="tracker-lineup-title">Tracker Oyuncuları</span><span class="tracker-lineup-hint">${m.players.length} oyuncu · İstatistik ve eşleştirmeleri aç</span><span class="tracker-lineup-chevron">⌄</span></summary><div class="tracker-lineup-content"><div class="table-wrap"><table><thead><tr><th>TRACKER OYUNCUSU</th><th>GOL</th><th>ASİST</th><th>RATING</th><th>TAKIM OYUNCUSU</th></tr></thead><tbody>${m.players.map((p,j)=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.rating===null?"—":p.rating}</td><td><select data-map-match="${i}" data-map-player="${j}" aria-label="Eşleştir ${escapeHtml(p.name)}">${playerOptions(p.mappedPlayerId)}</select></td></tr>`).join("")||'<tr><td colspan="5">Oyuncu verisi yok</td></tr>'}</tbody></table></div></div></details>
-      <details class="tracker-lineup-details"><summary><span class="tracker-lineup-title">Kadrolar</span><span class="tracker-lineup-hint">Kadro işlemlerini açmak için dokun</span><span class="tracker-lineup-chevron">⌄</span></summary><div class="tracker-lineup-content"><div class="row-between"><h4>Maç kadrosu</h4><label>Formasyon<select data-lineup-formation="${i}">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${f==="4-3-3"?"selected":""}>${f}</option>`).join("")}</select></label></div><div class="pitch-shell"><div id="tracker-lineup-${i}" class="fm-pitch"></div></div><p class="muted small">Formasyonu seç, sahadaki boş pozisyonlara dokunarak ilk 11’i belirle.</p></div></details><div class="row-between" style="margin-top:12px"><button class="action-btn green" data-import-tracker-match="${i}" ${m.alreadyImported?"disabled":""}>${m.alreadyImported?"Zaten aktarıldı":"Kadro ile onayla ve aktar"}</button></div>
+      <details class="tracker-lineup-details tracker-player-details"><summary><span class="tracker-lineup-title">Tracker Oyuncuları</span><span class="tracker-lineup-hint">${m.players.length} oyuncu · İstatistik ve eşleştirmeleri aç</span><span class="tracker-lineup-chevron">⌄</span></summary><div class="tracker-lineup-content"><div class="table-wrap"><table><thead><tr><th>TRACKER OYUNCUSU</th><th>MEVKİ</th><th>GOL</th><th>ASİST</th><th>RATING</th><th>TAKIM OYUNCUSU</th></tr></thead><tbody>${m.players.map((p,j)=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(normalizeTrackerPosition(p.position)||p.position||"—")}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.rating===null?"—":p.rating}</td><td><select data-map-match="${i}" data-map-player="${j}" aria-label="Eşleştir ${escapeHtml(p.name)}">${playerOptions(p.mappedPlayerId)}</select></td></tr>`).join("")||'<tr><td colspan="5">Oyuncu verisi yok</td></tr>'}</tbody></table></div></div></details>
+      <details class="tracker-lineup-details"><summary><span class="tracker-lineup-title">Kadrolar</span><span class="tracker-lineup-hint">Kadro işlemlerini açmak için dokun</span><span class="tracker-lineup-chevron">⌄</span></summary><div class="tracker-lineup-content"><div class="row-between"><h4>Maç kadrosu</h4><label>Formasyon<select data-lineup-formation="${i}">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${f==="4-3-3"?"selected":""}>${f}</option>`).join("")}</select></label></div><div class="pitch-shell"><div id="tracker-lineup-${i}" class="fm-pitch"></div></div><p class="muted small" id="tracker-position-status-${i}"></p><p class="muted small">Tracker mevki önerisini otomatik yerleştirdik. Sahadaki oyunculara dokunarak değiştirebilirsin.</p></div></details><div class="row-between" style="margin-top:12px"><button class="action-btn green" data-import-tracker-match="${i}" ${m.alreadyImported?"disabled":""}>${m.alreadyImported?"Zaten aktarıldı":"Kadro ile onayla ve aktar"}</button></div>
       <p class="muted small">Eşleştirilmeyen oyuncuların istatistikleri aktarılmaz. Maçın kendisi yine kaydedilir.</p>
     </article>`).join("")}</div>`;
-    preview.querySelectorAll("[data-map-player]").forEach(sel=>sel.addEventListener("change",()=>{const m=fetchedMatches[Number(sel.dataset.mapMatch)],p=m.players[Number(sel.dataset.mapPlayer)];p.mappedPlayerId=sel.value||"";}));
-    fetchedMatches.forEach((m,i)=>{m.selectedFormation=m.selectedFormation||"4-3-3";m.selectedLineup=m.selectedLineup||[];drawMatchFormation("tracker-lineup-"+i,m.selectedFormation,roster,m.selectedLineup,true);preview.querySelector(`[data-lineup-formation="${i}"]`).addEventListener("change",e=>{m.selectedFormation=e.target.value;m.selectedLineup=[];drawMatchFormation("tracker-lineup-"+i,m.selectedFormation,roster,m.selectedLineup,true);});});
+    const updateTrackerLineup=(m,i)=>{
+      m.selectedLineup=buildTrackerSuggestedLineup(m,m.selectedFormation,roster);
+      drawMatchFormation("tracker-lineup-"+i,m.selectedFormation,roster,m.selectedLineup,true);
+      const status=$("tracker-position-status-"+i);
+      if(status)status.textContent=`Otomatik yerleşen: ${m.autoPositioned} · Mevkisi tanınmayan: ${m.positionUnknown} · Yerleşemeyen: ${m.positionUnmatched}`;
+      const pitch=$("tracker-lineup-"+i);
+      pitch?.addEventListener("click",()=>{m.lineupTouched=true;},{once:true});
+    };
+    preview.querySelectorAll("[data-map-player]").forEach(sel=>sel.addEventListener("change",()=>{
+      const m=fetchedMatches[Number(sel.dataset.mapMatch)],p=m.players[Number(sel.dataset.mapPlayer)];
+      p.mappedPlayerId=sel.value||"";
+      if(!m.lineupTouched)updateTrackerLineup(m,Number(sel.dataset.mapMatch));
+    }));
+    fetchedMatches.forEach((m,i)=>{
+      m.selectedFormation=m.selectedFormation||"4-3-3";
+      updateTrackerLineup(m,i);
+      preview.querySelector(`[data-lineup-formation="${i}"]`).addEventListener("change",e=>{
+        m.selectedFormation=e.target.value;m.lineupTouched=false;updateTrackerLineup(m,i);
+      });
+    });
     preview.querySelectorAll("[data-import-tracker-match]").forEach(btn=>btn.addEventListener("click",async()=>{
       const i=Number(btn.dataset.importTrackerMatch),m=fetchedMatches[i],selectedCompetition=$("tracker-target-competition").value;
       if(!m||m.alreadyImported)return;
