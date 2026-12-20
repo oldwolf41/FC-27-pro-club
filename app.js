@@ -379,7 +379,7 @@ async function renderTacticsBoard(){
 
 async function loadClubAnalytics(){
  const [p,m,s,c]=await Promise.all([
-  db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position").eq("status","approved"),
+  db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position,shirt_number").eq("status","approved"),
   db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").order("match_date",{ascending:false}),
   db.from("player_stats").select("player_id,match_id,goals,assists,rating,played"),
   db.from("team_competitions").select("id,event_type,title,starts_at,status")
@@ -430,7 +430,7 @@ async function renderOrganizationPerformance(){
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
 
-async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLabel,awardType="weekly"}){
+async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rating,periodLabel,awardType="weekly"}){
  const W=1024,H=1536,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  const monthly=awardType==="monthly",accent=monthly?"#e0bd72":"#55b9ff",p=String(position||"").trim().toLocaleUpperCase("tr-TR");
@@ -441,6 +441,31 @@ async function createPlayerAwardPosterJpeg({playerName,position,rating,periodLab
  const file=files[group],photo=await loadImage(new URL("./media/"+file,document.baseURI).href);
  if(!photo||!photo.naturalWidth)throw new Error("Oyuncu ödülü fotoğrafı yüklenemedi: "+file);
  x.drawImage(photo,0,0,W,H);
+ // Oyuncu adı ve forma numarasını fotoğraftaki formanın sırtına uygula.
+ const jersey={
+  forward:{x:620,y:810,scale:1.0},
+  midfield:{x:510,y:805,scale:1.0},
+  defender:{x:390,y:790,scale:1.0},
+  goalkeeper:{x:500,y:600,scale:1.0}
+ }[group];
+ const jerseyName=String(playerName||"").toLocaleUpperCase("tr-TR").trim();
+ const jerseyNo=shirtNumber===null||shirtNumber===undefined||shirtNumber===""?"":String(shirtNumber);
+ if(jerseyNo){
+  x.save();x.textAlign="center";x.textBaseline="middle";
+  x.translate(jersey.x,jersey.y);
+  x.scale(jersey.scale,jersey.scale);
+  x.fillStyle="rgba(0,0,0,.48)";x.font="900 82px Arial";
+  x.strokeStyle="rgba(0,0,0,.72)";x.lineWidth=9;x.strokeText(jerseyNo,0,24);
+  x.fillStyle="#f7f7fb";x.fillText(jerseyNo,0,24);
+  if(jerseyName){
+   let nameSize=jerseyName.length>13?17:jerseyName.length>9?20:24;
+   x.font="800 "+nameSize+"px Arial";x.letterSpacing="1px";
+   x.strokeStyle="rgba(0,0,0,.85)";x.lineWidth=5;
+   x.strokeText(jerseyName.slice(0,18),0,-32,190);
+   x.fillStyle="#ffffff";x.fillText(jerseyName.slice(0,18),0,-32,190);
+  }
+  x.restore();
+ }
  // Tüm mevkilerde aynı yüksek çözünürlüklü fotoğraf seti kullanılır.
  // Üst bant, kaynak görselde gömülü AYIN OYUNCUSU yazısını kapatıp ödül türünü dinamik basar.
  const top=x.createLinearGradient(0,0,0,470);
@@ -480,7 +505,7 @@ async function renderMediaCenter(){
     const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),avg:t.values.reduce((a,b)=>a+b,0)/t.values.length,matches:t.matches.size})).filter(x=>x.player).sort((a,b)=>b.avg-a.avg||b.matches-a.matches);
     const winner=ranked[0];if(!winner)throw new Error("Bu dönemde NEX, EML veya Turnuva kategorisinde rating girilmiş tamamlanmış maç bulunamadı.");
     const p=winner.player,position=p.first_position||p.position||p.second_position||p.third_position||"—";
-    const blob=await createPlayerAwardPosterJpeg({playerName:p.display_name||p.username||"Oyuncu",position,rating:winner.avg,periodLabel:range.label,awardType:kind.value});
+    const blob=await createPlayerAwardPosterJpeg({playerName:p.display_name||p.username||"Oyuncu",shirtNumber:p.shirt_number,position,rating:winner.avg,periodLabel:range.label,awardType:kind.value});
     const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Venom FC oyuncu ödülü posteri">';
     await shareJpeg(blob,"venom-fc-"+(kind.value==="weekly"?"haftanin":"ayin")+"-oyuncusu.jpg","Venom FC · "+(kind.value==="weekly"?"Haftanın":"Ayın")+" Oyuncusu");
    }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Posteri oluştur ve paylaş"}
