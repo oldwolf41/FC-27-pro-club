@@ -1011,7 +1011,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   };
   const intro=3000,step=950,hold=4200,duration=intro+groups.length*step+hold;
   const card=(item,x,y,scale,alpha)=>{
-    const {pos,p}=item,rating=p&&ratings?.[p.id]!=null?Number(ratings[p.id]):NaN,color=tier(rating),w=120,h=174;
+    const {pos,p}=item,rating=p&&ratings?.[p.id]!=null?Number(ratings[p.id]):NaN,color=tier(rating),w=138,h=190;
     c.save();c.globalAlpha=alpha;c.translate(x,y);c.scale(scale,scale);
     c.shadowColor=color;c.shadowBlur=26;rounded(-w/2,-h/2,w,h,15,"#0b0912",color);c.shadowBlur=0;
     const stripe=c.createLinearGradient(-w/2,-h/2,w/2,h/2);stripe.addColorStop(0,color);stripe.addColorStop(1,"#4a1c66");c.fillStyle=stripe;c.fillRect(-w/2+5,-h/2+5,w-10,8);
@@ -1024,11 +1024,11 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
     c.restore();
   };
   const pitch=(shown,t)=>{
-    const top=280,bottom=1040,rowCount=rows.length;
+    const top=220,bottom=1025,rowCount=rows.length;
     c.strokeStyle="#d7b2f477";c.lineWidth=2;c.strokeRect(36,top,648,bottom-top);c.beginPath();c.moveTo(36,(top+bottom)/2);c.lineTo(684,(top+bottom)/2);c.stroke();c.beginPath();c.arc(360,(top+bottom)/2,65,0,Math.PI*2);c.stroke();
     groups.forEach(item=>{
       if(item.n>=shown)return;
-      const y=bottom-100-item.ri*(560/Math.max(1,rowCount-1)),gap=10,w=120,total=item.count*w+(item.count-1)*gap,x0=360-total/2+w/2;
+      const y=bottom-96-item.ri*(600/Math.max(1,rowCount-1)),gap=8,w=138,total=item.count*w+(item.count-1)*gap,x0=360-total/2+w/2;
       const x=x0+item.j*(w+gap),elapsed=t-(intro+item.n*step),k=Math.max(0,Math.min(1,elapsed/420)),ease=1-Math.pow(1-k,3);
       card(item,x,y,.76+.24*ease,ease);
     });
@@ -1051,20 +1051,13 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
         label("İLK 11 / "+formation,360,105,24,"#fff",900);
         label(title,360,145,18,"#c7b3d8",700);
         pitch(shown,t);
-        if(!final){
-          const item=groups[shown-1],local=elapsed%step,rating=item.p&&ratings?.[item.p.id]!=null?Number(ratings[item.p.id]):NaN;
-          c.globalAlpha=Math.min(1,local/180);rounded(28,1090,664,138,20,"#100b19",accent);
-          label(item.pos+"  •  "+String(shown).padStart(2,"0")+" / 11",360,1127,18,accent,900);
-          label((item.p?.shirt_number!=null?"#"+item.p.shirt_number+"  ":"")+(item.p?.display_name||item.p?.username||"Oyuncu"),360,1173,31);
-          label(item.p?.trial?"DENEME OYUNCUSU":Number.isFinite(rating)?"ORGANİZASYON RATING  "+rating.toFixed(2):"RATING VERİSİ YOK",360,1210,16,item.p?.trial?"#e7a4ff":"#c7b3d8",800);
-          if(item.p&&notes?.[item.p.id])label(notes[item.p.id],360,1235,14,"#fff",700,620);
-          c.globalAlpha=1;
-        }else{
-          rounded(28,1090,664,138,20,"#180c27",accent);
-          label("TAKIM ORTALAMA RATING",360,1138,21,accent,900);
-          label(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(2):"—",360,1200,52,"#fff",900);
+        if(final){
+          // Closing frame: keep the enlarged XI visible and place the team rating at bottom-right.
+          rounded(438,1080,252,150,20,"#180c27",accent);
+          label("TAKIM ORTALAMA",564,1118,15,accent,900,220);
+          label("RATING",564,1140,15,accent,900,220);
+          label(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(2):"—",564,1200,48,"#fff",900,220);
         }
-        c.fillStyle=accent;c.fillRect(0,1268,720*Math.min(1,t/duration),5);
       }
       if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
     };
@@ -1842,13 +1835,12 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const matches=[],seen=new Set();
   const addRows=rows=>(rows||[]).forEach(m=>{if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}});
   const primary=await db.from("matches").select("id,competition_id,competition").eq("competition_id",competitionId);
-  if(primary.error){
-    const fallback=await db.from("matches").select("id,competition_id,competition").eq("competition",comp.title);
-    if(fallback.error)throw new Error("Organizasyon maçları alınamadı: "+fallback.error.message);
-    addRows((fallback.data||[]).filter(m=>m.competition_id==null||String(m.competition_id)===String(competitionId)));
-  }else addRows(primary.data);
-  const legacy=await db.from("matches").select("id,competition_id,competition").is("competition_id",null).eq("competition",comp.title);
-  if(!legacy.error)addRows(legacy.data);
+  if(primary.error)throw new Error("Organizasyon maçları alınamadı: "+primary.error.message);
+  addRows(primary.data);
+  // Also include legacy rows saved with the organization title; this covers older imports.
+  const byTitle=await db.from("matches").select("id,competition_id,competition").eq("competition",comp.title);
+  if(!byTitle.error)addRows((byTitle.data||[]).filter(m=>m.competition_id==null||String(m.competition_id)===String(competitionId)));
+  else if(!matches.length)throw new Error("Organizasyon maçları alınamadı: "+byTitle.error.message);
   const ids=matches.map(m=>m.id),totals=new Map();
   for(let i=0;i<ids.length;i+=100){
     const batch=ids.slice(i,i+100);
