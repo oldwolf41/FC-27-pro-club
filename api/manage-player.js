@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
     const who=await fetch(`${url}/auth/v1/user`,{headers:{"apikey":anon,"Authorization":`Bearer ${token}`}});
     if(!who.ok) return res.status(401).json({error:"Oturum geçersiz veya süresi dolmuş."});
     const caller=await who.json(), body=req.body||{}, playerId=String(body.playerId||"");
-    if(!/^[0-9a-f-]{36}$/i.test(playerId)) return res.status(400).json({error:"Oyuncu kimliği geçersiz."});
+
     const callerRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(caller.id)}&select=id,role,status`,{headers});
     const callerBody=await callerRes.text();
     let callerRows;
@@ -32,6 +32,13 @@ module.exports = async function handler(req, res) {
     if(!Array.isArray(callerRows)) return res.status(502).json({error:"Supabase profil yanıtı beklenen formatta değil."});
     if(!callerRows[0]) return res.status(403).json({error:"Giriş yaptığın hesap için takım profili bulunamadı. Doğru hesapla giriş yaptığını kontrol et."});
     if(callerRows[0].status!=="approved") return res.status(403).json({error:"Takım üyeliğin onaylı değil."});
+    if(body.action==="licenses"){
+      const list=await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1000`,{headers});
+      if(!list.ok)return res.status(502).json({error:"Lisanslar okunamadı."});
+      const data=await list.json();
+      return res.status(200).json({licenses:Object.fromEntries((data.users||[]).map(u=>[u.id,Array.isArray(u.user_metadata?.club_licenses)?u.user_metadata.club_licenses:[]]))});
+    }
+    if(!/^[0-9a-f-]{36}$/i.test(playerId)) return res.status(400).json({error:"Oyuncu kimliği geçersiz."});
     if(String(callerRows[0].role||"").trim().toLowerCase()!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
     // Kaptan tüm onaylı oyuncu profillerini düzenleyebilir.
     // Yalnızca kendi hesabını silerek kulüp yönetimini kilitlemesi engellenir.
@@ -39,6 +46,13 @@ module.exports = async function handler(req, res) {
     const targetRes=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(playerId)}&select=id,role,username,status`,{headers});
     const targets=await targetRes.json(), target=targets[0];
     if(!targetRes.ok||!target||target.status!=="approved") return res.status(404).json({error:"Onaylı oyuncu bulunamadı."});
+    if(body.action==="license_edit"){
+      const licenses=body.licenses;
+      if(!Array.isArray(licenses)||licenses.some(v=>!["eml","nex"].includes(v))||new Set(licenses).size!==licenses.length)return res.status(400).json({error:"Lisans seçimi geçersiz."});
+      const result=await fetch(`${url}/auth/v1/admin/users/${playerId}`,{method:"PUT",headers,body:JSON.stringify({user_metadata:{club_licenses:licenses}})});
+      if(!result.ok)return res.status(502).json({error:"Lisans kaydedilemedi."});
+      return res.status(200).json({ok:true,licenses});
+    }
     if(body.action==="edit"){
       const display_name=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
       const allowed=["GK","CB","LB","RB","CDM","CM","CAM","LM","RM","LW","RW","ST"];
