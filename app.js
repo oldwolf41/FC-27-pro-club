@@ -1210,7 +1210,8 @@ async function renderDaySquad(){
   editor.querySelector("#day-video-lineup").addEventListener("click",async()=>{
     const btn=editor.querySelector("#day-video-lineup");btn.disabled=true;btn.textContent="Video hazırlanıyor…";
     try{
-      const orgRatings=await fetchOrganizationVideoRatings(activeComp.id);
+      const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));
+      if(!orgRatings.ratedPlayers)toast("Bu organizasyonda seçili oyuncuların kayıtlı ratingi bulunamadı.");
       const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:orgRatings.averages,teamRating:orgRatings.teamRating});
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:ext==="mp4"?"video/mp4":"video/webm"});
       const panel=document.createElement("div");panel.className="day-squad-actions";
@@ -1820,14 +1821,24 @@ if(configured){
 // Redeploy trigger: 2026-11-29
 
 // Video ratings are scoped to the selected competition, never career totals.
-async function fetchOrganizationVideoRatings(competitionId){
-  const {data:matches,error:me}=await db.from("matches").select("id").eq("competition_id",competitionId);if(me)throw me;
-  const ids=(matches||[]).map(m=>m.id),totals=new Map();
+async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
+  // Match the selected organization by ID; include legacy unassigned matches only
+  // when their stored competition title matches this exact organization.
+  const {data:comp,error:ce}=await db.from("team_competitions").select("id,title").eq("id",competitionId).single();if(ce)throw ce;
+  const matches=[];for(let from=0;;from+=1000){
+    const {data,error}=await db.from("matches").select("id,competition_id,competition").or("competition_id.eq."+Number(competitionId)+",competition_id.is.null").order("id").range(from,from+999);
+    if(error)throw error;
+    matches.push(...(data||[]).filter(m=>String(m.competition_id)===String(competitionId)||(m.competition_id==null&&String(m.competition||"").trim()===String(comp.title||"").trim())));
+    if(!data||data.length<1000)break;
+  }
+  const ids=matches.map(m=>m.id),totals=new Map();
   for(let i=0;i<ids.length;i+=100){const batch=ids.slice(i,i+100);for(let from=0;;from+=1000){
-    const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch).range(from,from+999);if(error)throw error;
-    for(const row of data||[]){if(row.played===false||row.rating==null||row.rating===""||!Number.isFinite(Number(row.rating)))continue;const t=totals.get(row.player_id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(row.player_id,t)}
+    const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch).order("player_id").order("match_id").range(from,from+999);if(error)throw error;
+    for(const row of data||[]){if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
+      const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t)}
     if(!data||data.length<1000)break;
   }}
-  const averages={};let sum=0,count=0;for(const [id,t] of totals){averages[id]=t.sum/t.count;sum+=t.sum;count+=t.count}
-  return {averages,teamRating:count?sum/count:null};
+  const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
+  const values=[...new Set(selectedIds.map(String))].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
+  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length};
 }
