@@ -768,3 +768,11 @@
 
 /* Roster filters */
 .roster-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.roster-filters input,.roster-filters select{min-width:0;max-width:100%;flex:1 1 135px}.roster-filters #roster-count{flex-basis:100%}.player-roster-print [hidden]{display:none!important}@media(max-width:600px){.roster-filters input{flex-basis:100%}.roster-filters select{flex:1 1 42%}}
+
+/* Deneme oyuncusu: doğrudan mevki oyuncu seçicisinden eklenir. */
+.picker-trial{display:grid;gap:8px;padding:12px;border:1px solid #79c96b88;border-radius:14px;background:linear-gradient(135deg,#183326,#14242a)}
+.picker-trial label{font-size:12px;font-weight:800;color:#b9f2a9}
+.picker-trial-row{display:flex;gap:8px;align-items:center}
+.picker-trial-row input{flex:1;min-width:0;margin:0;background:#0d171d;border:1px solid #496858;color:var(--text);border-radius:10px;padding:11px}
+.picker-trial-row .action-btn{white-space:nowrap;padding:10px 16px}
+@media(max-width:380px){.picker-trial-row{flex-direction:column;align-items:stretch}.picker-trial-row .action-btn{width:100%}}
