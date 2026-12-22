@@ -4,5 +4,16 @@
       "path": "/api/league-sync",
       "schedule": "0 3 * * *"
     }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "web-share=(self)"
+        }
+      ]
+    }
   ]
 }
