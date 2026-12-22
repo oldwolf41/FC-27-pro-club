@@ -1833,7 +1833,7 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const {data:comp,error:ce}=await db.from("team_competitions").select("id,title,event_type").eq("id",competitionId).single();
   if(ce)throw new Error("Organizasyon bilgisi alınamadı: "+ce.message);
   // The selected organization identifies the league (NEX or EML), not a single match week.
-  const leagueKey=/\\bNEX\\b/i.test(comp.title||"")?"NEX":/\\bEML\\b/i.test(comp.title||"")?"EML":null;
+  const leagueKey=/\bNEX\b/i.test(comp.title||"")?"NEX":/\bEML\b/i.test(comp.title||"")?"EML":null;
   if(!leagueKey)throw new Error("Seçilen organizasyonun NEX/EML ligi belirlenemedi.");
   const {data:allComps,error:compsError}=await db.from("team_competitions").select("id,title,event_type");
   if(compsError)throw new Error("Lig organizasyonları alınamadı: "+compsError.message);
