@@ -999,10 +999,15 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   const rounded=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.lineWidth=2;c.strokeStyle=stroke;c.stroke()}};
   const tier=r=>!Number.isFinite(r)?"#a98bb9":r>=8?"#f5cb55":r>=7?"#dce9f7":"#d98b65";
   const drawBg=(t)=>{
-    const g=c.createLinearGradient(0,0,720,1280);g.addColorStop(0,"#07050d");g.addColorStop(.42,"#211033");g.addColorStop(1,"#05050a");c.fillStyle=g;c.fillRect(0,0,720,1280);
-    const glow=c.createRadialGradient(360,410,20,360,410,620);glow.addColorStop(0,"#9e31d52a");glow.addColorStop(1,"#9e31d500");c.fillStyle=glow;c.fillRect(0,0,720,1280);
-    c.fillStyle=accent;c.fillRect(0,0,720,7);c.fillStyle="#ffffff0a";for(let i=0;i<9;i++)c.fillRect(i*90,0,2,1280);
-    c.globalAlpha=.16;c.strokeStyle=accent;c.lineWidth=2;for(let i=0;i<6;i++){c.beginPath();c.arc(360,470,160+i*65+t*.012,0,Math.PI*2);c.stroke()}c.globalAlpha=1;c.textAlign="center";
+    const g=c.createLinearGradient(0,0,0,1280);g.addColorStop(0,"#05040b");g.addColorStop(.34,"#171024");g.addColorStop(.72,"#10101b");g.addColorStop(1,"#03070b");c.fillStyle=g;c.fillRect(0,0,720,1280);
+    const stands=c.createLinearGradient(0,190,0,900);stands.addColorStop(0,"#342044");stands.addColorStop(.28,"#171321");stands.addColorStop(1,"#080b12");c.fillStyle=stands;c.fillRect(0,250,720,650);
+    c.globalAlpha=.2;c.fillStyle="#c9a5e8";for(let y=315;y<790;y+=58){c.fillRect(0,y,720,2);for(let x=12;x<720;x+=27){const pulse=.25+.75*Math.abs(Math.sin(x*.13+y*.07+t*.001));c.globalAlpha=.04+pulse*.1;c.fillRect(x,y+7,3,12)}}c.globalAlpha=1;
+    for(let side=0;side<2;side++){const x=side?690:30,angle=Math.sin(t*.00045+side*2.4)*.22;c.save();c.translate(x,175);c.rotate(angle);const beam=c.createLinearGradient(0,0,side?-330:330,900);beam.addColorStop(0,"#fff5ff55");beam.addColorStop(.25,accent+"22");beam.addColorStop(1,"#ffffff00");c.fillStyle=beam;c.beginPath();c.moveTo(-12,0);c.lineTo(12,0);c.lineTo(side?-350:350,900);c.lineTo(side?-210:210,900);c.closePath();c.fill();c.restore();const glow=c.createRadialGradient(x,165,2,x,165,100);glow.addColorStop(0,"#ffffffdd");glow.addColorStop(.12,accent+"aa");glow.addColorStop(1,accent+"00");c.fillStyle=glow;c.fillRect(x-100,65,200,200);c.fillStyle="#fff";c.fillRect(x-22,145,44,7)}
+    for(let i=0;i<4;i++){const x=100+i*175+Math.sin(t*.00025+i)*35,y=500+i%2*210;const fog=c.createRadialGradient(x,y,8,x,y,210);fog.addColorStop(0,accent+"19");fog.addColorStop(1,accent+"00");c.fillStyle=fog;c.fillRect(x-220,y-220,440,440)}
+    const turf=c.createLinearGradient(0,760,0,1280);turf.addColorStop(0,"#18252a00");turf.addColorStop(.35,"#142b2b99");turf.addColorStop(1,"#071411");c.fillStyle=turf;c.fillRect(0,760,720,520);
+    c.save();c.globalAlpha=.19;c.strokeStyle="#d8f4e4";c.lineWidth=2;c.strokeRect(42,825,636,420);c.beginPath();c.moveTo(42,1035);c.lineTo(678,1035);c.stroke();c.beginPath();c.arc(360,1035,76,0,Math.PI*2);c.stroke();c.restore();
+    for(let i=0;i<42;i++){const x=(i*137.5+t*(.012+(i%4)*.004))%720,y=(i*83-t*(.018+(i%3)*.006)+1280)%1280,alpha=.12+.28*Math.abs(Math.sin(t*.001+i));c.globalAlpha=alpha;c.fillStyle=i%3===0?"#fff":accent;c.beginPath();c.arc(x,y,1+(i%3)*.55,0,Math.PI*2);c.fill()}c.globalAlpha=1;
+    c.fillStyle=accent;c.fillRect(0,0,720,5);c.textAlign="center";
   };
   const intro=3000,step=950,hold=4200,duration=intro+groups.length*step+hold;
   const card=(item,x,y,scale,alpha)=>{
@@ -1832,22 +1837,34 @@ if(configured){
 
 // Video ratings are scoped to the selected competition, never career totals.
 async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
-  // Match the selected organization by ID; include legacy unassigned matches only
-  // when their stored competition title matches this exact organization.
-  const {data:comp,error:ce}=await db.from("team_competitions").select("id,title").eq("id",competitionId).single();if(ce)throw ce;
-  const matches=[];for(let from=0;;from+=1000){
-    const {data,error}=await db.from("matches").select("id,competition_id,competition").or("competition_id.eq."+Number(competitionId)+",competition_id.is.null").order("id").range(from,from+999);
-    if(error)throw error;
-    matches.push(...(data||[]).filter(m=>String(m.competition_id)===String(competitionId)||(m.competition_id==null&&String(m.competition||"").trim()===String(comp.title||"").trim())));
-    if(!data||data.length<1000)break;
-  }
+  const {data:comp,error:ce}=await db.from("team_competitions").select("id,title").eq("id",competitionId).single();
+  if(ce)throw ce;
+  // Keep the ID as a string. Number(UUID) becomes NaN and silently drops all matches.
+  const matches=[],seen=new Set();
+  const readMatches=async(query)=>{
+    for(let from=0;;from+=1000){
+      const {data,error}=await query().order("id").range(from,from+999);
+      if(error)throw error;
+      for(const m of data||[])if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}
+      if(!data||data.length<1000)break;
+    }
+  };
+  await readMatches(()=>db.from("matches").select("id,competition_id,competition").eq("competition_id",String(competitionId)));
+  // Legacy rows without a competition_id are included only for the exact org title.
+  if(comp.title)await readMatches(()=>db.from("matches").select("id,competition_id,competition").is("competition_id",null).eq("competition",comp.title));
   const ids=matches.map(m=>m.id),totals=new Map();
-  for(let i=0;i<ids.length;i+=100){const batch=ids.slice(i,i+100);for(let from=0;;from+=1000){
-    const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch).order("player_id").order("match_id").range(from,from+999);if(error)throw error;
-    for(const row of data||[]){if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
-      const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t)}
-    if(!data||data.length<1000)break;
-  }}
+  for(let i=0;i<ids.length;i+=100){
+    const batch=ids.slice(i,i+100);
+    for(let from=0;;from+=1000){
+      const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch).order("player_id").order("match_id").range(from,from+999);
+      if(error)throw error;
+      for(const row of data||[]){
+        if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
+        const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
+      }
+      if(!data||data.length<1000)break;
+    }
+  }
   const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
   const values=[...new Set(selectedIds.map(String))].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
   return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length};
