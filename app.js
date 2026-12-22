@@ -918,59 +918,63 @@ function drawFormation(formation,players,lineup,editable){
 }function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function fitCanvasText(ctx,text,maxWidth){let value=String(text||"");while(value.length&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-1);return value===text?value:value.slice(0,Math.max(0,value.length-1))+"…"}
 function lineupShareText(formation,players,lineup,squadDate){const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id]));const counts={};return [`FC 27 PRO CLUB — KADRO ${formation}`,squadDate?`Kadro günü: ${displayDateTime(squadDate)}`:"Kadro günü belirtilmedi",...FORMATIONS[formation].flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]);return `${pos}: ${player?.display_name||player?.username||"Boş"}`}))].join("\n")}
-async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||""){
-  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=2400;const ctx=canvas.getContext("2d"),W=1080,H=2400;
-  const C={bg:"#071521",panel:"#102536",line:"#29485a",text:"#f2f7fa",muted:"#9db3c0",accent:"#a8f36b",fieldLine:"#a9d9b7"};
-  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#0a1c2a");bg.addColorStop(1,"#102c3b");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.fillStyle=C.accent;ctx.fillRect(0,0,W,10);
-  // Club crest in the header
-  const logoX=48,logoY=34,logoSize=132;
-  ctx.save();ctx.beginPath();ctx.arc(logoX+logoSize/2,logoY+logoSize/2,logoSize/2,0,Math.PI*2);ctx.clip();
-  if(logoData){try{const logoImg=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=logoData});ctx.fillStyle="#173747";ctx.fillRect(logoX,logoY,logoSize,logoSize);ctx.drawImage(logoImg,logoX,logoY,logoSize,logoSize)}catch{ctx.fillStyle="#173747";ctx.fillRect(logoX,logoY,logoSize,logoSize)}}
-  else{ctx.fillStyle="#173747";ctx.fillRect(logoX,logoY,logoSize,logoSize);ctx.fillStyle=C.accent;ctx.font="900 34px Arial";ctx.textAlign="center";ctx.fillText("VF",logoX+logoSize/2,logoY+logoSize/2+12)}
-  ctx.restore();ctx.strokeStyle="#a8f36b";ctx.lineWidth=4;ctx.beginPath();ctx.arc(logoX+logoSize/2,logoY+logoSize/2,logoSize/2,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle=C.text;ctx.font="900 44px Arial";ctx.fillText(teamBrand?.name||"VENOM FC",210,92);
-  ctx.fillStyle=C.muted;ctx.font="700 20px Arial";ctx.fillText("PRO CLUB  /  TAKIM KADROSU",212,132);
-  roundRect(ctx,820,55,214,54,19,"#183647","#31586a");ctx.fillStyle=C.accent;ctx.font="800 15px Arial";ctx.textAlign="center";ctx.fillText("SQUAD REPORT",927,88);ctx.textAlign="left";
+async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null){
+  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
+  const ctx=canvas.getContext("2d"),W=1080,H=1920;
+  const C={text:"#f8f6ff",muted:"#b8b0c9",purple:"#c026ff",deep:"#080611"};
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#090611");bg.addColorStop(.48,"#1b0c2c");bg.addColorStop(1,"#05050b");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<12;i++){ctx.fillStyle=i%2?"#a100ff0b":"#ffffff08";ctx.fillRect(i*100,0,2,H)}
+  ctx.fillStyle="#b000ff";ctx.fillRect(0,0,W,12);
+  // Logo is taken directly from the team's saved identity settings.
+  const logoX=58,logoY=42,logoSize=150;
+  if(logoData){try{const im=await loadImage(logoData);if(im){ctx.save();ctx.shadowColor="#c026ff";ctx.shadowBlur=30;ctx.drawImage(im,logoX,logoY,logoSize,logoSize);ctx.restore()}}catch{}}
+  ctx.textAlign="left";ctx.fillStyle=C.text;ctx.font="900 58px Arial";ctx.fillText(fitCanvasText(ctx,teamBrand?.name||"VENOM FC",780),238,112);
+  ctx.fillStyle="#d18aff";ctx.font="800 22px Arial";ctx.fillText("FC 27 PRO CLUB  •  STARTING XI",242,154);
   const title=organizationTitle||match?.opponent||"TAKIM KADROSU";
-  roundRect(ctx,34,190,1012,148,22,"#132b3b","#2a4b5c");
-  ctx.fillStyle=C.muted;ctx.font="800 14px Arial";ctx.fillText("ORGANİZASYON",60,228);
-  ctx.fillStyle=C.text;ctx.font="900 46px Arial";ctx.fillText(fitCanvasText(ctx,title,950),60,286);
+  roundRect(ctx,48,224,984,150,24,"#170d25","#8735b5");
+  ctx.fillStyle="#d18aff";ctx.font="800 19px Arial";ctx.fillText("ORGANİZASYON",82,267);
+  ctx.fillStyle=C.text;ctx.font="900 42px Arial";ctx.fillText(fitCanvasText(ctx,title,900),82,322);
   const rawDate=squadDate||match?.match_date||match?.starts_at||null,dateObj=rawDate?new Date(rawDate):null;
   const dateLabel=dateObj&&!Number.isNaN(dateObj.getTime())?dateObj.toLocaleString("tr-TR",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Tarih belirtilmedi";
-  ctx.fillStyle=C.muted;ctx.font="700 21px Arial";ctx.fillText(dateLabel,60,320);
-  roundRect(ctx,34,360,1012,64,18,"#1a3748","#31576a");
-  ctx.fillStyle=C.accent;ctx.font="900 19px Arial";ctx.fillText("İLK 11",58,400);
-  ctx.fillStyle=C.text;ctx.font="800 26px Arial";ctx.textAlign="right";ctx.fillText("FORMASYON  "+formation,1020,401);ctx.textAlign="left";
-  // Taller pitch, with more vertical separation between player rows
-  const px=34,py=446,pw=1012,ph=1370;
-  roundRect(ctx,px,py,pw,ph,28,"#0c4e39","#3d8a68");ctx.save();ctx.beginPath();ctx.roundRect(px+10,py+10,pw-20,ph-20,20);ctx.clip();
-  const turf=ctx.createLinearGradient(px,py,px+pw,py+ph);turf.addColorStop(0,"#176b4b");turf.addColorStop(.5,"#105b41");turf.addColorStop(1,"#0b4b37");ctx.fillStyle=turf;ctx.fillRect(px,py,pw,ph);
-  for(let n=0;n<8;n++){ctx.fillStyle=n%2?"#ffffff05":"#001b1210";ctx.fillRect(px,py+n*ph/8,pw,ph/8)}
-  ctx.strokeStyle=C.fieldLine+"99";ctx.lineWidth=3;ctx.strokeRect(px+20,py+20,pw-40,ph-40);ctx.beginPath();ctx.moveTo(px+20,py+ph/2);ctx.lineTo(px+pw-20,py+ph/2);ctx.stroke();ctx.beginPath();ctx.arc(px+pw/2,py+ph/2,96,0,Math.PI*2);ctx.stroke();
-  ctx.strokeRect(px+pw*.28,py+20,pw*.44,145);ctx.strokeRect(px+pw*.28,py+ph-165,pw*.44,145);ctx.strokeRect(px+pw*.39,py+20,pw*.22,60);ctx.strokeRect(px+pw*.39,py+ph-80,pw*.22,60);
+  ctx.fillStyle=C.muted;ctx.font="700 19px Arial";ctx.fillText(dateLabel,82,354);
+  roundRect(ctx,48,398,984,76,18,"#251036","#8e37c4");
+  ctx.fillStyle="#e2b7ff";ctx.font="900 22px Arial";ctx.fillText("İLK 11",78,446);
+  ctx.textAlign="right";ctx.fillStyle=C.text;ctx.font="800 25px Arial";ctx.fillText("FORMASYON  "+formation,1000,446);ctx.textAlign="left";
+  const fieldX=48,fieldY=500,fieldW=984,fieldH=1050;
+  roundRect(ctx,fieldX,fieldY,fieldW,fieldH,28,"#101323","#7731a0");
+  ctx.save();ctx.beginPath();ctx.roundRect(fieldX+12,fieldY+12,fieldW-24,fieldH-24,22);ctx.clip();
+  const turf=ctx.createLinearGradient(fieldX,fieldY,fieldX+fieldW,fieldY+fieldH);turf.addColorStop(0,"#20113a");turf.addColorStop(.5,"#11162b");turf.addColorStop(1,"#28113c");ctx.fillStyle=turf;ctx.fillRect(fieldX,fieldY,fieldW,fieldH);
+  ctx.strokeStyle="#d7a7f455";ctx.lineWidth=3;ctx.strokeRect(fieldX+22,fieldY+22,fieldW-44,fieldH-44);ctx.beginPath();ctx.moveTo(fieldX+22,fieldY+fieldH/2);ctx.lineTo(fieldX+fieldW-22,fieldY+fieldH/2);ctx.stroke();ctx.beginPath();ctx.arc(W/2,fieldY+fieldH/2,105,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
   const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id])),counts={},rows=FORMATIONS[formation]||FORMATIONS["4-3-3"];
+  const tierFor=r=>!Number.isFinite(r)?"#8b7b9e":r>=8?"#f6c94b":r>=7?"#dce8f4":"#d58a58";
   rows.forEach((row,rowIndex)=>{
-    const y=py+ph*(rows.length===1?.5:.08+(rowIndex/(rows.length-1))*.78),gap=row.length>=5?14:26,nodeW=Math.min(180,(pw-52-(row.length-1)*gap)/row.length),total=row.length*nodeW+(row.length-1)*gap,x0=px+(pw-total)/2;
+    const y=fieldY+fieldH*(rows.length===1?.5:.12+(rowIndex/(rows.length-1))*.76);
+    const cardW=Math.min(168,(fieldW-80-(row.length-1)*14)/row.length),cardH=205,gap=14,total=row.length*cardW+(row.length-1)*gap,x0=(W-total)/2;
     row.forEach((pos,index)=>{
-      counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]),cx=x0+index*(nodeW+gap)+nodeW/2,cy=y,radius=row.length>=5?49:55;
-      const rating=player&&averageRatings[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):null;
-      ctx.save();ctx.shadowColor="#00150e99";ctx.shadowBlur=17;ctx.shadowOffsetY=7;const orb=ctx.createRadialGradient(cx-radius*.35,cy-radius*.4,3,cx,cy,radius+3);orb.addColorStop(0,"#d8ffad");orb.addColorStop(.65,"#a8f36b");orb.addColorStop(1,"#5cbd57");ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fillStyle=orb;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#edffdc";ctx.stroke();ctx.restore();
-      const initials=player?(player.display_name||player.username||"?").trim().split(/\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase():"—";ctx.fillStyle="#153629";ctx.font="900 30px Arial";ctx.textAlign="center";ctx.fillText(initials,cx,cy+6);
-      if(rating!==null){ctx.fillStyle="#16382a";ctx.font="900 15px Arial";ctx.fillText(rating.toFixed(1),cx,cy+radius-8)}
-      const badgeW=Math.max(42,Math.min(64,ctx.measureText(pos).width+22)),badgeX=cx+radius-14,badgeY=cy+radius-13;roundRect(ctx,badgeX,badgeY,badgeW,26,9,"#09271d",C.accent);ctx.fillStyle=C.accent;ctx.font="900 13px Arial";ctx.fillText(pos,badgeX+badgeW/2,badgeY+18);
-      const labelY=cy+radius+18,labelW=Math.min(nodeW-2,Math.max(112,Math.min(176,ctx.measureText(player?.display_name||player?.username||"Boş").width+32)));roundRect(ctx,cx-labelW/2,labelY,labelW,40,14,"#0a2630","#315c55");ctx.fillStyle=C.text;ctx.font="900 21px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"Boş",labelW-12),cx,labelY+27);
-      const user=player?.username?("@"+player.username):"";if(user){const userW=Math.min(nodeW-2,Math.max(112,Math.min(176,ctx.measureText(user).width+26)));roundRect(ctx,cx-userW/2,labelY+44,userW,30,11,"#143b35","#2e6654");ctx.fillStyle="#c7ddd4";ctx.font="700 16px Arial";ctx.fillText(fitCanvasText(ctx,user,userW-12),cx,labelY+65)}
-      ctx.textAlign="left";
+      counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[pos+"-"+counts[pos]]),cx=x0+index*(cardW+gap),cy=y-cardH/2;
+      const rating=player&&averageRatings?.[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):NaN,tier=tierFor(rating);
+      ctx.save();ctx.shadowColor=tier;ctx.shadowBlur=24;
+      ctx.beginPath();ctx.roundRect(cx,cy,cardW,cardH,18);ctx.fillStyle="#0b0a15";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=tier;ctx.stroke();ctx.restore();
+      const stripe=ctx.createLinearGradient(cx,cy,cx+cardW,cy+cardH);stripe.addColorStop(0,tier);stripe.addColorStop(1,"#31134b");ctx.fillStyle=stripe;ctx.fillRect(cx+5,cy+5,cardW-10,10);
+      ctx.textAlign="center";ctx.fillStyle=tier;ctx.font="900 36px Arial";ctx.fillText(Number.isFinite(rating)?rating.toFixed(1):"—",cx+cardW/2,cy+60);
+      ctx.fillStyle="#e5d9f2";ctx.font="800 20px Arial";ctx.fillText(pos,cx+cardW/2,cy+91);
+      ctx.fillStyle=C.text;ctx.font="900 27px Arial";ctx.fillText(player?.shirt_number!=null?"#"+player.shirt_number:"—",cx+cardW/2,cy+128);
+      ctx.fillStyle=C.text;ctx.font="800 19px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"Boş",cardW-16),cx+cardW/2,cy+166);
+      ctx.fillStyle=C.muted;ctx.font="700 13px Arial";ctx.fillText(player?.username?"@"+fitCanvasText(ctx,player.username,cardW-20):"VENOM FC",cx+cardW/2,cy+190);
     });
   });
-  ctx.restore();
-  // Three larger bench cards; no rating shown for substitutes
-  const bench=(substitutes||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean).slice(0,3),by=1870;
-  roundRect(ctx,34,by,1012,245,22,"#122c3c","#2b4d5e");ctx.fillStyle=C.accent;ctx.font="900 21px Arial";ctx.fillText("YEDEK KULÜBESİ",58,by+42);ctx.fillStyle=C.muted;ctx.font="600 13px Arial";ctx.textAlign="right";ctx.fillText(bench.length+" / 3 OYUNCU",1020,by+39);ctx.textAlign="left";
-  if(bench.length){const cardW=300,gap=22,total=bench.length*cardW+(bench.length-1)*gap,x0=(W-total)/2;bench.forEach((p,i)=>{const x=x0+i*(cardW+gap),y=by+73;roundRect(ctx,x,y,cardW,142,18,"#1b3b4b","#365e6d");ctx.fillStyle=C.accent;ctx.font="900 14px Arial";ctx.fillText(String(i+1).padStart(2,"0"),x+18,y+31);ctx.fillStyle=C.text;ctx.font="900 22px Arial";ctx.fillText(fitCanvasText(ctx,p.display_name||p.username||"Oyuncu",cardW-82),x+58,y+34);ctx.fillStyle=C.muted;ctx.font="700 16px Arial";ctx.fillText("@"+(p.username||"oyuncu"),x+58,y+64);ctx.fillStyle=C.muted;ctx.font="700 12px Arial";ctx.fillText(p.position||"YEDEK",x+20,y+111)})}
-  else{ctx.fillStyle=C.muted;ctx.font="15px Arial";ctx.fillText("Henüz yedek oyuncu seçilmedi.",58,by+112)}
-  ctx.fillStyle="#77909e";ctx.font="700 13px Arial";ctx.textAlign="center";ctx.fillText((teamBrand?.name||"VENOM FC")+"  •  FC 27 PRO CLUB",W/2,2350);ctx.textAlign="left";
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro görseli oluşturulamadı.")),"image/png"));
+  const bench=(substitutes||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean).slice(0,3);
+  roundRect(ctx,48,1580,984,150,22,"#160d24","#633184");
+  ctx.fillStyle="#d18aff";ctx.font="900 20px Arial";ctx.fillText("YEDEKLER",78,1618);
+  if(bench.length){const gap=18,w=(900-gap*(bench.length-1))/bench.length;bench.forEach((p,i)=>{const x=78+i*(w+gap);roundRect(ctx,x,1640,w,66,14,"#28153b","#7845a0");ctx.fillStyle=C.text;ctx.font="800 21px Arial";ctx.textAlign="center";ctx.fillText(fitCanvasText(ctx,(p.shirt_number!=null?"#"+p.shirt_number+"  ":"")+(p.display_name||p.username||"Oyuncu"),w-18),x+w/2,1682)})}
+  else{ctx.fillStyle=C.muted;ctx.font="17px Arial";ctx.fillText("Yedek oyuncu seçilmedi",78,1670)}
+  roundRect(ctx,48,1750,984,122,22,"#210d32","#b34bff");
+  ctx.textAlign="left";ctx.fillStyle="#d18aff";ctx.font="900 19px Arial";ctx.fillText("TAKIM ORTALAMA RATING",82,1792);
+  ctx.fillStyle=C.text;ctx.font="900 58px Arial";ctx.fillText(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(2):"—",82,1850);
+  ctx.textAlign="right";ctx.fillStyle=C.muted;ctx.font="800 17px Arial";ctx.fillText("ORGANİZASYONA ÖZEL İSTATİSTİK",1000,1830);
+  ctx.textAlign="center";ctx.fillStyle="#c18be8";ctx.font="800 17px Arial";ctx.fillText((teamBrand?.name||"VENOM FC").toUpperCase()+"  •  DAHA GÜÇLÜ BİRLİKTE",W/2,1905);
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro posteri oluşturulamadı.")),"image/png"));
 }
 async function createLineupVideo({formation,players,lineup,title,eventType,notes,date,ratings,teamRating}){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Tarayıcı video kaydını desteklemiyor.");
@@ -980,78 +984,85 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   if(!mime){stream.getTracks().forEach(t=>t.stop());throw Error("Video formatı desteklenmiyor.");}
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000}),chunks=[];
   const upper=String(title).toLocaleUpperCase("tr-TR"),league=eventType==="training"?"ANTRENMAN":eventType==="tournament"?"TURNUVA":upper.includes("NEX")?"NEX":upper.includes("EML")?"EML":"LİG";
-  const accent=league==="NEX"?"#b5f36b":league==="EML"?"#58baff":league==="TURNUVA"?"#ffc05c":"#bd9aff";
-  const counts={},rows=[...FORMATIONS[formation]].reverse().map(row=>row.map(pos=>{
+  const accent=league==="NEX"?"#d44cff":league==="EML"?"#8d62ff":league==="TURNUVA"?"#f4bf62":"#c026ff";
+  const rows=[...FORMATIONS[formation]].reverse(),counts={},groups=[];
+  rows.forEach((row,ri)=>row.forEach((pos,j)=>{
     counts[pos]=(counts[pos]||0)+1;const slot=lineup.find(x=>x.slot_id===pos+"-"+counts[pos]);
-    return {pos,p:players.find(x=>x.id===slot?.player_id)};
+    groups.push({pos,p:players.find(x=>x.id===slot?.player_id),ri,j,count:row.length,n:groups.length});
   }));
-  const groups=[];let index=0;rows.forEach((row,ri)=>row.forEach((item,j)=>groups.push({...item,ri,j,n:index++,count:row.length})));
-  const team=teamBrand?.name||"Venom FC";
-  let logo=null;if(teamBrand?.logo?.startsWith("data:image/")){try{logo=new Image();logo.src=teamBrand.logo;await logo.decode();}catch{logo=null;}}
-  const label=(str,x,y,size,color="#fff",weight=800,max=650)=>{c.font=weight+" "+size+"px Arial";str=String(str);while(str.length>1&&c.measureText(str).width>max)str=str.slice(0,-1);c.fillStyle=color;c.fillText(str,x,y);};
-  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-  const badge=(x,y,size)=>{if(logo)c.drawImage(logo,x-size/2,y-size/2,size,size);else{c.fillStyle=accent;c.beginPath();c.arc(x,y,size/2,0,Math.PI*2);c.fill();label(team.slice(0,2).toUpperCase(),x,y+size*.14,size*.35,"#08141e");}};
-  const bg=()=>{const g=c.createLinearGradient(0,0,720,1280);g.addColorStop(0,"#192e3d");g.addColorStop(1,"#050b13");c.fillStyle=g;c.fillRect(0,0,720,1280);rect(0,0,720,8,accent);c.textAlign="center";};
-  const intro=2600,step=1050,hold=4000,duration=intro+groups.length*step+hold;
+  const team=teamBrand?.name||"VENOM FC";
+  let logo=null;if(teamBrand?.logo?.startsWith("data:image/")){try{logo=new Image();logo.src=teamBrand.logo;await logo.decode()}catch{logo=null}}
+  const label=(str,x,y,size,color="#fff",weight=800,max=650)=>{c.font=weight+" "+size+"px Arial";str=String(str||"");while(str.length>1&&c.measureText(str).width>max)str=str.slice(0,-1);c.fillStyle=color;c.textAlign="center";c.fillText(str,x,y)};
+  const rounded=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.lineWidth=2;c.strokeStyle=stroke;c.stroke()}};
+  const tier=r=>!Number.isFinite(r)?"#887a9a":r>=8?"#f4c84a":r>=7?"#dbe8f5":"#d88b5b";
+  const drawBg=()=>{
+    const g=c.createLinearGradient(0,0,720,1280);g.addColorStop(0,"#10081d");g.addColorStop(.55,"#211034");g.addColorStop(1,"#05050b");c.fillStyle=g;c.fillRect(0,0,720,1280);
+    c.fillStyle="#c026ff";c.fillRect(0,0,720,8);c.fillStyle="#ffffff08";for(let i=0;i<9;i++)c.fillRect(i*90,0,2,1280);
+    c.textAlign="center";
+  };
+  const intro=2600,step=1000,hold=4000,duration=intro+groups.length*step+hold;
+  const card=(item,x,y,scale,alpha)=>{
+    const {pos,p}=item,rating=p&&ratings?.[p.id]!=null?Number(ratings[p.id]):NaN,color=tier(rating),w=108,h=154;
+    c.save();c.globalAlpha=alpha;c.translate(x,y);c.scale(scale,scale);
+    c.shadowColor=color;c.shadowBlur=22;rounded(-w/2,-h/2,w,h,13,"#0c0a16",color);c.shadowBlur=0;
+    const stripe=c.createLinearGradient(-w/2,-h/2,w/2,h/2);stripe.addColorStop(0,color);stripe.addColorStop(1,"#4a1c66");c.fillStyle=stripe;c.fillRect(-w/2+5,-h/2+5,w-10,7);
+    label(Number.isFinite(rating)?rating.toFixed(1):"—",0,-31,27,color,900,w-12);
+    label(pos,0,-7,16,"#e9d9f5",900,w-10);
+    label(p?.shirt_number!=null?"#"+p.shirt_number:"",0,20,18,"#fff",900,w-10);
+    label(p?.display_name||p?.username||"Boş",0,49,15,"#fff",800,w-12);
+    label(p?.username?"@"+p.username:"",0,68,10,"#bba8ca",700,w-12);
+    c.restore();
+  };
   const pitch=(shown,t)=>{
-    const top=260,bottom=1080,mid=(top+bottom)/2;
-    const left=y=>155-(y-top)*.15,right=y=>720-left(y);
-    const poly=(y1,y2,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(left(y1),y1);c.lineTo(right(y1),y1);c.lineTo(right(y2),y2);c.lineTo(left(y2),y2);c.closePath();c.fill();};
-    for(let i=0;i<10;i++)poly(top+i*82,top+(i+1)*82,i%2?"#194d3b":"#205c46");
-    c.strokeStyle="#a6c9b5";c.lineWidth=2;c.beginPath();c.moveTo(left(top),top);c.lineTo(right(top),top);c.lineTo(right(bottom),bottom);c.lineTo(left(bottom),bottom);c.closePath();c.moveTo(left(mid),mid);c.lineTo(right(mid),mid);c.stroke();
-    c.beginPath();c.ellipse(360,mid,77,49,0,0,Math.PI*2);c.stroke();
-    c.strokeRect(250,top,220,95);c.strokeRect(305,top,110,35);c.strokeRect(235,bottom-100,250,100);c.strokeRect(300,bottom-35,120,35);
-    groups.forEach(({pos,p,ri,j,n,count})=>{
-      if(n>=shown)return;
-      const y=1010-ri*(680/Math.max(1,rows.length-1)),span=right(y)-left(y)-25,x=360+(j-(count-1)/2)*(span/Math.max(1,count));
-      const w=Math.min(92,span/Math.max(1,count)-5),h=112;
-      const rating=p&&ratings?.[p.id]!=null?Number(ratings[p.id]):NaN, tier=Number.isFinite(rating)?(rating>=8?"#ffcb32":rating>=7?"#d9eaff":"#ff914d"):"#8798a9";
-      const elapsed=t-(intro+n*step),k=Math.max(0,Math.min(1,elapsed/320)),ease=1-Math.pow(1-k,3);
-      c.save();c.translate(x,y);c.scale(.75+.25*ease,.75+.25*ease);c.globalAlpha=ease;
-      const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,Number.isFinite(rating)?(rating>=8?"#93600a":rating>=7?"#526b88":"#913d18"):"#29475b");g.addColorStop(1,"#08131e");
-      c.fillStyle=g;c.beginPath();c.roundRect(-w/2,-h/2,w,h,7);c.fill();c.shadowColor=tier;c.shadowBlur=14;rect(-w/2,-h/2,w,5,tier);c.shadowBlur=0;rect(-w/2,h/2-4,w,4,tier);c.strokeStyle=tier;c.lineWidth=2;c.stroke();
-      label(Number.isFinite(rating)?rating.toFixed(1):"—",0,-32,22,tier,900,w-4);
-      label(p?.shirt_number!=null?"#"+p.shirt_number:"",0,-9,16,"#fff",800,w-4);
-      label(pos,0,11,14,accent,800,w-4);
-      label(p?.display_name||p?.username||"Boş",0,34,15,"#fff",800,w-4);
-      c.restore();
+    const top=280,bottom=1060,rowCount=rows.length;
+    c.strokeStyle="#d7b2f477";c.lineWidth=2;c.strokeRect(36,top,648,bottom-top);c.beginPath();c.moveTo(36,(top+bottom)/2);c.lineTo(684,(top+bottom)/2);c.stroke();c.beginPath();c.arc(360,(top+bottom)/2,65,0,Math.PI*2);c.stroke();
+    groups.forEach(item=>{
+      if(item.n>=shown)return;
+      const y=bottom-90-item.ri*(600/Math.max(1,rowCount-1)),gap=12,w=108,total=item.count*w+(item.count-1)*gap,x0=360-total/2+w/2;
+      const x=x0+item.j*(w+gap),elapsed=t-(intro+item.n*step),k=Math.max(0,Math.min(1,elapsed/380)),ease=1-Math.pow(1-k,3);
+      card(item,x,y,.7+.3*ease,ease);
     });
   };
   return new Promise((resolve,reject)=>{
     let frame;const start=performance.now();
     const draw=()=>{
-      const t=performance.now()-start;bg();
+      const t=performance.now()-start;drawBg();
       if(t<intro){
-        const k=Math.min(1,t/450);c.globalAlpha=k;badge(360,350,170);
-        label(team,360,510,55);label(league,360,635,84,accent);
-        label("İLK 11  /  KADRO",360,730,40);label(title,360,800,30,"#c5d2df");
-        label(date?displayDateTime(date):"",360,855,25,"#c5d2df");c.globalAlpha=1;
+        const k=Math.min(1,t/500);c.globalAlpha=k;
+        if(logo)c.drawImage(logo,265,155,190,190);else{c.fillStyle=accent;c.beginPath();c.arc(360,250,90,0,Math.PI*2);c.fill()}
+        label(team,360,440,62);label("FC 27 PRO CLUB",360,490,22,"#c7b3d8",800);
+        rounded(85,580,550,92,22,"#211033",accent);label(league,360,640,62,accent,900);
+        label("İLK 11  •  "+formation,360,780,32);label(title,360,840,25,"#d8c9e5");
+        label(date?displayDateTime(date):"",360,895,20,"#bba8ca");c.globalAlpha=1;
       }else{
-        const n=Math.min(groups.length,Math.floor((t-intro)/step)+1),final=n===groups.length&&t>=intro+groups.length*step;
-        label(league+"  •  İLK 11",360,62,30,accent);label(title,360,110,28);label(formation,360,153,24,"#b9cbd7");
-        pitch(n,t);
+        const shown=Math.min(groups.length,Math.floor((t-intro)/step)+1),final=shown===groups.length&&t>=intro+groups.length*step;
+        label(team.toUpperCase()+"  •  "+league,360,58,24,accent,900);
+        label("İLK 11 / "+formation,360,105,24,"#fff",900);
+        label(title,360,145,18,"#c7b3d8",700);
+        pitch(shown,t);
         if(!final){
-          const item=groups[n-1],elapsed=(t-intro)%step;
-          c.globalAlpha=Math.min(1,elapsed/180);
-          rect(22,1100,676,125,"#101f2e");rect(22,1100,6,125,accent);
-          label(item.pos+"  •  "+String(n).padStart(2,"0")+"/11",360,1127,20,accent);
-          label((item.p?.shirt_number!=null?"#"+item.p.shirt_number+"  ":"")+(item.p?.display_name||item.p?.username||"Boş"),360,1165,36);
-          const rating=item.p?ratings?.[item.p.id]:null;
-          label((rating!=null?"ORT. "+Number(rating).toFixed(1):"")+(item.p&&notes?.[item.p.id]?"  •  "+notes[item.p.id]:""),360,1200,21,"#c5d2df");
+          const item=groups[shown-1],elapsed=(t-intro)%step,rating=item.p&&ratings?.[item.p.id]!=null?Number(ratings[item.p.id]):NaN;
+          c.globalAlpha=Math.min(1,elapsed/180);rounded(28,1110,664,112,18,"#140d20",accent);
+          label(item.pos+"  •  "+String(shown).padStart(2,"0")+"/11",360,1143,18,accent,900);
+          label((item.p?.shirt_number!=null?"#"+item.p.shirt_number+"  ":"")+(item.p?.display_name||item.p?.username||"Boş"),360,1182,30);
+          label((Number.isFinite(rating)?"ORGANİZASYON ORT. "+rating.toFixed(2):"")+(item.p&&notes?.[item.p.id]?"  •  "+notes[item.p.id]:""),360,1210,16,"#c7b3d8");
           c.globalAlpha=1;
-        }else{rect(22,1094,676,132,"#101f2e");rect(22,1094,6,132,accent);label("TAKIM ORTALAMA RATING",360,1130,24,accent);label(teamRating!=null?Number(teamRating).toFixed(2):"—",360,1187,48,"#ffffff");}
-        rect(0,1268,720*n/groups.length,5,accent);
+        }else{
+          rounded(28,1100,664,124,20,"#180c27",accent);
+          label("TAKIM ORTALAMA RATING",360,1140,21,accent,900);
+          label(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(2):"—",360,1200,48,"#fff",900);
+        }
+        c.fillStyle=accent;c.fillRect(0,1268,720*Math.min(1,t/duration),5);
       }
       if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
     };
-    const clean=()=>{cancelAnimationFrame(frame);stream.getTracks().forEach(t=>t.stop());};
+    const clean=()=>{cancelAnimationFrame(frame);stream.getTracks().forEach(t=>t.stop())};
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     rec.onerror=()=>{clean();reject(Error("Video kaydı başarısız."))};
     rec.onstop=()=>{clean();resolve(new Blob(chunks,{type:rec.mimeType||mime}))};
     rec.start();draw();
   });
 }
-
 function downloadBlob(blob,filename){const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function renderSquad(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
@@ -1229,8 +1240,8 @@ async function renderDaySquad(){
     const message=["📢 KADRO BİLDİRİMİ","",activeComp.title,"📅 "+displayDateTime(activeComp.starts_at),"⚽ Formasyon: "+activeFormation,"","🟢 İLK 11",...rows,"","🪑 YEDEKLER",...(subs.length?subs.map((id,i)=>(i+1)+". "+name(id)):["Henüz belirlenmedi."]),"","Herkese başarılar!"].join("\n");
     try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);toast("Kadro bildirimi kopyalandı.");}else{const field=document.createElement("textarea");field.value=message;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw Error("Kopyalama başarısız.");toast("Kadro bildirimi kopyalandı.");}}catch(e){toast(e.message||"Kopyalama başarısız.");}
   });
-  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-kadro.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
-  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());await sharePng(blob,"organizasyon-kadrosu.png",activeComp.title+" kadrosu")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-venom-fc-poster.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating);await sharePng(blob,"venom-fc-organizasyon-posteri.png",activeComp.title+" · VENOM FC kadrosu")}catch(err){toast(err.message)}});
  }
  formationSelect.addEventListener("change",()=>{if(!activeComp)return;const previous=lineupFromPitch("formation-pitch");activeFormation=formationSelect.value;activeLineup=previous.filter(x=>{const slots=[];const counts={};FORMATIONS[activeFormation].flat().forEach(pos=>{counts[pos]=(counts[pos]||0)+1;slots.push(pos+"-"+counts[pos])});return slots.includes(x.slot_id)});const pill=editor.querySelector(".formation-pill");if(pill)pill.textContent=activeFormation;drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager,createTrialForPosition);drawBench(activeSubs);});
  formationSelect.addEventListener("input",()=>formationSelect.dispatchEvent(new Event("change"))); compSelect.addEventListener("change",drawSelectedOrg);
