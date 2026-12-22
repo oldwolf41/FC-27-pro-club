@@ -1124,9 +1124,18 @@ async function renderDaySquad(){
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:video.type});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
-      share.onclick=async()=>{try{if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:activeComp.title+" kadrosu"});else downloadBlob(video,file.name);}catch(e){if(e.name!=="AbortError")toast(e.message)}};
+      share.onclick=async()=>{
+        try{
+          if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error("Dosya paylaşımı desteklenmiyor.");
+          await navigator.share({files:[file],title:activeComp.title+" kadrosu"});
+        }catch(e){
+          if(e.name==="AbortError")return;
+          downloadBlob(video,file.name);
+          toast("Paylaşım izni verilmedi. Video indirildi; WhatsApp'tan galeri veya belge olarak gönderebilirsin.");
+        }
+      };
       const download=document.createElement("button");download.className="action-btn";download.textContent="Videoyu indir";download.onclick=()=>downloadBlob(video,file.name);
-      panel.append(share,download);btn.parentElement.after(panel);toast("Kadro videosu hazır.");
+      panel.append(share,download);btn.parentElement.parentElement.querySelectorAll(".lineup-video-output").forEach(x=>x.remove());panel.classList.add("lineup-video-output");btn.parentElement.after(panel);toast("Kadro videosu hazır.");
     }catch(e){toast(e.message||"Video oluşturulamadı.");}finally{btn.disabled=false;btn.textContent="Kadro videosu oluştur";}
   });
   editor.querySelector("#day-copy-notification").addEventListener("click",async()=>{
