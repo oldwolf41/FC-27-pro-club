@@ -971,27 +971,55 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   ctx.fillStyle="#77909e";ctx.font="700 13px Arial";ctx.textAlign="center";ctx.fillText((teamBrand?.name||"VENOM FC")+"  •  FC 27 PRO CLUB",W/2,2350);ctx.textAlign="left";
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro görseli oluşturulamadı.")),"image/png"));
 }
-async function createLineupVideo(png){
-  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Bu tarayıcı video kaydını desteklemiyor.");
-  const bitmap=await createImageBitmap(png),canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
-  const ctx=canvas.getContext("2d"),stream=canvas.captureStream(30);
+async function createLineupVideo({formation,players,lineup,title,date,ratings}){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Tarayıcı video kaydını desteklemiyor.");
+  const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+  const c=canvas.getContext("2d"),stream=canvas.captureStream(30);
   const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
-  if(!mime){stream.getTracks().forEach(t=>t.stop());bitmap.close();throw Error("Video formatı desteklenmiyor.");}
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[];
+  if(!mime){stream.getTracks().forEach(t=>t.stop());throw Error("Video formatı desteklenmiyor.");}
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000}),chunks=[];
+  const upper=String(title).toLocaleUpperCase("tr-TR"),league=upper.includes("NEX")?"NEX":upper.includes("EML")?"EML":upper.includes("TURNUVA")?"TURNUVA":upper.includes("ANTRENMAN")?"ANTRENMAN":"ORGANİZASYON";
+  const counts={},groups=[...FORMATIONS[formation]].reverse().map(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const slot=lineup.find(x=>x.slot_id===pos+"-"+counts[pos]);const p=players.find(x=>x.id===slot?.player_id);return {pos,p};}));
+  const colors=league==="NEX"?["#a8f36b","#102e23"]:league==="EML"?["#56baff","#10243e"]:league==="TURNUVA"?["#f8bf55","#352615"]:["#ba9aff","#241c3d"];
+  const accent=colors[0],duration=12000,intro=2200;
+  const label=(str,x,y,size,color="#fff",weight=800)=>{c.fillStyle=color;c.font=weight+" "+size+"px Arial";c.fillText(String(str),x,y)};
+  const fit=(str,max)=>{str=String(str);while(str.length>1&&c.measureText(str).width>max)str=str.slice(0,-1);return str};
   return new Promise((resolve,reject)=>{
-    let frame;const duration=8000,start=performance.now();
-    const draw=()=>{const elapsed=performance.now()-start,progress=Math.min(1,elapsed/duration);
-      ctx.fillStyle="#071521";ctx.fillRect(0,0,720,1280);
-      const scale=Math.min(720/bitmap.width,1280/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
-      ctx.globalAlpha=Math.min(1,elapsed/650);ctx.drawImage(bitmap,(720-w)/2,(1280-h)/2,w,h);ctx.globalAlpha=1;
-      ctx.fillStyle="#a8f36b";ctx.fillRect(0,1275,720*progress,5);
-      if(progress<1)frame=requestAnimationFrame(draw);else if(recorder.state==="recording")recorder.stop();
+    let frame;const start=performance.now();
+    const draw=()=>{
+      const t=performance.now()-start;
+      const bg=c.createLinearGradient(0,0,720,1280);bg.addColorStop(0,colors[1]);bg.addColorStop(1,"#071521");c.fillStyle=bg;c.fillRect(0,0,720,1280);
+      c.fillStyle=accent;c.fillRect(0,0,720,9);c.textAlign="center";
+      if(t<intro){
+        label(teamBrand?.name||"Venom FC",360,420,55);label(league,360,540,94,accent);
+        c.font="800 32px Arial";label(fit(title,650),360,620,32);label("KADRO BİLDİRİMİ",360,715,37);
+        label(date?displayDateTime(date):"",360,780,25,"#b5c7d0");
+      }else{
+        label(league+"  •  KADRO",360,72,34,accent);
+        c.font="800 25px Arial";label(fit(title,660),360,115,25);
+        label(formation,360,151,22,"#b5c7d0");
+        const step=(duration-intro-1200)/groups.length;
+        groups.forEach((group,i)=>{
+          const elapsed=t-intro-i*step;if(elapsed<0)return;
+          const alpha=Math.min(1,elapsed/350);c.globalAlpha=alpha;
+          const y=190+i*(1000/groups.length),h=Math.min(160,850/groups.length),gap=10,w=(660-gap*(group.length-1))/group.length;
+          group.forEach(({pos,p},j)=>{
+            const x=30+j*(w+gap);c.fillStyle="#183444";c.fillRect(x,y,w,h);c.fillStyle=accent;c.fillRect(x,y,5,h);
+            c.textAlign="center";label(pos,x+w/2,y+30,20,accent);
+            c.font="800 27px Arial";label(fit(p?.display_name||p?.username||"Boş",w-14),x+w/2,y+68,27);
+            const rating=p?ratings?.[p.id]:null;
+            label(rating!=null?"ORT. "+Number(rating).toFixed(1):"—",x+w/2,y+103,19,"#b5c7d0");
+          });c.globalAlpha=1;
+        });
+        label(teamBrand?.name||"Venom FC",360,1240,22,accent);
+      }
+      if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
     };
-    const cleanup=()=>{cancelAnimationFrame(frame);stream.getTracks().forEach(t=>t.stop());bitmap.close();};
-    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-    recorder.onerror=()=>{cleanup();reject(Error("Video kaydı başarısız."))};
-    recorder.onstop=()=>{cleanup();resolve(new Blob(chunks,{type:recorder.mimeType||mime}))};
-    recorder.start();draw();
+    const clean=()=>{cancelAnimationFrame(frame);stream.getTracks().forEach(t=>t.stop());};
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.onerror=()=>{clean();reject(Error("Video kaydı başarısız."))};
+    rec.onstop=()=>{clean();resolve(new Blob(chunks,{type:rec.mimeType||mime}))};
+    rec.start();draw();
   });
 }
 function downloadBlob(blob,filename){const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -1119,8 +1147,7 @@ async function renderDaySquad(){
   editor.querySelector("#day-video-lineup").addEventListener("click",async()=>{
     const btn=editor.querySelector("#day-video-lineup");btn.disabled=true;btn.textContent="Video hazırlanıyor…";
     try{
-      const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());
-      const video=await createLineupVideo(blob);
+      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,date:activeComp.starts_at,ratings:await getOverallAverageRatings()});
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:video.type});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
