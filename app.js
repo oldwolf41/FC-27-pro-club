@@ -1832,20 +1832,30 @@ if(configured){
 async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const {data:comp,error:ce}=await db.from("team_competitions").select("id,title,event_type").eq("id",competitionId).single();
   if(ce)throw new Error("Organizasyon bilgisi alınamadı: "+ce.message);
+  // The selected organization identifies the league (NEX or EML), not a single match week.
+  const leagueKey=/\\bNEX\\b/i.test(comp.title||"")?"NEX":/\\bEML\\b/i.test(comp.title||"")?"EML":null;
+  if(!leagueKey)throw new Error("Seçilen organizasyonun NEX/EML ligi belirlenemedi.");
+  const {data:allComps,error:compsError}=await db.from("team_competitions").select("id,title,event_type");
+  if(compsError)throw new Error("Lig organizasyonları alınamadı: "+compsError.message);
+  const leagueComps=(allComps||[]).filter(c=>c.event_type==="league"&&new RegExp("\\b"+leagueKey+"\\b","i").test(c.title||""));
+  if(!leagueComps.some(c=>String(c.id)===String(competitionId)))leagueComps.push(comp);
+  const leagueIds=[...new Set(leagueComps.map(c=>c.id))];
   const matches=[],seen=new Set();
   const addRows=rows=>(rows||[]).forEach(m=>{if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}});
   const fields="id,competition_id,competition,raw_payload,tracker_team_id";
-  const primary=await db.from("matches").select(fields).eq("competition_id",competitionId);
-  if(primary.error)throw new Error("Organizasyon maçları alınamadı: "+primary.error.message);
-  addRows(primary.data);
-  const byTitle=await db.from("matches").select(fields).eq("competition",comp.title);
-  if(!byTitle.error)addRows((byTitle.data||[]).filter(m=>m.competition_id==null||String(m.competition_id)===String(competitionId)));
-  else if(!matches.length)throw new Error("Organizasyon maçları alınamadı: "+byTitle.error.message);
-
+  if(leagueIds.length){
+    const {data,error}=await db.from("matches").select(fields).eq("source","tracker").in("competition_id",leagueIds);
+    if(error)throw new Error(leagueKey+" aktarılan maçları alınamadı: "+error.message);
+    addRows(data);
+  }
+  // Include old Tracker imports that predate competition_id linking, but only if their saved league title matches.
+  const {data:legacy,error:legacyError}=await db.from("matches").select(fields).eq("source","tracker").is("competition_id",null);
+  if(legacyError)throw new Error("Eski Tracker maçları alınamadı: "+legacyError.message);
+  addRows((legacy||[]).filter(m=>new RegExp("\\b"+leagueKey+"\\b","i").test(m.competition||"")));
   const selected=new Set(selectedIds.map(String)),totals=new Map(),ratedMatchPlayers=new Set(),ids=matches.map(m=>m.id);
   for(let i=0;i<ids.length;i+=100){
     const {data,error}=await db.from("player_stats").select("player_id,match_id,rating,played").in("match_id",ids.slice(i,i+100));
-    if(error)throw new Error("Oyuncu ratingleri alınamadı: "+error.message);
+    if(error)throw new Error(leagueKey+" maçlarının oyuncu ratingleri alınamadı: "+error.message);
     for(const row of data||[]){
       if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
       const id=String(row.player_id);ratedMatchPlayers.add(String(row.match_id)+"|"+id);
@@ -1853,8 +1863,7 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
       const t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
     }
   }
-
-  // Fill missing player/match ratings from the original EA payload and saved Tracker mappings.
+  // Use saved EA payloads as a fallback when player_stats has no rating for a player.
   const trackerIds=[...new Set(matches.map(m=>m.tracker_team_id).filter(Boolean).map(String))];
   for(const trackerId of trackerIds){
     const trackerMatches=matches.filter(m=>String(m.tracker_team_id)===trackerId&&m.raw_payload);
@@ -1878,5 +1887,5 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   }
   const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
   const values=[...selected].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
-  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title};
+  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title,leagueKey};
 }
