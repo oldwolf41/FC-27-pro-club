@@ -1183,21 +1183,24 @@ async function renderDaySquad(){
     const btn=editor.querySelector("#day-video-lineup");btn.disabled=true;btn.textContent="Video hazırlanıyor…";
     try{
       const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:await getOverallAverageRatings()});
-      const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:video.type});
+      const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:ext==="mp4"?"video/mp4":"video/webm"});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
       share.onclick=async()=>{
         try{
-          if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error("Dosya paylaşımı desteklenmiyor.");
+          if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error("Tarayıcı dosya paylaşımını desteklemiyor.");
           await navigator.share({files:[file],title:activeComp.title+" kadrosu"});
         }catch(e){
           if(e.name==="AbortError")return;
-          downloadBlob(video,file.name);
-          toast("Paylaşım izni verilmedi. Video indirildi; WhatsApp'tan galeri veya belge olarak gönderebilirsin.");
+          toast("Tarayıcı paylaşımı engelledi. Videoyu indirip WhatsApp'tan dosya olarak gönder.");
+          const help=panel.querySelector(".share-help");if(help)help.hidden=false;
         }
       };
+      const help=document.createElement("p");help.className="share-help muted small";help.hidden=true;help.textContent="Video indirildikten sonra WhatsApp'ta ataç → Belge → İndirilenler yolundan seçebilirsin.";
+      const preview=document.createElement("video");preview.controls=true;preview.playsInline=true;preview.preload="metadata";preview.style.cssText="width:100%;max-width:260px;display:block;margin:8px auto;border-radius:12px";preview.src=URL.createObjectURL(video);
+      panel.append(preview,help);
       const download=document.createElement("button");download.className="action-btn";download.textContent="Videoyu indir";download.onclick=()=>downloadBlob(video,file.name);
-      panel.append(share,download);btn.parentElement.parentElement.querySelectorAll(".lineup-video-output").forEach(x=>x.remove());panel.classList.add("lineup-video-output");btn.parentElement.after(panel);toast("Kadro videosu hazır.");
+      panel.append(share,download);btn.parentElement.parentElement.querySelectorAll(".lineup-video-output").forEach(x=>{const v=x.querySelector("video");if(v?.src)URL.revokeObjectURL(v.src);x.remove()});panel.classList.add("lineup-video-output");btn.parentElement.after(panel);toast("Kadro videosu hazır.");
     }catch(e){toast(e.message||"Video oluşturulamadı.");}finally{btn.disabled=false;btn.textContent="Kadro videosu oluştur";}
   });
   editor.querySelector("#day-copy-notification").addEventListener("click",async()=>{
