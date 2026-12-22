@@ -977,42 +977,61 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   const c=canvas.getContext("2d"),stream=canvas.captureStream(30);
   const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime){stream.getTracks().forEach(t=>t.stop());throw Error("Video formatı desteklenmiyor.");}
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000}),chunks=[];
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000}),chunks=[];
   const upper=String(title).toLocaleUpperCase("tr-TR"),league=eventType==="training"?"ANTRENMAN":eventType==="tournament"?"TURNUVA":upper.includes("NEX")?"NEX":upper.includes("EML")?"EML":"LİG";
-  const counts={},groups=[...FORMATIONS[formation]].reverse().flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const slot=lineup.find(x=>x.slot_id===pos+"-"+counts[pos]);return {pos,p:players.find(x=>x.id===slot?.player_id)};}));
-  const colors=league==="NEX"?["#a8f36b","#102e23"]:league==="EML"?["#56baff","#10243e"]:league==="TURNUVA"?["#f8bf55","#352615"]:["#ba9aff","#241c3d"];
-  const accent=colors[0],duration=18000,intro=2500;
-  const label=(str,x,y,size,color="#fff",weight=800)=>{c.fillStyle=color;c.font=weight+" "+size+"px Arial";c.fillText(String(str),x,y)};
-  const fit=(str,max)=>{str=String(str);while(str.length>1&&c.measureText(str).width>max)str=str.slice(0,-1);return str};
+  const accent=league==="NEX"?"#b5f36b":league==="EML"?"#58baff":league==="TURNUVA"?"#ffc05c":"#bd9aff";
+  const counts={},rows=[...FORMATIONS[formation]].reverse().map(row=>row.map(pos=>{
+    counts[pos]=(counts[pos]||0)+1;const slot=lineup.find(x=>x.slot_id===pos+"-"+counts[pos]);
+    return {pos,p:players.find(x=>x.id===slot?.player_id)};
+  }));
+  const groups=[];let index=0;rows.forEach((row,ri)=>row.forEach((item,j)=>groups.push({...item,ri,j,n:index++,count:row.length})));
+  const team=teamBrand?.name||"Venom FC";
+  let logo=null;if(teamBrand?.logo?.startsWith("data:image/")){try{logo=new Image();logo.src=teamBrand.logo;await logo.decode();}catch{logo=null;}}
+  const label=(str,x,y,size,color="#fff",weight=800,max=650)=>{c.font=weight+" "+size+"px Arial";str=String(str);while(str.length>1&&c.measureText(str).width>max)str=str.slice(0,-1);c.fillStyle=color;c.fillText(str,x,y);};
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+  const badge=(x,y,size)=>{if(logo)c.drawImage(logo,x-size/2,y-size/2,size,size);else{c.fillStyle=accent;c.beginPath();c.arc(x,y,size/2,0,Math.PI*2);c.fill();label(team.slice(0,2).toUpperCase(),x,y+size*.14,size*.35,"#08141e");}};
+  const bg=()=>{const g=c.createLinearGradient(0,0,720,1280);g.addColorStop(0,"#192e3d");g.addColorStop(1,"#050b13");c.fillStyle=g;c.fillRect(0,0,720,1280);rect(0,0,720,8,accent);c.textAlign="center";};
+  const intro=2600,step=1050,hold=4000,duration=intro+groups.length*step+hold;
+  const pitch=(shown)=>{
+    const top=260,bottom=1080,mid=(top+bottom)/2;
+    const left=y=>155-(y-top)*.15,right=y=>720-left(y);
+    const poly=(y1,y2,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(left(y1),y1);c.lineTo(right(y1),y1);c.lineTo(right(y2),y2);c.lineTo(left(y2),y2);c.closePath();c.fill();};
+    for(let i=0;i<10;i++)poly(top+i*82,top+(i+1)*82,i%2?"#194d3b":"#205c46");
+    c.strokeStyle="#a6c9b5";c.lineWidth=2;c.beginPath();c.moveTo(left(top),top);c.lineTo(right(top),top);c.lineTo(right(bottom),bottom);c.lineTo(left(bottom),bottom);c.closePath();c.moveTo(left(mid),mid);c.lineTo(right(mid),mid);c.stroke();
+    c.beginPath();c.ellipse(360,mid,77,49,0,0,Math.PI*2);c.stroke();
+    c.strokeRect(250,top,220,95);c.strokeRect(305,top,110,35);c.strokeRect(235,bottom-100,250,100);c.strokeRect(300,bottom-35,120,35);
+    groups.forEach(({pos,p,ri,j,n,count})=>{
+      if(n>=shown)return;
+      const y=1010-ri*(680/Math.max(1,rows.length-1)),span=right(y)-left(y)-55,x=360+(j-(count-1)/2)*(span/Math.max(1,count));
+      const w=Math.min(145,span/Math.max(1,count)-5);
+      rect(x-w/2,y-29,w,61,"#0b1925");rect(x-w/2,y-29,w,3,accent);
+      label(pos,x,y-8,16,accent,800,w-5);label(p?.display_name||p?.username||"Boş",x,y+16,19,"#fff",800,w-6);
+    });
+  };
   return new Promise((resolve,reject)=>{
     let frame;const start=performance.now();
     const draw=()=>{
-      const t=performance.now()-start;
-      const bg=c.createLinearGradient(0,0,720,1280);bg.addColorStop(0,colors[1]);bg.addColorStop(1,"#071521");c.fillStyle=bg;c.fillRect(0,0,720,1280);
-      c.fillStyle=accent;c.fillRect(0,0,720,9);c.textAlign="center";
+      const t=performance.now()-start;bg();
       if(t<intro){
-        label(teamBrand?.name||"Venom FC",360,420,55);label(league,360,540,94,accent);
-        c.font="800 32px Arial";label(fit(title,650),360,620,32);label("KADRO BİLDİRİMİ",360,715,37);
-        label(date?displayDateTime(date):"",360,780,25,"#b5c7d0");
+        const k=Math.min(1,t/450);c.globalAlpha=k;badge(360,350,170);
+        label(team,360,510,55);label(league,360,635,84,accent);
+        label("İLK 11  /  KADRO",360,730,40);label(title,360,800,30,"#c5d2df");
+        label(date?displayDateTime(date):"",360,855,25,"#c5d2df");c.globalAlpha=1;
       }else{
-        label(league+"  •  KADRO",360,72,34,accent);
-        c.font="800 25px Arial";label(fit(title,660),360,115,25);
-        label(formation,360,151,22,"#b5c7d0");
-        const step=(duration-intro-700)/groups.length;
-        const index=Math.min(groups.length-1,Math.floor((t-intro)/step));
-        const {pos,p}=groups[index],elapsed=t-intro-index*step;
-        const alpha=Math.min(1,elapsed/180);c.globalAlpha=alpha;
-        c.fillStyle="#183444";c.fillRect(35,300,650,620);c.fillStyle=accent;c.fillRect(35,300,650,7);
-        label("İLK 11  •  "+String(index+1).padStart(2,"0")+" / 11",360,385,27,accent);
-        label(pos,360,515,76,accent);
-        c.font="800 54px Arial";label(fit(p?.display_name||p?.username||"Boş",590),360,650,54);
-        c.font="700 30px Arial";label(fit(p?.username?"@"+p.username:"",590),360,715,30,"#b5c7d0");
-        const rating=p?ratings?.[p.id]:null;
-        label(rating!=null?"ORT. RATING  "+Number(rating).toFixed(1):"RATING YOK",360,835,34,accent);
-        if(p&&notes?.[p.id]){c.font="600 25px Arial";label(fit(notes[p.id],590),360,885,25,"#b5c7d0");}
-        c.globalAlpha=1;
-        c.fillStyle=accent;c.fillRect(35,1170,650*(index+1)/groups.length,5);
-        label(teamBrand?.name||"Venom FC",360,1240,22,accent);
+        const n=Math.min(groups.length,Math.floor((t-intro)/step)+1),final=n===groups.length&&t>=intro+groups.length*step;
+        label(league+"  •  İLK 11",360,62,30,accent);label(title,360,110,28);label(formation,360,153,24,"#b9cbd7");
+        pitch(n);
+        if(!final){
+          const item=groups[n-1],elapsed=(t-intro)%step;
+          c.globalAlpha=Math.min(1,elapsed/180);
+          rect(22,1100,676,125,"#101f2e");rect(22,1100,6,125,accent);
+          label(item.pos+"  •  "+String(n).padStart(2,"0")+"/11",360,1127,20,accent);
+          label(item.p?.display_name||item.p?.username||"Boş",360,1165,36);
+          const rating=item.p?ratings?.[item.p.id]:null;
+          label((rating!=null?"ORT. "+Number(rating).toFixed(1):"")+(item.p&&notes?.[item.p.id]?"  •  "+notes[item.p.id]:""),360,1200,21,"#c5d2df");
+          c.globalAlpha=1;
+        }else{label("İLK 11",360,1155,43,accent);label(team,360,1200,28);}
+        rect(0,1268,720*n/groups.length,5,accent);
       }
       if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
     };
@@ -1023,6 +1042,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
     rec.start();draw();
   });
 }
+
 function downloadBlob(blob,filename){const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function renderSquad(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
