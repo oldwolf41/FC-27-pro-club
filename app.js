@@ -918,6 +918,21 @@ function drawFormation(formation,players,lineup,editable){
 }function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function fitCanvasText(ctx,text,maxWidth){let value=String(text||"");while(value.length&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-1);return value===text?value:value.slice(0,Math.max(0,value.length-1))+"…"}
 function lineupShareText(formation,players,lineup,squadDate){const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id]));const counts={};return [`FC 27 PRO CLUB — KADRO ${formation}`,squadDate?`Kadro günü: ${displayDateTime(squadDate)}`:"Kadro günü belirtilmedi",...FORMATIONS[formation].flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]);return `${pos}: ${player?.display_name||player?.username||"Boş"}`}))].join("\n")}
+function paintSquadCard(ctx,{player,pos,rating,details={},width=138,height=190,accent="#c026ff"}){
+ const w=width,h=height,p=player||{},r=rating!=null&&Number.isFinite(Number(rating))?Number(rating):null;
+ ctx.save();
+ const shape=()=>{ctx.beginPath();ctx.moveTo(-w/2,-h/2+9);ctx.lineTo(0,-h/2);ctx.lineTo(w/2,-h/2+9);ctx.lineTo(w/2,h/2-13);ctx.lineTo(0,h/2);ctx.lineTo(-w/2,h/2-13);ctx.closePath()};
+ const grad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);grad.addColorStop(0,"#655c70");grad.addColorStop(.45,"#393342");grad.addColorStop(1,"#201b2b");
+ shape();ctx.shadowColor=accent;ctx.shadowBlur=14;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#a18bb8";ctx.lineWidth=2;ctx.stroke();
+ const txt=(value,y,size,color="#fff",weight=800)=>{ctx.font=weight+" "+size+"px Arial";ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(fitCanvasText(ctx,String(value||"—"),w-12),0,y)};
+ const line=y=>{ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-w*.39,y);ctx.lineTo(w*.39,y);ctx.stroke()};
+ txt(p.username||p.display_name||"Oyuncu",-h*.29,w*.135);
+ line(-h*.19);txt(details.role||"Rol seçilmedi",-h*.01,w*.12,"#f0e9f8",700);
+ line(h*.10);txt(details.playstyle||"Oyun stili yok",h*.27,w*.115,"#e0c8ff",700);
+ const bw=w*.66,bh=h*.17,by=h/2+3;
+ ctx.beginPath();ctx.ellipse(0,by+bh/2,bw/2,bh/2,0,0,Math.PI*2);ctx.fillStyle="#30204b";ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();txt(pos,by+bh*.69,w*.13,"#bde7ff",900);
+ ctx.restore();
+}
 async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null,organizationType=""){
   const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
   const ctx=canvas.getContext("2d"),W=1080,H=1920;
@@ -954,14 +969,9 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
     row.forEach((pos,index)=>{
       counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[pos+"-"+counts[pos]]),cx=x0+index*(cardW+gap),cy=y-cardH/2;
       const rating=player&&averageRatings?.[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):NaN,tier=tierFor(rating);
-      ctx.save();ctx.shadowColor=tier;ctx.shadowBlur=24;
-      ctx.beginPath();ctx.roundRect(cx,cy,cardW,cardH,18);ctx.fillStyle="#0b0a15";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=tier;ctx.stroke();ctx.restore();
-      const stripe=ctx.createLinearGradient(cx,cy,cx+cardW,cy+cardH);stripe.addColorStop(0,tier);stripe.addColorStop(1,"#31134b");ctx.fillStyle=stripe;ctx.fillRect(cx+5,cy+5,cardW-10,10);
-      ctx.textAlign="center";ctx.fillStyle=tier;ctx.font="900 36px Arial";ctx.fillText(Number.isFinite(rating)?rating.toFixed(1):"—",cx+cardW/2,cy+60);
-      ctx.fillStyle="#e5d9f2";ctx.font="800 20px Arial";ctx.fillText(pos,cx+cardW/2,cy+91);
-      ctx.fillStyle=C.text;ctx.font="900 27px Arial";ctx.fillText(player?.shirt_number!=null?"#"+player.shirt_number:"—",cx+cardW/2,cy+128);
-      ctx.fillStyle=C.text;ctx.font="800 19px Arial";ctx.fillText(fitCanvasText(ctx,player?.display_name||player?.username||"Boş",cardW-16),cx+cardW/2,cy+166);
-      ctx.fillStyle=player?.trial?"#e7a4ff":C.muted;ctx.font="800 13px Arial";ctx.fillText(player?.trial?"DENEME OYUNCUSU":player?.username?"@"+fitCanvasText(ctx,player.username,cardW-20):"VENOM FC",cx+cardW/2,cy+190);
+      const slot=(lineup||[]).find(x=>x.slot_id===pos+"-"+counts[pos]);
+      ctx.save();ctx.translate(cx+cardW/2,cy+cardH/2);
+      paintSquadCard(ctx,{player,pos,rating,details:slot?.card_details||{},width:cardW,height:cardH-22});ctx.restore();
     });
   });
   const bench=(substitutes||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean).slice(0,3);
@@ -990,7 +1000,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   rows.forEach((row,ri)=>row.forEach((pos,j)=>{
     counts[pos]=(counts[pos]||0)+1;const slot=lineup.find(x=>x.slot_id===pos+"-"+counts[pos]);
     const p=players.find(x=>String(x.id)===String(slot?.player_id))||slot?.trial_player||null;
-    groups.push({pos,p,ri,j,count:row.length,n:groups.length});
+    groups.push({pos,p,details:slot?.card_details||{},ri,j,count:row.length,n:groups.length});
   }));
   if(groups.length!==11||groups.some(x=>!x.p))throw Error("Videodan önce ilk 11'i kontrol et. Eksik oyuncu veya deneme oyuncusu bulunamadı.");
   const team=teamBrand?.name||"VENOM FC";
@@ -1017,15 +1027,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
   const card=(item,x,y,scale,alpha)=>{
     const {pos,p}=item,rating=p&&ratings?.[p.id]!=null?Number(ratings[p.id]):NaN,color=tier(rating),w=138,h=190;
     c.save();c.globalAlpha=alpha;c.translate(x,y);c.scale(scale,scale);
-    c.shadowColor=color;c.shadowBlur=34+Math.sin(performance.now()*.004+item.n)*9;rounded(-w/2,-h/2,w,h,15,"#0b0912",color);c.shadowBlur=0;
-    const gloss=c.createLinearGradient(-w/2,-h/2,w/2,h/2);gloss.addColorStop(0,"#ffffff22");gloss.addColorStop(.45,"#ffffff00");gloss.addColorStop(1,accent+"22");c.fillStyle=gloss;c.fillRect(-w/2+2,-h/2+2,w-4,h-4);
-    const stripe=c.createLinearGradient(-w/2,-h/2,w/2,h/2);stripe.addColorStop(0,color);stripe.addColorStop(1,"#4a1c66");c.fillStyle=stripe;c.fillRect(-w/2+5,-h/2+5,w-10,8);
-    label(Number.isFinite(rating)?rating.toFixed(1):"—",0,-39,31,color,900,w-12);
-    label(pos,0,-9,18,"#e9d9f5",900,w-10);
-    label(p?.shirt_number!=null?"#"+p.shirt_number:"",0,24,21,"#fff",900,w-10);
-    label(p?.display_name||p?.username||"Oyuncu",0,57,16,"#fff",900,w-12);
-    if(p?.trial){rounded(-48,72,96,19,8,"#57236c",null);label("DENEME",0,86,11,"#f2caff",900,90)}
-    else label(p?.username?"@"+p.username:"VENOM FC",0,84,10,"#bba8ca",700,w-12);
+    paintSquadCard(c,{player:p,pos,rating,details:item.details||{},width:w,height:h-24,accent});
     c.restore();
   };
   const pitch=(shown,t)=>{
@@ -1121,6 +1123,7 @@ async function renderDaySquad(){
  content.innerHTML='<div class="panel day-squad-panel"><div class="day-squad-heading"><div><p class="eyebrow">TAKIM TAKTİĞİ</p><h3>Kadro Hazırla</h3><p class="muted small">Her organizasyonun formasyonu ve kadrosu ayrı kaydedilir.</p></div><span class="day-squad-mark">11 + 3</span></div><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+(c.starts_at?new Date(c.starts_at).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"})+' · ':'')+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon seç.</div></div></div>';
  const compSelect=$("day-squad-competition"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
  let activeComp=null,activeLineup=[],activeSubs=[],activeFormation="4-3-3";
+ const cardDetails={};
  function selectedIds(){return [...lineupFromPitch().map(x=>x.player_id).filter(Boolean),...Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean)]}
  function eligiblePlayers(){
   const title=String(activeComp?.title||"").toLocaleUpperCase("tr-TR");
@@ -1153,13 +1156,14 @@ async function renderDaySquad(){
   activeComp=comps.find(c=>String(c.id)===String(compSelect.value));
   if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
   activeFormation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
+  Object.keys(cardDetails).forEach(k=>delete cardDetails[k]);activeLineup.forEach(x=>{if(x.player_id&&x.card_details)cardDetails[x.player_id]={...x.card_details}});
   players.splice(0,players.length,...permanentPlayers);
   activeLineup.filter(slot=>slot.trial_player).forEach(slot=>{if(!players.some(p=>p.id===slot.trial_player.id))players.push({...slot.trial_player,trial:true,licenses:[]})});
   formationSelect.value=activeFormation;formationSelect.disabled=false;
   editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-auto-lineup" class="action-btn">Akıllı kadro öner</button><button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-video-lineup" class="action-btn green">Kadro videosu oluştur</button><button id="day-copy-notification" class="action-btn">Kadro bildirimi kopyala</button><button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
   drawMatchFormation("formation-pitch",activeFormation,eligiblePlayers(),activeLineup,manager,createTrialForPosition);
   drawBench(activeSubs);
-  const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
+  const getLineup=()=>(manager?lineupFromPitch():activeLineup).map(x=>({...x,card_details:cardDetails[x.player_id]||x.card_details||{}})),getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
   async function getOverallAverageRatings(){return (await fetchOverallPlayerStats()).averages;}
 
   if(manager){
@@ -1214,7 +1218,7 @@ async function renderDaySquad(){
    });
   }
   const videoNotes={};
-  const notesButton=document.createElement("button");notesButton.className="action-btn";notesButton.textContent="Video oyuncu notları";
+  const notesButton=document.createElement("button");notesButton.className="action-btn";notesButton.textContent="Kart rolleri ve oyun stilleri";
   editor.querySelector("#day-video-lineup").after(notesButton);
   notesButton.onclick=()=>{
     const old=editor.querySelector(".video-player-notes");if(old){old.remove();return;}
@@ -1225,6 +1229,10 @@ async function renderDaySquad(){
       const label=document.createElement("label");label.textContent=(p.display_name||p.username||"Oyuncu")+" — ";
       const input=document.createElement("input");input.maxLength=55;input.placeholder="Kısa not";input.value=videoNotes[p.id]||"";
       input.oninput=()=>{videoNotes[p.id]=input.value};label.append(input);panel.append(label);
+      for(const [key,caption] of [["role","Oyuncu rolü"],["playstyle","Oyun stili"]]){
+        const field=document.createElement("label"),entry=document.createElement("input");field.textContent=caption+" — "+(p.username||p.display_name||"Oyuncu");entry.maxLength=32;entry.placeholder=caption;entry.value=cardDetails[p.id]?.[key]||"";
+        entry.oninput=()=>{cardDetails[p.id]={...(cardDetails[p.id]||{}),[key]:entry.value.trim()}};field.append(entry);panel.append(field);
+      }
     });
     notesButton.parentElement.after(panel);
   };
