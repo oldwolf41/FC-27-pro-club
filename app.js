@@ -439,10 +439,10 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rati
  ["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":
  ["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
  const config={
- defender:{file:"1797772311461.jpg",crop:[115,370,450,560],number:[330,386,72,100],texture:[264,393,55,94]},
- goalkeeper:{file:"1797772361839.jpg",crop:[130,330,510,520],number:[409,337,72,85],texture:[352,333,53,82]},
- midfield:{file:"1797772612631.jpg",crop:[225,575,420,425],number:[400,590,58,87],texture:[349,597,47,80]},
- forward:{file:"1797772695661.jpg",crop:[280,565,450,440],number:[475,588,57,84],texture:[424,594,47,78]}
+ defender:{file:"1797772311461.jpg",crop:[280,745,390,265],number:[330,386,72,100],texture:[264,393,55,94]},
+ goalkeeper:{file:"1797772361839.jpg",crop:[575,115,240,245],number:[409,337,72,85],texture:[352,333,53,82]},
+ midfield:{file:"1797772612631.jpg",crop:[210,790,350,220],number:[400,590,58,87],texture:[349,597,47,80]},
+ forward:{file:"1797772695661.jpg",crop:[385,755,285,260],number:[475,588,57,84],texture:[424,594,47,78]}
  }[group];
  const photo=await loadImage(new URL("./media/"+config.file,document.baseURI).href);
  if(!photo||!photo.naturalWidth)throw new Error("Oyuncu fotoğrafı yüklenemedi.");
@@ -452,8 +452,8 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rati
  const px=photoCanvas.getContext("2d");px.drawImage(photo,0,0,832,1248);
  // Eski sabit numarayı yakın kumaş dokusuyla ört; güncel numara bilgi alanında gösterilir.
  const [nx,ny,nw,nh]=config.number,[tx,ty,tw,th]=config.texture;
- px.save();px.beginPath();px.ellipse(nx+nw/2,ny+nh/2,nw*.57,nh*.57,0,0,Math.PI*2);px.clip();
- px.drawImage(photoCanvas,tx,ty,tw,th,nx-4,ny-4,nw+8,nh+8);px.restore();
+ if(false){px.save();px.beginPath();px.ellipse(nx+nw/2,ny+nh/2,nw*.57,nh*.57,0,0,Math.PI*2);px.clip();
+ px.drawImage(photoCanvas,tx,ty,tw,th,nx-4,ny-4,nw+8,nh+8);px.restore();}
  x.fillStyle="#080b14";x.fillRect(0,0,W,H);
  const top=145,photoH=720,ratio=Math.max(W/cw,photoH/ch),sw=W/ratio,sh=photoH/ratio;
  const sx=cx+(cw-sw)/2,sy=cy+(ch-sh)/2;
