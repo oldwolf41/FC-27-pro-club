@@ -480,7 +480,7 @@ async function renderMediaCenter(){
  const root=$("page-content");root.innerHTML='<div class="empty">Oyuncu ödülleri hazırlanıyor…</div>';
  try{
   const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
-  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">Yalnızca NEX, EML ve Turnuva maçlarının rating verileri kullanılır.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option><option value="season">Sezonun oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
+  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">Yalnızca NEX, EML ve Turnuva maçlarının rating verileri kullanılır.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
   const kind=$("award-kind"),period=$("award-period"),label=$("award-period-label"),hint=$("media-period-hint"),btn=$("media-generate");
   const localDate=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const setDefault=()=>{const m=kind.value!=="weekly";period.type=kind.value==="season"?"number":m?"month":"date";label.firstChild.textContent=kind.value==="season"?"Sezon başlangıç yılı":m?"Ay seç":"Hafta için bir tarih seç";period.value=kind.value==="season"?String(new Date().getFullYear()):m?new Date().toISOString().slice(0,7):localDate(new Date());updateHint()};
@@ -1053,14 +1053,24 @@ async function renderDaySquad(){
         const prefs=[p.first_position||p.position,p.second_position,p.third_position];
         const exact=prefs.indexOf(pos),group=POSITION_GROUPS[pos],same=prefs.some(x=>POSITION_GROUPS[x]===group);
         const rating=overall.averages[p.id]??0;
-        return (exact===0?100:exact===1?80:exact===2?65:same?40:0)+rating;
+        return (exact===0?1000:exact===1?100:exact===2?60:same?20:0)+rating;
       };
+      const slots=[];
       for(const row of FORMATIONS[activeFormation])for(const pos of row){
         counts[pos]=(counts[pos]||0)+1;
-        const candidates=eligible.filter(p=>!used.has(p.id)).sort((a,b)=>score(b,pos)-score(a,pos));
-        const pick=candidates[0];if(pick)used.add(pick.id);
-        lineup.push({slot_id:pos+"-"+counts[pos],position:pos,player_id:pick?.id||null});
+        slots.push({slot_id:pos+"-"+counts[pos],position:pos,player_id:null});
       }
+      // Önce tüm sahada birinci mevki eşleşmelerini doldur; sonra ikinci ve üçüncü tercihler.
+      for(let priority=0;priority<4;priority++)for(const slot of slots){
+        if(slot.player_id)continue;
+        const candidates=eligible.filter(p=>{
+          if(used.has(p.id))return false;
+          const prefs=[p.first_position||p.position,p.second_position,p.third_position];
+          return priority<3?prefs[priority]===slot.position:prefs.some(x=>POSITION_GROUPS[x]===POSITION_GROUPS[slot.position]);
+        }).sort((a,b)=>(overall.averages[b.id]??0)-(overall.averages[a.id]??0)||String(a.display_name||a.username).localeCompare(String(b.display_name||b.username),"tr"));
+        const pick=candidates[0];if(pick){used.add(pick.id);slot.player_id=pick.id;}
+      }
+      lineup.push(...slots);
       const subs=eligible.filter(p=>!used.has(p.id)).sort((a,b)=>(overall.averages[b.id]??0)-(overall.averages[a.id]??0)).slice(0,3).map(p=>p.id);
       drawMatchFormation("formation-pitch",activeFormation,eligible,lineup,true);drawBench(subs);
       toast("Kadro önerisi hazır. Kontrol edip kaydetmeyi unutma.");
