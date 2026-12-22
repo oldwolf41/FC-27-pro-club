@@ -918,7 +918,7 @@ function drawFormation(formation,players,lineup,editable){
 }function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function fitCanvasText(ctx,text,maxWidth){let value=String(text||"");while(value.length&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-1);return value===text?value:value.slice(0,Math.max(0,value.length-1))+"…"}
 function lineupShareText(formation,players,lineup,squadDate){const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id]));const counts={};return [`FC 27 PRO CLUB — KADRO ${formation}`,squadDate?`Kadro günü: ${displayDateTime(squadDate)}`:"Kadro günü belirtilmedi",...FORMATIONS[formation].flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]);return `${pos}: ${player?.display_name||player?.username||"Boş"}`}))].join("\n")}
-async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null){
+async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null,organizationType=""){
   const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
   const ctx=canvas.getContext("2d"),W=1080,H=1920;
   const C={text:"#f8f6ff",muted:"#b8b0c9",purple:"#c026ff",deep:"#080611"};
@@ -932,7 +932,7 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   ctx.fillStyle="#d18aff";ctx.font="800 22px Arial";ctx.fillText("FC 27 PRO CLUB  •  STARTING XI",242,154);
   const title=organizationTitle||match?.opponent||"TAKIM KADROSU";
   roundRect(ctx,48,224,984,150,24,"#170d25","#8735b5");
-  ctx.fillStyle="#d18aff";ctx.font="800 19px Arial";ctx.fillText("ORGANİZASYON",82,267);
+  ctx.fillStyle="#d18aff";ctx.font="800 19px Arial";ctx.fillText("ORGANİZASYON  •  "+({league:"LİG",tournament:"TURNUVA",training:"ANTRENMAN"}[organizationType]||"ORGANİZASYON"),82,267);
   ctx.fillStyle=C.text;ctx.font="900 42px Arial";ctx.fillText(fitCanvasText(ctx,title,900),82,322);
   const rawDate=squadDate||match?.match_date||match?.starts_at||null,dateObj=rawDate?new Date(rawDate):null;
   const dateLabel=dateObj&&!Number.isNaN(dateObj.getTime())?dateObj.toLocaleString("tr-TR",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Tarih belirtilmedi";
@@ -1041,13 +1041,13 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
         const k=Math.min(1,t/650);c.globalAlpha=k;
         if(logo){c.save();c.shadowColor=accent;c.shadowBlur=35;c.drawImage(logo,265,135,190,190);c.restore()}
         else{c.fillStyle=accent;c.beginPath();c.arc(360,230,90,0,Math.PI*2);c.fill()}
-        label(team.toUpperCase(),360,405,58);label("PRO CLUB  •  FC 27",360,455,23,"#c7b3d8",800);
+        label(team.toUpperCase(),360,405,58);label("PRO CLUB  •  FC 27",360,455,23,"#c7b3d8",800);label(({league:"LİG",tournament:"TURNUVA",training:"ANTRENMAN"}[eventType]||"ORGANİZASYON"),360,495,19,accent,900);
         rounded(86,555,548,94,22,"#211033",accent);label(league,360,617,58,accent,900);
         label("İLK 11  /  "+formation,360,775,34);label(title,360,835,25,"#d8c9e5");
         label(date?displayDateTime(date):"",360,890,19,"#bba8ca");c.globalAlpha=1;
       }else{
         const elapsed=t-intro,shown=Math.min(groups.length,Math.floor(elapsed/step)+1),final=elapsed>=groups.length*step+hold-100;
-        label(team.toUpperCase()+"  •  "+league,360,58,23,accent,900);
+        label(team.toUpperCase()+"  •  "+({league:"LİG",tournament:"TURNUVA",training:"ANTRENMAN"}[eventType]||"ORGANİZASYON")+"  •  "+league,360,58,23,accent,900);
         label("İLK 11 / "+formation,360,105,24,"#fff",900);
         label(title,360,145,18,"#c7b3d8",700);
         pitch(shown,t);
@@ -1255,8 +1255,8 @@ async function renderDaySquad(){
     const message=["📢 KADRO BİLDİRİMİ","",activeComp.title,"📅 "+displayDateTime(activeComp.starts_at),"⚽ Formasyon: "+activeFormation,"","🟢 İLK 11",...rows,"","🪑 YEDEKLER",...(subs.length?subs.map((id,i)=>(i+1)+". "+name(id)):["Henüz belirlenmedi."]),"","Herkese başarılar!"].join("\n");
     try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);toast("Kadro bildirimi kopyalandı.");}else{const field=document.createElement("textarea");field.value=message;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw Error("Kopyalama başarısız.");toast("Kadro bildirimi kopyalandı.");}}catch(e){toast(e.message||"Kopyalama başarısız.");}
   });
-  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-venom-fc-poster.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
-  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating);await sharePng(blob,"venom-fc-organizasyon-posteri.png",activeComp.title+" · VENOM FC kadrosu")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-download-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating,activeComp.event_type);downloadBlob(blob,""+activeComp.title.replace(/[^a-z0-9]/gi,"-")+"-venom-fc-poster.png");toast("Kadro afişi indirildi.")}catch(err){toast(err.message)}});
+  editor.querySelector("#day-share-lineup").addEventListener("click",async()=>{try{const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,orgRatings.averages,teamBrand?.logo||"",orgRatings.teamRating,activeComp.event_type);await sharePng(blob,"venom-fc-organizasyon-posteri.png",activeComp.title+" · VENOM FC kadrosu")}catch(err){toast(err.message)}});
  }
  formationSelect.addEventListener("change",()=>{if(!activeComp)return;const previous=lineupFromPitch("formation-pitch");activeFormation=formationSelect.value;activeLineup=previous.filter(x=>{const slots=[];const counts={};FORMATIONS[activeFormation].flat().forEach(pos=>{counts[pos]=(counts[pos]||0)+1;slots.push(pos+"-"+counts[pos])});return slots.includes(x.slot_id)});const pill=editor.querySelector(".formation-pill");if(pill)pill.textContent=activeFormation;drawMatchFormation("formation-pitch",activeFormation,players,activeLineup,manager,createTrialForPosition);drawBench(activeSubs);});
  formationSelect.addEventListener("input",()=>formationSelect.dispatchEvent(new Event("change"))); compSelect.addEventListener("change",drawSelectedOrg);
@@ -1837,35 +1837,29 @@ if(configured){
 
 // Video ratings are scoped to the selected competition, never career totals.
 async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
-  const {data:comp,error:ce}=await db.from("team_competitions").select("id,title").eq("id",competitionId).single();
-  if(ce)throw ce;
-  // Keep the ID as a string. Number(UUID) becomes NaN and silently drops all matches.
+  const {data:comp,error:ce}=await db.from("team_competitions").select("id,title,event_type").eq("id",competitionId).single();
+  if(ce)throw new Error("Organizasyon bilgisi alınamadı: "+ce.message);
   const matches=[],seen=new Set();
-  const readMatches=async(query)=>{
-    for(let from=0;;from+=1000){
-      const {data,error}=await query().order("id").range(from,from+999);
-      if(error)throw error;
-      for(const m of data||[])if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}
-      if(!data||data.length<1000)break;
-    }
-  };
-  await readMatches(()=>db.from("matches").select("id,competition_id,competition").eq("competition_id",String(competitionId)));
-  // Legacy rows without a competition_id are included only for the exact org title.
-  if(comp.title)await readMatches(()=>db.from("matches").select("id,competition_id,competition").is("competition_id",null).eq("competition",comp.title));
+  const addRows=rows=>(rows||[]).forEach(m=>{if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}});
+  const primary=await db.from("matches").select("id,competition_id,competition").eq("competition_id",competitionId);
+  if(primary.error){
+    const fallback=await db.from("matches").select("id,competition_id,competition").eq("competition",comp.title);
+    if(fallback.error)throw new Error("Organizasyon maçları alınamadı: "+fallback.error.message);
+    addRows((fallback.data||[]).filter(m=>m.competition_id==null||String(m.competition_id)===String(competitionId)));
+  }else addRows(primary.data);
+  const legacy=await db.from("matches").select("id,competition_id,competition").is("competition_id",null).eq("competition",comp.title);
+  if(!legacy.error)addRows(legacy.data);
   const ids=matches.map(m=>m.id),totals=new Map();
   for(let i=0;i<ids.length;i+=100){
     const batch=ids.slice(i,i+100);
-    for(let from=0;;from+=1000){
-      const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch).order("player_id").order("match_id").range(from,from+999);
-      if(error)throw error;
-      for(const row of data||[]){
-        if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
-        const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
-      }
-      if(!data||data.length<1000)break;
+    const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch);
+    if(error)throw new Error("Oyuncu ratingleri alınamadı: "+error.message);
+    for(const row of data||[]){
+      if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
+      const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
     }
   }
   const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
   const values=[...new Set(selectedIds.map(String))].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
-  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length};
+  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title};
 }
