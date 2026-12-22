@@ -926,7 +926,8 @@ function paintSquadCard(ctx,{player,pos,rating,details={},width=138,height=190,a
  shape();ctx.shadowColor=accent;ctx.shadowBlur=14;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#a18bb8";ctx.lineWidth=2;ctx.stroke();
  const txt=(value,y,size,color="#fff",weight=800)=>{ctx.font=weight+" "+size+"px Arial";ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(fitCanvasText(ctx,String(value||"—"),w-12),0,y)};
  const line=y=>{ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-w*.39,y);ctx.lineTo(w*.39,y);ctx.stroke()};
- txt(p.username||p.display_name||"Oyuncu",-h*.29,w*.135);
+ txt((r==null?"—":r.toFixed(1))+(p.shirt_number!=null?"  •  #"+p.shirt_number:""),-h*.40,w*.09,"#e3c9ff",800);
+ txt(p.username||p.display_name||"Oyuncu",-h*.25,w*.135);
  line(-h*.19);txt(details.role||"Rol seçilmedi",-h*.01,w*.12,"#f0e9f8",700);
  line(h*.10);txt(details.playstyle||"Oyun stili yok",h*.27,w*.115,"#e0c8ff",700);
  const bw=w*.66,bh=h*.17,by=h/2+3;
