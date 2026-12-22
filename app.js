@@ -1008,7 +1008,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
       const elapsed=t-(intro+n*step),k=Math.max(0,Math.min(1,elapsed/320)),ease=1-Math.pow(1-k,3);
       c.save();c.translate(x,y);c.scale(.75+.25*ease,.75+.25*ease);c.globalAlpha=ease;
       const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,"#29475b");g.addColorStop(1,"#08131e");
-      c.fillStyle=g;c.fillRect(-w/2,-h/2,w,h);rect(-w/2,-h/2,w,3,tier);rect(-w/2,h/2-3,w,3,tier);
+      c.fillStyle=g;c.beginPath();c.roundRect(-w/2,-h/2,w,h,7);c.fill();c.shadowColor=tier;c.shadowBlur=12*(1-k);rect(-w/2,-h/2,w,3,tier);c.shadowBlur=0;rect(-w/2,h/2-3,w,3,tier);
       label(Number.isFinite(rating)?rating.toFixed(1):"—",0,-32,22,tier,900,w-4);
       label(p?.shirt_number!=null?"#"+p.shirt_number:"",0,-9,16,"#fff",800,w-4);
       label(pos,0,11,14,accent,800,w-4);
@@ -1034,7 +1034,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
           c.globalAlpha=Math.min(1,elapsed/180);
           rect(22,1100,676,125,"#101f2e");rect(22,1100,6,125,accent);
           label(item.pos+"  •  "+String(n).padStart(2,"0")+"/11",360,1127,20,accent);
-          label(item.p?.display_name||item.p?.username||"Boş",360,1165,36);
+          label((item.p?.shirt_number!=null?"#"+item.p.shirt_number+"  ":"")+(item.p?.display_name||item.p?.username||"Boş"),360,1165,36);
           const rating=item.p?ratings?.[item.p.id]:null;
           label((rating!=null?"ORT. "+Number(rating).toFixed(1):"")+(item.p&&notes?.[item.p.id]?"  •  "+notes[item.p.id]:""),360,1200,21,"#c5d2df");
           c.globalAlpha=1;
