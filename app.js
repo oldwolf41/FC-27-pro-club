@@ -245,62 +245,62 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   });
   const height=580+rows.reduce((n,r)=>n+r.height+16,0)+90;
   const cv=document.createElement("canvas");cv.width=1080;cv.height=height;
-  const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
-  const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,"#07111c");bg.addColorStop(.55,"#102633");bg.addColorStop(1,"#08131e");x.fillStyle=bg;x.fillRect(0,0,1080,height);
+  const x=cv.getContext("2d"),accent="#c026ff";
+  const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,"#090611");bg.addColorStop(.55,"#1c102c");bg.addColorStop(1,"#080610");x.fillStyle=bg;x.fillRect(0,0,1080,height);
   x.fillStyle=accent;x.fillRect(0,0,1080,12);
   const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
   if(logo){x.save();x.beginPath();x.arc(105,92,42,0,Math.PI*2);x.clip();x.drawImage(logo,63,50,84,84);x.restore()}
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 31px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),780),180,83);
-  x.fillStyle="#9eb2bb";x.font="600 18px Arial";x.fillText(fitCanvasText(x,competitionStages(comp.note).length?"AŞAMALAR: "+competitionStages(comp.note).join("  ·  "):"ORGANİZASYON SONUÇLARI",850),180,119);
+  x.fillStyle="#b9a8cc";x.font="600 18px Arial";x.fillText(fitCanvasText(x,competitionStages(comp.note).length?"AŞAMALAR: "+competitionStages(comp.note).join("  ·  "):"ORGANİZASYON SONUÇLARI",850),180,119);
   x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
-  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,64,278,952,148,22,"#1b3540","#49616b");
+  x.fillStyle="#c3b4d2";x.font="700 17px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
+  roundRect(x,64,278,952,148,22,"#271b37","#59446b");
   x.textAlign="left";x.fillStyle=accent;x.font="800 18px Arial";x.fillText("🏆 ORGANİZASYON MVP",96,316);
   x.fillStyle="#fff";x.font="800 36px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",610),96,365);
-  x.fillStyle="#a9bbc2";x.font="700 17px Arial";x.fillText("ORGANİZASYON RATING ORTALAMASI",96,397);
-  roundRect(x,790,320,170,76,18,"#294653");
+  x.fillStyle="#c3b4d2";x.font="700 17px Arial";x.fillText("ORGANİZASYON RATING ORTALAMASI",96,397);
+  roundRect(x,790,320,170,76,18,"#38234c");
   x.textAlign="center";x.fillStyle=accent;x.font="800 30px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",875,369);
-  x.fillStyle="#a9bbc2";x.font="600 12px Arial";x.fillText((mvpRank?.count||0)+" MAÇ",875,387);
+  x.fillStyle="#c3b4d2";x.font="600 12px Arial";x.fillText((mvpRank?.count||0)+" MAÇ",875,387);
   let y=450;
   rows.forEach(({match,scorers,best,height:cardH})=>{
-    roundRect(x,y,952,cardH,18,"#142e3a","#35515d");
+    roundRect(x,y,952,cardH,18,"#21162f","#49345d");
     const won=Number(match.goals_for)>Number(match.goals_against),draw=Number(match.goals_for)===Number(match.goals_against);
-    x.textAlign="left";x.fillStyle="#9eb2bb";x.font="700 15px Arial";x.fillText(displayDateTime(match.match_date),88,y+30);
+    x.textAlign="left";x.fillStyle="#b9a8cc";x.font="700 15px Arial";x.fillText(displayDateTime(match.match_date),88,y+30);
     x.fillStyle="#f5f8f8";x.font="800 25px Arial";x.fillText(fitCanvasText(x,match.opponent||"Rakip",500),88,y+66);
     x.textAlign="right";x.fillStyle=won?accent:draw?"#ffd27a":"#ff9999";x.font="800 36px Arial";x.fillText(`${match.goals_for} – ${match.goals_against}`,990,y+59);
-    x.strokeStyle="#35515d";x.beginPath();x.moveTo(88,y+86);x.lineTo(992,y+86);x.stroke();
+    x.strokeStyle="#49345d";x.beginPath();x.moveTo(88,y+86);x.lineTo(992,y+86);x.stroke();
     const base=y+116;
     x.textAlign="left";x.fillStyle=accent;x.font="800 17px Arial";x.fillText("⚽ GOL ATANLAR",88,base);
     x.fillText("🏅 MAÇIN MVP'Sİ",600,base);
     if(scorers.length){scorers.forEach((st,i)=>{const yy=base+32+i*32;x.fillStyle="#f5f8f8";x.font="700 17px Arial";x.textAlign="left";x.fillText(fitCanvasText(x,nameOf(st.player_id),320),88,yy);x.textAlign="right";x.fillStyle=accent;x.fillText(`${Number(st.goals)} gol`,500,yy)})}
-    else{x.fillStyle="#8fa6af";x.font="600 16px Arial";x.fillText("Gol kaydı yok",88,base+34)}
+    else{x.fillStyle="#a998bb";x.font="600 16px Arial";x.fillText("Gol kaydı yok",88,base+34)}
     if(best){x.textAlign="left";x.fillStyle="#fff";x.font="800 21px Arial";x.fillText(fitCanvasText(x,nameOf(best.player_id),350),600,base+36);x.fillStyle=accent;x.font="800 19px Arial";x.fillText(`Rating ${Number(best.rating).toFixed(1)}`,600,base+67)}
-    else{x.textAlign="left";x.fillStyle="#8fa6af";x.font="600 16px Arial";x.fillText("Rating girilmedi",600,base+35)}
+    else{x.textAlign="left";x.fillStyle="#a998bb";x.font="600 16px Arial";x.fillText("Rating girilmedi",600,base+35)}
     y+=cardH+16;
   });
-  if(!rows.length){x.textAlign="center";x.fillStyle="#9eb2bb";x.font="600 20px Arial";x.fillText("Henüz tamamlanmış maç yok.",540,y+45)}
-  x.textAlign="center";x.fillStyle="#8299a3";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  •  BİRLİKTE DAHA GÜÇLÜ",540,height-32);
+  if(!rows.length){x.textAlign="center";x.fillStyle="#b9a8cc";x.font="600 20px Arial";x.fillText("Henüz tamamlanmış maç yok.",540,y+45)}
+  x.textAlign="center";x.fillStyle="#a38cb7";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  •  BİRLİKTE DAHA GÜÇLÜ",540,height-32);
   return blobOf(cv);
 }
 async function createResultPosterPng(match,roster,statRows){
-  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const x=cv.getContext("2d"),accent=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b",gf=match.goals_for,ga=match.goals_against;
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const x=cv.getContext("2d"),accent="#c026ff",gf=match.goals_for,ga=match.goals_against;
   const typeNames={league:"LİG",tournament:"TURNUVA",training:"ANTRENMAN"},word=gf>ga?"GALİBİYET":gf<ga?"MAĞLUBİYET":"BERABERLİK",wc=gf>ga?accent:gf<ga?"#ff8f8f":"#ffd27a",nameOf=id=>{const p=roster.find(r=>r.id===id);return p?(p.display_name||p.username||"Oyuncu"):"Oyuncu"};
-  const bg=x.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#0b1621");bg.addColorStop(.55,"#152b37");bg.addColorStop(1,"#0d1b27");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+  const bg=x.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#090611");bg.addColorStop(.55,"#21152f");bg.addColorStop(1,"#0b0712");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
   const glow=x.createRadialGradient(540,330,10,540,330,520);glow.addColorStop(0,accent+"44");glow.addColorStop(1,accent+"00");x.fillStyle=glow;x.fillRect(0,0,1080,900);
   const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;let tx=64;
   if(logo){x.save();x.beginPath();x.arc(106,98,42,0,Math.PI*2);x.clip();x.drawImage(logo,64,56,84,84);x.restore();tx=168}
   x.textAlign="left";x.fillStyle="#f5f8f6";x.font="800 34px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),560),tx,110);
-  roundRect(x,786,64,230,46,18,"#233b45");x.fillStyle=accent;x.font="800 17px Arial";x.textAlign="center";x.fillText(typeNames[match.match_type]||"MAÇ",901,93);
+  roundRect(x,786,64,230,46,18,"#30203e");x.fillStyle=accent;x.font="800 17px Arial";x.textAlign="center";x.fillText(typeNames[match.match_type]||"MAÇ",901,93);
   x.fillStyle=accent;x.font="800 26px Arial";x.fillText("MAÇ SONUCU",540,290);x.fillStyle=wc;x.font="800 62px Arial";x.fillText(word,540,360);
   x.fillStyle="#fff";x.font="800 230px Arial";x.fillText(`${gf} – ${ga}`,540,610);
   x.font="700 34px Arial";x.fillStyle="#f5f8f6";x.fillText(fitCanvasText(x,(teamBrand.name||"TAKIMIMIZ").toUpperCase(),400),300,700);x.fillText(fitCanvasText(x,String(match.opponent||"Rakip").toUpperCase(),400),780,700);
-  x.fillStyle="#a8b8bf";x.font="600 24px Arial";x.fillText(`${displayDateTime(match.match_date)}${match.competition?"   ·   "+match.competition:""}`,540,760);
-  roundRect(x,64,820,952,430,28,"#1b303a","#35515d");
+  x.fillStyle="#c1afd0";x.font="600 24px Arial";x.fillText(`${displayDateTime(match.match_date)}${match.competition?"   ·   "+match.competition:""}`,540,760);
+  roundRect(x,64,820,952,430,28,"#241831","#49345d");
   const played=(statRows||[]).filter(r=>r.played!==false),goals=played.filter(r=>r.goals>0).sort((a,b)=>b.goals-a.goals).slice(0,4),assists=played.filter(r=>r.assists>0).sort((a,b)=>b.assists-a.assists).slice(0,4),rated=played.filter(r=>r.rating!==null).sort((a,b)=>b.rating-a.rating)[0];
-  const col=(title,rows,key,left,right,unit)=>{x.textAlign="left";x.fillStyle=accent;x.font="800 22px Arial";x.fillText(title,left,876);x.font="700 26px Arial";if(!rows.length){x.fillStyle="#6f8189";x.fillText("—",left,930)}rows.forEach((r,i)=>{const y=930+i*52;x.fillStyle="#f5f8f6";x.textAlign="left";x.fillText(fitCanvasText(x,nameOf(r.player_id),right-left-110),left,y);x.fillStyle=accent;x.textAlign="right";x.fillText(`${r[key]} ${unit}`,right,y)})};
+  const col=(title,rows,key,left,right,unit)=>{x.textAlign="left";x.fillStyle=accent;x.font="800 22px Arial";x.fillText(title,left,876);x.font="700 26px Arial";if(!rows.length){x.fillStyle="#917da3";x.fillText("—",left,930)}rows.forEach((r,i)=>{const y=930+i*52;x.fillStyle="#f5f8f6";x.textAlign="left";x.fillText(fitCanvasText(x,nameOf(r.player_id),right-left-110),left,y);x.fillStyle=accent;x.textAlign="right";x.fillText(`${r[key]} ${unit}`,right,y)})};
   col("GOLLER",goals,"goals",96,500,"gol");col("ASİSTLER",assists,"assists",580,984,"ast");
-  if(rated){x.strokeStyle="#35515d";x.lineWidth=2;x.beginPath();x.moveTo(96,1170);x.lineTo(984,1170);x.stroke();x.textAlign="left";x.fillStyle="#a8b8bf";x.font="700 20px Arial";x.fillText("MAÇIN EN YÜKSEK RATİNGİ",96,1214);x.fillStyle="#f5f8f6";x.font="800 28px Arial";x.textAlign="right";x.fillText(`${nameOf(rated.player_id)}   ${Number(rated.rating).toFixed(1)}`,984,1214)}
-  x.textAlign="center";x.fillStyle="#91a7af";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  ·  MAÇ AFİŞİ",540,1306);
+  if(rated){x.strokeStyle="#49345d";x.lineWidth=2;x.beginPath();x.moveTo(96,1170);x.lineTo(984,1170);x.stroke();x.textAlign="left";x.fillStyle="#c1afd0";x.font="700 20px Arial";x.fillText("MAÇIN EN YÜKSEK RATİNGİ",96,1214);x.fillStyle="#f5f8f6";x.font="800 28px Arial";x.textAlign="right";x.fillText(`${nameOf(rated.player_id)}   ${Number(rated.rating).toFixed(1)}`,984,1214)}
+  x.textAlign="center";x.fillStyle="#aa96bb";x.font="600 16px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  ·  MAÇ AFİŞİ",540,1306);
   return blobOf(cv);
 }
 
