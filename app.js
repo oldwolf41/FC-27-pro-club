@@ -1834,24 +1834,49 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   if(ce)throw new Error("Organizasyon bilgisi alınamadı: "+ce.message);
   const matches=[],seen=new Set();
   const addRows=rows=>(rows||[]).forEach(m=>{if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}});
-  const primary=await db.from("matches").select("id,competition_id,competition").eq("competition_id",competitionId);
+  const fields="id,competition_id,competition,raw_payload,tracker_team_id";
+  const primary=await db.from("matches").select(fields).eq("competition_id",competitionId);
   if(primary.error)throw new Error("Organizasyon maçları alınamadı: "+primary.error.message);
   addRows(primary.data);
-  // Also include legacy rows saved with the organization title; this covers older imports.
-  const byTitle=await db.from("matches").select("id,competition_id,competition").eq("competition",comp.title);
+  const byTitle=await db.from("matches").select(fields).eq("competition",comp.title);
   if(!byTitle.error)addRows((byTitle.data||[]).filter(m=>m.competition_id==null||String(m.competition_id)===String(competitionId)));
   else if(!matches.length)throw new Error("Organizasyon maçları alınamadı: "+byTitle.error.message);
-  const ids=matches.map(m=>m.id),totals=new Map();
+
+  const selected=new Set(selectedIds.map(String)),totals=new Map(),ratedMatchPlayers=new Set(),ids=matches.map(m=>m.id);
   for(let i=0;i<ids.length;i+=100){
-    const batch=ids.slice(i,i+100);
-    const {data,error}=await db.from("player_stats").select("player_id,rating,played").in("match_id",batch);
+    const {data,error}=await db.from("player_stats").select("player_id,match_id,rating,played").in("match_id",ids.slice(i,i+100));
     if(error)throw new Error("Oyuncu ratingleri alınamadı: "+error.message);
     for(const row of data||[]){
       if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
-      const id=String(row.player_id),t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
+      const id=String(row.player_id);ratedMatchPlayers.add(String(row.match_id)+"|"+id);
+      if(!selected.has(id))continue;
+      const t=totals.get(id)||{sum:0,count:0};t.sum+=Number(row.rating);t.count++;totals.set(id,t);
+    }
+  }
+
+  // Fill missing player/match ratings from the original EA payload and saved Tracker mappings.
+  const trackerIds=[...new Set(matches.map(m=>m.tracker_team_id).filter(Boolean).map(String))];
+  for(const trackerId of trackerIds){
+    const trackerMatches=matches.filter(m=>String(m.tracker_team_id)===trackerId&&m.raw_payload);
+    if(!trackerMatches.length)continue;
+    const {data:trackerTeam,error:teamError}=await db.from("tracker_teams").select("club_id").eq("id",trackerId).maybeSingle();
+    if(teamError)throw new Error("Tracker takım bilgisi alınamadı: "+teamError.message);
+    const clubId=String(trackerTeam?.club_id||"");if(!clubId)continue;
+    const {data:mappings,error:mappingError}=await db.from("tracker_player_mappings").select("tracker_player_id,player_id").eq("tracker_team_id",trackerId);
+    if(mappingError)throw new Error("Tracker oyuncu eşleştirmeleri alınamadı: "+mappingError.message);
+    const mapped=new Map((mappings||[]).map(x=>[String(x.tracker_player_id),String(x.player_id)]));
+    for(const match of trackerMatches){
+      const playerMap=match.raw_payload?.players?.[clubId]||{};
+      for(const [trackerPlayerId,p] of Object.entries(playerMap)){
+        const playerId=mapped.get(String(trackerPlayerId));
+        if(!playerId||!selected.has(playerId)||ratedMatchPlayers.has(String(match.id)+"|"+playerId))continue;
+        const rawRating=p?.rating??p?.playerRating??p?.matchRating??p?.ratingValue;
+        if(rawRating==null||String(rawRating).trim()===""||!Number.isFinite(Number(rawRating)))continue;
+        const t=totals.get(playerId)||{sum:0,count:0};t.sum+=Number(rawRating);t.count++;totals.set(playerId,t);
+      }
     }
   }
   const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
-  const values=[...new Set(selectedIds.map(String))].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
+  const values=[...selected].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
   return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title};
 }
