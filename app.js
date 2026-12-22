@@ -742,7 +742,7 @@ async function renderPlayers(){
       return `<article class="player-list-row">
         <div class="player-list-identity"><div class="player-list-number">${p.shirt_number!=null?"#"+escapeHtml(p.shirt_number):"—"}</div><div class="player-list-name"><strong>${escapeHtml(p.display_name||"Oyuncu")}</strong><small>@${escapeHtml(p.username||"—")}</small><small class="player-list-position">${escapeHtml(prefs)}</small><span class="license-badges" aria-label="Lisanslar">${licenseBadges(licenses[p.id])}</span></div></div>
         <div class="player-shirt-control">${manager?`<label>Forma no.<input type="number" min="0" max="99" inputmode="numeric" value="${p.shirt_number??""}" data-shirt-input="${p.id}" aria-label="Forma numarası"></label><button type="button" class="action-btn" data-shirt-save="${p.id}">Kaydet</button>`:`<span class="muted small">Forma #${p.shirt_number!=null?escapeHtml(p.shirt_number):"—"}</span>`}</div>
-        <div class="player-list-actions">${manager?`<button type="button" class="action-btn" data-edit-player="${p.id}">Düzenle</button><button type="button" class="delete-btn" data-delete-player="${p.id}">Sil</button>`:""}</div>
+        <div class="player-list-actions">${manager?`<button type="button" class="action-btn" data-license-player="${p.id}">Lisans</button><button type="button" class="action-btn" data-edit-player="${p.id}">Düzenle</button><button type="button" class="delete-btn" data-delete-player="${p.id}">Sil</button>`:""}</div>
       </article>`;
     }).join("");
     return `<section style="padding:4px 0 14px"><div class="row-between" style="padding:10px 0"><h3 style="margin:0">${escapeHtml(label)}</h3><span class="muted small">${grouped.get(label).length} oyuncu</span></div>${rows}</section>`;
