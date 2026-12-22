@@ -971,7 +971,7 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   ctx.fillStyle="#77909e";ctx.font="700 13px Arial";ctx.textAlign="center";ctx.fillText((teamBrand?.name||"VENOM FC")+"  •  FC 27 PRO CLUB",W/2,2350);ctx.textAlign="left";
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro görseli oluşturulamadı.")),"image/png"));
 }
-async function createLineupVideo({formation,players,lineup,title,eventType,date,ratings}){
+async function createLineupVideo({formation,players,lineup,title,eventType,notes,date,ratings}){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Tarayıcı video kaydını desteklemiyor.");
   const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
   const c=canvas.getContext("2d"),stream=canvas.captureStream(30);
@@ -1009,6 +1009,7 @@ async function createLineupVideo({formation,players,lineup,title,eventType,date,
         c.font="700 30px Arial";label(fit(p?.username?"@"+p.username:"",590),360,715,30,"#b5c7d0");
         const rating=p?ratings?.[p.id]:null;
         label(rating!=null?"ORT. RATING  "+Number(rating).toFixed(1):"RATING YOK",360,835,34,accent);
+        if(p&&notes?.[p.id]){c.font="600 25px Arial";label(fit(notes[p.id],590),360,885,25,"#b5c7d0");}
         c.globalAlpha=1;
         c.fillStyle=accent;c.fillRect(35,1170,650*(index+1)/groups.length,5);
         label(teamBrand?.name||"Venom FC",360,1240,22,accent);
@@ -1144,10 +1145,25 @@ async function renderDaySquad(){
     toast("Kadro kaydedildi ve Taktik Tahtası'na aktarıldı.");
    });
   }
+  const videoNotes={};
+  const notesButton=document.createElement("button");notesButton.className="action-btn";notesButton.textContent="Video oyuncu notları";
+  editor.querySelector("#day-video-lineup").after(notesButton);
+  notesButton.onclick=()=>{
+    const old=editor.querySelector(".video-player-notes");if(old){old.remove();return;}
+    const panel=document.createElement("div");panel.className="video-player-notes panel";
+    const heading=document.createElement("h4");heading.textContent="Video notları (isteğe bağlı)";panel.append(heading);
+    getLineup().filter(x=>x.player_id).forEach(x=>{
+      const p=players.find(p=>p.id===x.player_id);if(!p)return;
+      const label=document.createElement("label");label.textContent=(p.display_name||p.username||"Oyuncu")+" — ";
+      const input=document.createElement("input");input.maxLength=55;input.placeholder="Kısa not";input.value=videoNotes[p.id]||"";
+      input.oninput=()=>{videoNotes[p.id]=input.value};label.append(input);panel.append(label);
+    });
+    notesButton.parentElement.after(panel);
+  };
   editor.querySelector("#day-video-lineup").addEventListener("click",async()=>{
     const btn=editor.querySelector("#day-video-lineup");btn.disabled=true;btn.textContent="Video hazırlanıyor…";
     try{
-      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,date:activeComp.starts_at,ratings:await getOverallAverageRatings()});
+      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:await getOverallAverageRatings()});
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:video.type});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
