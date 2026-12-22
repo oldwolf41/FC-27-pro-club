@@ -877,7 +877,7 @@ function playerInitials(p){return (p?.display_name||p?.username||"?").split(/\s+
 function playerPrefsText(p){return [p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" / ")||"Mevki girilmemiş"}
 function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial}){
   const group=POSITION_GROUPS[pos],overlay=document.createElement("div");overlay.className="picker-overlay";
-  overlay.innerHTML=`<div class="picker-sheet" role="dialog" aria-modal="true"><div class="picker-head"><div><p class="eyebrow">${escapeHtml(POSITION_NAMES[pos]||pos)} (${pos})</p><h3>Oyuncu seç</h3></div><button type="button" class="icon-btn" data-picker-close aria-label="Kapat">✕</button></div><input class="picker-search" type="search" placeholder="Oyuncu ara…"/><div class="picker-list"></div>${onCreateTrial?`<div class="picker-trial"><label for="picker-trial-name">Deneme oyuncusu ekle · ${escapeHtml(POSITION_NAMES[pos]||pos)}</label><div class="picker-trial-row"><input id="picker-trial-name" type="text" maxlength="50" placeholder="Oyuncunun adını yaz"><button type="button" class="action-btn green" data-create-trial>Ekle</button></div></div>`:""}${currentId?'<button type="button" class="delete-btn picker-clear" data-picker-clear>Bu mevkiyi boşalt</button>':""}</div>`;
+  overlay.innerHTML=`<div class="picker-sheet" role="dialog" aria-modal="true"><div class="picker-head"><div><p class="eyebrow">${escapeHtml(POSITION_NAMES[pos]||pos)} (${pos})</p><h3>Oyuncu seç</h3></div><div class="picker-head-actions">${onCreateTrial?'<button type="button" class="action-btn green picker-trial-trigger" data-create-trial>+ Deneme ekle</button>':""}<button type="button" class="icon-btn" data-picker-close aria-label="Kapat">✕</button></div></div><input class="picker-search" type="search" placeholder="Oyuncu ara…"/><div class="picker-list"></div>${currentId?'<button type="button" class="delete-btn picker-clear" data-picker-clear>Bu mevkiyi boşalt</button>':""}</div>`;
   const list=overlay.querySelector(".picker-list"),search=overlay.querySelector(".picker-search");
   const onKey=e=>{if(e.key==="Escape")close()};
   function close(){overlay.remove();document.removeEventListener("keydown",onKey)}
@@ -891,7 +891,7 @@ function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial}){
   };
   renderList();search.addEventListener("input",renderList);
   list.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(b&&!b.disabled){onPick(b.dataset.pick);close()}});
-  const trialButton=overlay.querySelector("[data-create-trial]");trialButton?.addEventListener("click",()=>{const field=overlay.querySelector("#picker-trial-name"),name=field?.value.trim();if(!name){field?.focus();toast("Deneme oyuncusunun adını yaz.");return}const created=onCreateTrial(name,pos);if(!created)return;onPick(created.id,created);close()});
+  const trialButton=overlay.querySelector("[data-create-trial]");trialButton?.addEventListener("click",()=>{const entered=window.prompt((POSITION_NAMES[pos]||pos)+" mevkii için deneme oyuncusunun adını yaz:");const name=(entered||"").trim();if(!name)return;const created=onCreateTrial(name,pos);if(!created)return;onPick(created.id,created);close()});
   overlay.addEventListener("click",e=>{if(e.target===overlay||e.target.closest("[data-picker-close]"))close();if(e.target.closest("[data-picker-clear]")){onPick("");close()}});
   document.addEventListener("keydown",onKey);document.body.appendChild(overlay);
 }
