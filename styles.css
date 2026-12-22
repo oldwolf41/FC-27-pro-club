@@ -765,3 +765,6 @@
  .player-roster-print .player-list-name small{font-size:10px}
  .player-roster-print .player-menu-items .action-btn,.player-roster-print .player-menu-items .delete-btn{min-height:34px}
 }
+
+/* Roster filters */
+.roster-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.roster-filters input,.roster-filters select{min-width:0;max-width:100%;flex:1 1 135px}.roster-filters #roster-count{flex-basis:100%}.player-roster-print [hidden]{display:none!important}@media(max-width:600px){.roster-filters input{flex-basis:100%}.roster-filters select{flex:1 1 42%}}
