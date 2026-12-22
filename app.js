@@ -739,7 +739,7 @@ async function renderPlayers(){
   const listHtml=orderedKeys.map(label=>{
     const rows=grouped.get(label).sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>{
       const prefs=[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" · ")||"Mevki yok";
-      return `<article class="player-list-row">
+      return `<article class="player-list-row" data-roster-id="${p.id}">
         <div class="player-list-identity"><div class="player-list-number">${p.shirt_number!=null?"#"+escapeHtml(p.shirt_number):"—"}</div><div class="player-list-name"><strong>${escapeHtml(p.display_name||"Oyuncu")}</strong><small>@${escapeHtml(p.username||"—")}</small><small class="player-list-position">${escapeHtml(prefs)}</small><span class="license-badges" aria-label="Lisanslar">${licenseBadges(licenses[p.id])}</span></div></div>
         <div class="player-shirt-control">${manager?`<label>Forma no.<input type="number" min="0" max="99" inputmode="numeric" value="${p.shirt_number??""}" data-shirt-input="${p.id}" aria-label="Forma numarası"></label><button type="button" class="action-btn" data-shirt-save="${p.id}">Kaydet</button>`:`<span class="muted small">Forma #${p.shirt_number!=null?escapeHtml(p.shirt_number):"—"}</span>`}</div>
         <div class="player-list-actions">${manager?`<details class="player-menu"><summary aria-label="Oyuncu işlemleri">•••</summary><div class="player-menu-items"><button type="button" class="action-btn" data-license-player="${p.id}">Lisans</button><button type="button" class="action-btn" data-edit-player="${p.id}">Düzenle</button><button type="button" class="delete-btn" data-delete-player="${p.id}">Sil</button></div></details>`:""}</div>
@@ -755,7 +755,7 @@ async function renderPlayers(){
   filters.innerHTML='<input id="roster-search" type="search" placeholder="İsim veya kullanıcı ara" aria-label="Oyuncu ara"><select id="roster-league" aria-label="Lisans filtresi"><option value="">Tüm lisanslar</option><option value="nex">NEX</option><option value="eml">EML</option><option value="none">Lisanssız</option></select><select id="roster-position" aria-label="Mevki filtresi"><option value="">Tüm mevkiler</option>'+groupLabels.map(x=>'<option>'+escapeHtml(x)+'</option>').join("")+'</select><select id="roster-sort" aria-label="Sıralama"><option value="position">Mevkiye göre</option><option value="number">Forma numarasına göre</option><option value="name">İsme göre</option></select><span id="roster-count" class="muted small"></span>';
   rosterPanel.insertBefore(filters,rosterPanel.querySelector("section"));
   const rosterRows=[...rosterPanel.querySelectorAll(".player-list-row")];
-  rosterRows.forEach((el,i)=>{const id=el.querySelector("[data-shirt-input]")?.dataset.shirtInput; const name=el.querySelector(".player-list-name strong")?.textContent; const p=players.find(x=>(id&&x.id===id)||(!id&&(x.display_name||"Oyuncu")===name));if(p)el.dataset.rosterId=p.id;});
+  rosterRows.forEach((el,i)=>{const id=el.querySelector("[data-shirt-input]")?.dataset.shirtInput; const name=el.querySelector(".player-list-name strong")?.textContent; const p=players.find(x=>x.id===el.dataset.rosterId);if(p)el.dataset.rosterId=p.id;});
   const filterRoster=()=>{
     const q=$("roster-search").value.trim().toLocaleLowerCase("tr-TR"),league=$("roster-league").value,pos=$("roster-position").value,sort=$("roster-sort").value;
     let count=0; const sections=[...rosterPanel.querySelectorAll(":scope > section")];
@@ -1036,7 +1036,7 @@ async function renderDaySquad(){
   if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
   activeFormation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
   formationSelect.value=activeFormation;formationSelect.disabled=false;
-  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
+  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-auto-lineup" class="action-btn">Akıllı kadro öner</button><button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
   drawMatchFormation("formation-pitch",activeFormation,eligiblePlayers(),activeLineup,manager);
   drawBench(activeSubs);
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
@@ -1044,6 +1044,28 @@ async function renderDaySquad(){
 
   if(manager){
 
+   editor.querySelector("#day-auto-lineup").addEventListener("click",async()=>{
+    const button=editor.querySelector("#day-auto-lineup");button.disabled=true;
+    try{
+      const overall=await fetchOverallPlayerStats(),eligible=eligiblePlayers();
+      const used=new Set(),counts={},lineup=[];
+      const score=(p,pos)=>{
+        const prefs=[p.first_position||p.position,p.second_position,p.third_position];
+        const exact=prefs.indexOf(pos),group=POSITION_GROUPS[pos],same=prefs.some(x=>POSITION_GROUPS[x]===group);
+        const rating=overall.averages[p.id]??0;
+        return (exact===0?100:exact===1?80:exact===2?65:same?40:0)+rating;
+      };
+      for(const row of FORMATIONS[activeFormation])for(const pos of row){
+        counts[pos]=(counts[pos]||0)+1;
+        const candidates=eligible.filter(p=>!used.has(p.id)).sort((a,b)=>score(b,pos)-score(a,pos));
+        const pick=candidates[0];if(pick)used.add(pick.id);
+        lineup.push({slot_id:pos+"-"+counts[pos],position:pos,player_id:pick?.id||null});
+      }
+      const subs=eligible.filter(p=>!used.has(p.id)).sort((a,b)=>(overall.averages[b.id]??0)-(overall.averages[a.id]??0)).slice(0,3).map(p=>p.id);
+      drawMatchFormation("formation-pitch",activeFormation,eligible,lineup,true);drawBench(subs);
+      toast("Kadro önerisi hazır. Kontrol edip kaydetmeyi unutma.");
+    }catch(e){toast(e.message||"Kadro önerisi oluşturulamadı.");}finally{button.disabled=false}
+   });
    editor.querySelector("#day-save-lineup").addEventListener("click",async()=>{
     const lineup=getLineup(),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
     if(ids.some(id=>!eligiblePlayers().some(p=>p.id===id))){toast("Bu organizasyonda lisansı olmayan oyuncu var.");return}
