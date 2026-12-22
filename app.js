@@ -891,7 +891,7 @@ function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial}){
   };
   renderList();search.addEventListener("input",renderList);
   list.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(b&&!b.disabled){onPick(b.dataset.pick);close()}});
-  const trialButton=overlay.querySelector("[data-create-trial]");trialButton?.addEventListener("click",()=>{const field=overlay.querySelector("#picker-trial-name"),name=field?.value.trim();if(!name){field?.focus();toast("Deneme oyuncusunun adını yaz.");return}const created=onCreateTrial(name,pos);if(!created)return;onPick(created.id);close()});
+  const trialButton=overlay.querySelector("[data-create-trial]");trialButton?.addEventListener("click",()=>{const field=overlay.querySelector("#picker-trial-name"),name=field?.value.trim();if(!name){field?.focus();toast("Deneme oyuncusunun adını yaz.");return}const created=onCreateTrial(name,pos);if(!created)return;onPick(created.id,created);close()});
   overlay.addEventListener("click",e=>{if(e.target===overlay||e.target.closest("[data-picker-close]"))close();if(e.target.closest("[data-picker-clear]")){onPick("");close()}});
   document.addEventListener("keydown",onKey);document.body.appendChild(overlay);
 }
@@ -908,7 +908,7 @@ function drawMatchFormation(rootId,formation,players,lineup,editable,onCreateTri
   pitch.innerHTML=`${lines}<div class="fm-rows">${rows}</div><div hidden>${hidden.join("")}</div>`;
   if(editable)pitch.querySelectorAll("[data-fm-slot]").forEach(btn=>btn.addEventListener("click",()=>{
     const slotId=btn.dataset.fmSlot,current=lineupFromPitch(rootId),used=new Set(current.map(x=>x.player_id).filter(Boolean)),currentId=(current.find(x=>x.slot_id===slotId)||{}).player_id||"";
-    openPlayerPicker({pos:btn.dataset.pos,players,usedIds:used,currentId,onPick:id=>drawMatchFormation(rootId,formation,players,current.map(x=>x.slot_id===slotId?{...x,player_id:id||null}:x),true,onCreateTrial),onCreateTrial});
+    openPlayerPicker({pos:btn.dataset.pos,players,usedIds:used,currentId,onPick:(id,created)=>{const nextPlayers=created&&!players.some(p=>p.id===created.id)?[...players,created]:players;drawMatchFormation(rootId,formation,nextPlayers,current.map(x=>x.slot_id===slotId?{...x,player_id:id||null}:x),true,onCreateTrial)},onCreateTrial});
   }));
 }
 function drawFormation(formation,players,lineup,editable){
@@ -1086,14 +1086,8 @@ async function renderDaySquad(){
  ]);
  const error=rosterRes.error||compRes.error;if(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message)+'</div></div>';return}
  let licenses;try{licenses=await fetchClubLicenses()}catch(e){content.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';return}
- const players=sortPlayersByPosition(rosterRes.data||[]).map(p=>({...p,licenses:licenses[p.id]||[]})),comps=(compRes.data||[]).slice().sort((a,b)=>{const ta=a.starts_at?new Date(a.starts_at).getTime():Infinity,tb=b.starts_at?new Date(b.starts_at).getTime():Infinity;return ta-tb||String(a.title||"").localeCompare(String(b.title||""),"tr")});
- const guestKey="fc27-trial-players-v1";
- let guests=[];try{guests=JSON.parse(localStorage.getItem(guestKey)||"[]");if(!Array.isArray(guests))guests=[];}catch{}
- const persistGuests=()=>{try{localStorage.setItem(guestKey,JSON.stringify(guests));}catch{}};
- for(const comp of comps)for(const slot of (comp.squad_lineup||[]))if(slot.trial_player&&!guests.some(p=>p.id===slot.trial_player.id))guests.push(slot.trial_player);
- persistGuests();
- const addGuest=p=>{if(!players.some(x=>x.id===p.id))players.push(p)};
- guests.forEach(addGuest);
+ const players=sortPlayersByPosition(rosterRes.data||[]).map(p=>({...p,licenses:licenses[p.id]||[]})),permanentPlayers=players.slice(),comps=(compRes.data||[]).slice().sort((a,b)=>{const ta=a.starts_at?new Date(a.starts_at).getTime():Infinity,tb=b.starts_at?new Date(b.starts_at).getTime():Infinity;return ta-tb||String(a.title||"").localeCompare(String(b.title||""),"tr")});
+ // Deneme oyuncuları kalıcı oyuncu listesine eklenmez; yalnızca seçili organizasyonun kadrosunda geçici tutulur.
  if(!comps.length){content.innerHTML='<div class="panel"><h3>Kadro Hazırla</h3><div class="empty">Önce Organizasyon bölümünden bir organizasyon oluşturmalısın.</div></div>';return}
  content.innerHTML='<div class="panel day-squad-panel"><div class="day-squad-heading"><div><p class="eyebrow">TAKIM TAKTİĞİ</p><h3>Kadro Hazırla</h3><p class="muted small">Her organizasyonun formasyonu ve kadrosu ayrı kaydedilir.</p></div><span class="day-squad-mark">11 + 3</span></div><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+(c.starts_at?new Date(c.starts_at).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"})+' · ':'')+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon seç.</div></div></div>';
  const compSelect=$("day-squad-competition"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
@@ -1106,7 +1100,7 @@ async function renderDaySquad(){
  }
  const createTrialForPosition=(name,position)=>{
   const p={id:"trial-"+crypto.randomUUID(),display_name:name,username:"",first_position:position,position,trial:true,licenses:[]};
-  guests.push(p);addGuest(p);persistGuests();toast(name+" "+(POSITION_NAMES[position]||position)+" mevkiine eklendi.");return p;
+  toast(name+" "+(POSITION_NAMES[position]||position)+" mevkiine eklendi (geçici).");return p;
  };
  function drawBench(saved=[]){
   const used=new Set(lineupFromPitch().map(x=>x.player_id).filter(Boolean));
@@ -1127,6 +1121,8 @@ async function renderDaySquad(){
   activeComp=comps.find(c=>String(c.id)===String(compSelect.value));
   if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
   activeFormation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
+  players.splice(0,players.length,...permanentPlayers);
+  activeLineup.filter(slot=>slot.trial_player).forEach(slot=>{if(!players.some(p=>p.id===slot.trial_player.id))players.push({...slot.trial_player,trial:true,licenses:[]})});
   formationSelect.value=activeFormation;formationSelect.disabled=false;
   editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-auto-lineup" class="action-btn">Akıllı kadro öner</button><button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-video-lineup" class="action-btn green">Kadro videosu oluştur</button><button id="day-copy-notification" class="action-btn">Kadro bildirimi kopyala</button><button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
   drawMatchFormation("formation-pitch",activeFormation,eligiblePlayers(),activeLineup,manager,createTrialForPosition);
