@@ -971,6 +971,29 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   ctx.fillStyle="#77909e";ctx.font="700 13px Arial";ctx.textAlign="center";ctx.fillText((teamBrand?.name||"VENOM FC")+"  •  FC 27 PRO CLUB",W/2,2350);ctx.textAlign="left";
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro görseli oluşturulamadı.")),"image/png"));
 }
+async function createLineupVideo(png){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Bu tarayıcı video kaydını desteklemiyor.");
+  const bitmap=await createImageBitmap(png),canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+  const ctx=canvas.getContext("2d"),stream=canvas.captureStream(30);
+  const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime){stream.getTracks().forEach(t=>t.stop());bitmap.close();throw Error("Video formatı desteklenmiyor.");}
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[];
+  return new Promise((resolve,reject)=>{
+    let frame;const duration=8000,start=performance.now();
+    const draw=()=>{const elapsed=performance.now()-start,progress=Math.min(1,elapsed/duration);
+      ctx.fillStyle="#071521";ctx.fillRect(0,0,720,1280);
+      const scale=Math.min(720/bitmap.width,1280/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
+      ctx.globalAlpha=Math.min(1,elapsed/650);ctx.drawImage(bitmap,(720-w)/2,(1280-h)/2,w,h);ctx.globalAlpha=1;
+      ctx.fillStyle="#a8f36b";ctx.fillRect(0,1275,720*progress,5);
+      if(progress<1)frame=requestAnimationFrame(draw);else if(recorder.state==="recording")recorder.stop();
+    };
+    const cleanup=()=>{cancelAnimationFrame(frame);stream.getTracks().forEach(t=>t.stop());bitmap.close();};
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    recorder.onerror=()=>{cleanup();reject(Error("Video kaydı başarısız."))};
+    recorder.onstop=()=>{cleanup();resolve(new Blob(chunks,{type:recorder.mimeType||mime}))};
+    recorder.start();draw();
+  });
+}
 function downloadBlob(blob,filename){const link=document.createElement("a"),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function renderSquad(){
   const content=$("page-content"),manager=["captain","assistant"].includes(currentProfile.role);
@@ -1036,7 +1059,7 @@ async function renderDaySquad(){
   if(!activeComp){editor.innerHTML='<div class="empty">Organizasyon seç.</div>';formationSelect.disabled=true;return}
   activeFormation=activeComp.squad_formation||"4-3-3";activeLineup=activeComp.squad_lineup||[];activeSubs=activeComp.squad_substitutes||[];
   formationSelect.value=activeFormation;formationSelect.disabled=false;
-  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-auto-lineup" class="action-btn">Akıllı kadro öner</button><button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-copy-notification" class="action-btn">Kadro bildirimi kopyala</button><button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
+  editor.innerHTML='<div class="day-squad-meta"><div><span class="formation-pill">'+activeFormation+'</span><span class="muted small">'+escapeHtml(activeComp.title)+'</span></div><span class="muted small">İlk 11 ve yedekleri belirle</span></div><div class="day-squad-layout"><div class="day-squad-pitch"><div class="pitch-shell"><div class="pitch-goal goal-top"></div><div id="formation-pitch" class="pitch"></div><div class="pitch-goal goal-bottom"></div></div></div><div id="day-squad-bench"></div></div><div class="day-squad-actions">'+(manager?'<button id="day-auto-lineup" class="action-btn">Akıllı kadro öner</button><button id="day-save-lineup" class="action-btn green">Kadroyu kaydet</button>':'<span class="muted small">Kadro düzenleme yetkisi kaptan ve yardımcı kaptandadır.</span>')+'<button id="day-video-lineup" class="action-btn green">Kadro videosu oluştur</button><button id="day-copy-notification" class="action-btn">Kadro bildirimi kopyala</button><button id="day-download-lineup" class="action-btn">Afişi indir</button><button id="day-share-lineup" class="action-btn">WhatsApp’ta paylaş</button></div>';
   drawMatchFormation("formation-pitch",activeFormation,eligiblePlayers(),activeLineup,manager);
   drawBench(activeSubs);
   const getLineup=()=>manager?lineupFromPitch():activeLineup,getSubs=()=>Array.from(editor.querySelectorAll("[data-sub-slot]")).map(x=>x.value).filter(Boolean);
@@ -1093,6 +1116,19 @@ async function renderDaySquad(){
     toast("Kadro kaydedildi ve Taktik Tahtası'na aktarıldı.");
    });
   }
+  editor.querySelector("#day-video-lineup").addEventListener("click",async()=>{
+    const btn=editor.querySelector("#day-video-lineup");btn.disabled=true;btn.textContent="Video hazırlanıyor…";
+    try{
+      const blob=await createLineupPng(activeFormation,players,getLineup(),activeComp.starts_at,null,getSubs(),activeComp.title,await getOverallAverageRatings());
+      const video=await createLineupVideo(blob);
+      const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:video.type});
+      const panel=document.createElement("div");panel.className="day-squad-actions";
+      const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
+      share.onclick=async()=>{try{if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:activeComp.title+" kadrosu"});else downloadBlob(video,file.name);}catch(e){if(e.name!=="AbortError")toast(e.message)}};
+      const download=document.createElement("button");download.className="action-btn";download.textContent="Videoyu indir";download.onclick=()=>downloadBlob(video,file.name);
+      panel.append(share,download);btn.parentElement.after(panel);toast("Kadro videosu hazır.");
+    }catch(e){toast(e.message||"Video oluşturulamadı.");}finally{btn.disabled=false;btn.textContent="Kadro videosu oluştur";}
+  });
   editor.querySelector("#day-copy-notification").addEventListener("click",async()=>{
     const lineup=getLineup(),subs=getSubs(),counts={};
     const name=id=>{const p=players.find(x=>x.id===id);return p?.display_name||p?.username||"Belirtilmedi"};
