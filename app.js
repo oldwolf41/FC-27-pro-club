@@ -1058,6 +1058,13 @@ async function renderDaySquad(){
  const error=rosterRes.error||compRes.error;if(error){content.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(error.message)+'</div></div>';return}
  let licenses;try{licenses=await fetchClubLicenses()}catch(e){content.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';return}
  const players=sortPlayersByPosition(rosterRes.data||[]).map(p=>({...p,licenses:licenses[p.id]||[]})),comps=(compRes.data||[]).slice().sort((a,b)=>{const ta=a.starts_at?new Date(a.starts_at).getTime():Infinity,tb=b.starts_at?new Date(b.starts_at).getTime():Infinity;return ta-tb||String(a.title||"").localeCompare(String(b.title||""),"tr")});
+ const guestKey="fc27-trial-players-v1";
+ let guests=[];try{guests=JSON.parse(localStorage.getItem(guestKey)||"[]");if(!Array.isArray(guests))guests=[];}catch{}
+ const persistGuests=()=>{try{localStorage.setItem(guestKey,JSON.stringify(guests));}catch{}};
+ for(const comp of comps)for(const slot of (comp.squad_lineup||[]))if(slot.trial_player&&!guests.some(p=>p.id===slot.trial_player.id))guests.push(slot.trial_player);
+ persistGuests();
+ const addGuest=p=>{if(!players.some(x=>x.id===p.id))players.push(p)};
+ guests.forEach(addGuest);
  if(!comps.length){content.innerHTML='<div class="panel"><h3>Kadro Hazırla</h3><div class="empty">Önce Organizasyon bölümünden bir organizasyon oluşturmalısın.</div></div>';return}
  content.innerHTML='<div class="panel day-squad-panel"><div class="day-squad-heading"><div><p class="eyebrow">TAKIM TAKTİĞİ</p><h3>Kadro Hazırla</h3><p class="muted small">Her organizasyonun formasyonu ve kadrosu ayrı kaydedilir.</p></div><span class="day-squad-mark">11 + 3</span></div><div class="day-squad-selects"><label>Organizasyon<select id="day-squad-competition"><option value="">Organizasyon seç</option>'+comps.map(c=>'<option value="'+c.id+'">'+(c.starts_at?new Date(c.starts_at).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"})+' · ':'')+escapeHtml(c.title)+'</option>').join("")+'</select></label><label>Formasyon<select id="day-squad-formation" disabled>'+Object.keys(FORMATIONS).map(f=>'<option value="'+f+'">'+f+'</option>').join("")+'</select></label></div><div id="day-squad-editor"><div class="empty">Kadro hazırlamak için organizasyon seç.</div></div></div>';
  const compSelect=$("day-squad-competition"),formationSelect=$("day-squad-formation"),editor=$("day-squad-editor");
@@ -1066,7 +1073,19 @@ async function renderDaySquad(){
  function eligiblePlayers(){
   const title=String(activeComp?.title||"").toLocaleUpperCase("tr-TR");
   const league=title.includes("EML")?"eml":title.includes("NEX")?"nex":null;
-  return league?players.filter(p=>p.licenses.includes(league)):players;
+  return league?players.filter(p=>p.trial||p.licenses.includes(league)):players;
+ }
+ if(manager){
+  const tools=document.createElement("div");tools.className="day-squad-actions";
+  const add=document.createElement("button");add.className="action-btn";add.textContent="Deneme oyuncusu ekle";
+  add.onclick=()=>{
+   const name=prompt("Deneme oyuncusunun adı:");if(!name?.trim())return;
+   const pos=prompt("Mevki (GK, CB, LB, RB, CDM, CM, CAM, LM, RM, LW, RW, ST):","CM");if(!pos)return;
+   const position=pos.trim().toUpperCase();if(!POSITION_ORDER.hasOwnProperty(position)){toast("Geçerli bir mevki gir.");return;}
+   const p={id:"trial-"+crypto.randomUUID(),display_name:name.trim(),username:"",first_position:position,position,trial:true,licenses:[]};
+   guests.push(p);addGuest(p);persistGuests();toast("Deneme oyuncusu eklendi. Sahadaki mevkiye dokunup seçebilirsin.");
+  };
+  tools.append(add);editor.before(tools);
  }
  function drawBench(saved=[]){
   const used=new Set(lineupFromPitch().map(x=>x.player_id).filter(Boolean));
@@ -1129,7 +1148,7 @@ async function renderDaySquad(){
     }catch(e){toast(e.message||"Kadro önerisi oluşturulamadı.");}finally{button.disabled=false}
    });
    editor.querySelector("#day-save-lineup").addEventListener("click",async()=>{
-    const lineup=getLineup(),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
+    const lineup=getLineup().map(slot=>{const p=players.find(x=>x.id===slot.player_id);return p?.trial?{...slot,trial_player:p}:slot}),subs=getSubs(),ids=[...lineup.map(x=>x.player_id).filter(Boolean),...subs];
     if(ids.some(id=>!eligiblePlayers().some(p=>p.id===id))){toast("Bu organizasyonda lisansı olmayan oyuncu var.");return}
     if(lineup.filter(x=>x.player_id).length!==11){toast("İlk 11'deki tüm mevkileri doldur.");return}
     if(new Set(ids).size!==ids.length){toast("Bir oyuncuyu ilk 11 ve yedeklerde tekrar seçemezsin.");return}
