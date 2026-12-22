@@ -976,7 +976,7 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
   ctx.textAlign="center";ctx.fillStyle="#c18be8";ctx.font="800 17px Arial";ctx.fillText((teamBrand?.name||"VENOM FC").toUpperCase()+"  •  DAHA GÜÇLÜ BİRLİKTE",W/2,1905);
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro posteri oluşturulamadı.")),"image/png"));
 }
-async function createLineupVideo({formation,players,lineup,title,eventType,notes,date,ratings,teamRating}){
+async function createLineupVideo({formation,players,lineup,title,eventType,notes,date,ratings,teamRating,record}){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Tarayıcı video kaydını desteklemiyor.");
   const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
   const c=canvas.getContext("2d");c.scale(1.5,1.5);
@@ -1051,8 +1051,12 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
         label("İLK 11 / "+formation,360,105,24,"#fff",900);
         label(title,360,145,18,"#c7b3d8",700);
         pitch(shown,t);
-        if(final){
-          // Closing frame: keep the enlarged XI visible and place the team rating at bottom-right.
+        if(shown===groups.length){
+          // Show both league form and XI average as soon as the full lineup is on screen.
+          rounded(28,1080,252,150,20,"#100b19",accent);
+          label(league+"  •  W-D-L",154,1118,16,accent,900,220);
+          label(String(record?.w??0)+" - "+String(record?.d??0)+" - "+String(record?.l??0),154,1172,40,"#fff",900,220);
+          label((record?.matches??0)+" MAÇ",154,1208,13,"#bba8ca",800,220);
           rounded(438,1080,252,150,20,"#180c27",accent);
           label("TAKIM ORTALAMA",564,1118,15,accent,900,220);
           label("RATING",564,1140,15,accent,900,220);
@@ -1220,7 +1224,7 @@ async function renderDaySquad(){
     try{
       const orgRatings=await fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean));
       if(!orgRatings.ratedPlayers)toast("Bu organizasyonda seçili oyuncuların kayıtlı ratingi bulunamadı.");
-      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:orgRatings.averages,teamRating:orgRatings.teamRating});
+      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:orgRatings.averages,teamRating:orgRatings.teamRating,record:{...orgRatings.record,matches:orgRatings.recordMatches}});
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:ext==="mp4"?"video/mp4":"video/webm"});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
@@ -1842,7 +1846,7 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const leagueIds=[...new Set(leagueComps.map(c=>c.id))];
   const matches=[],seen=new Set();
   const addRows=rows=>(rows||[]).forEach(m=>{if(!seen.has(String(m.id))){seen.add(String(m.id));matches.push(m)}});
-  const fields="id,competition_id,competition,raw_payload,tracker_team_id";
+  const fields="id,competition_id,competition,raw_payload,tracker_team_id,goals_for,goals_against,match_type";
   if(leagueIds.length){
     const {data,error}=await db.from("matches").select(fields).eq("source","tracker").in("competition_id",leagueIds);
     if(error)throw new Error(leagueKey+" aktarılan maçları alınamadı: "+error.message);
@@ -1887,5 +1891,8 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   }
   const averages={};for(const [id,t] of totals)averages[id]=t.sum/t.count;
   const values=[...selected].map(id=>averages[id]).filter(v=>v!=null&&Number.isFinite(v));
-  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title,leagueKey};
+  const results=matches.filter(m=>m.goals_for!=null&&m.goals_against!=null&&m.match_type!=="training");
+  const record={w:0,d:0,l:0};
+  for(const m of results){const gf=Number(m.goals_for),ga=Number(m.goals_against);if(!Number.isFinite(gf)||!Number.isFinite(ga))continue;if(gf>ga)record.w++;else if(gf<ga)record.l++;else record.d++}
+  return {averages,teamRating:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,matchCount:matches.length,ratedPlayers:values.length,eventType:comp.event_type,title:comp.title,leagueKey,record,recordMatches:results.length};
 }
