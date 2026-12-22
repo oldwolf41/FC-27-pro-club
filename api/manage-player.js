@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
       const list=await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1000`,{headers});
       if(!list.ok)return res.status(502).json({error:"Lisanslar okunamadı."});
       const data=await list.json();
-      return res.status(200).json({licenses:Object.fromEntries((data.users||[]).map(u=>[u.id,Array.isArray(u.user_metadata?.club_licenses)?u.user_metadata.club_licenses:[]]))});
+      return res.status(200).json({licenses:Object.fromEntries((data.users||[]).map(u=>[u.id,Array.isArray(u.app_metadata?.club_licenses)?u.app_metadata.club_licenses:[]]))});
     }
     if(!/^[0-9a-f-]{36}$/i.test(playerId)) return res.status(400).json({error:"Oyuncu kimliği geçersiz."});
     if(String(callerRows[0].role||"").trim().toLowerCase()!=="captain") return res.status(403).json({error:`Bu işlem yalnızca kaptan rolündeki hesaba açık. Sunucudaki rolün: ${callerRows[0].role||"tanımsız"}.`});
@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
     if(body.action==="license_edit"){
       const licenses=body.licenses;
       if(!Array.isArray(licenses)||licenses.some(v=>!["eml","nex"].includes(v))||new Set(licenses).size!==licenses.length)return res.status(400).json({error:"Lisans seçimi geçersiz."});
-      const result=await fetch(`${url}/auth/v1/admin/users/${playerId}`,{method:"PUT",headers,body:JSON.stringify({user_metadata:{club_licenses:licenses}})});
+      const result=await fetch(`${url}/auth/v1/admin/users/${playerId}`,{method:"PUT",headers,body:JSON.stringify({app_metadata:{club_licenses:licenses}})});
       if(!result.ok)return res.status(502).json({error:"Lisans kaydedilemedi."});
       return res.status(200).json({ok:true,licenses});
     }
