@@ -720,6 +720,9 @@ async function fetchClubLicenses(){
  const out=await r.json();if(!r.ok)throw Error(out.error||"Lisanslar okunamadı.");return out.licenses||{};
 }
 function licenseLabel(v){return Array.isArray(v)&&v.length?v.map(x=>x.toUpperCase()).join(" / "):"Lisans yok"}
+function licenseBadges(v){
+ return Array.isArray(v)&&v.length?v.filter(x=>x==="eml"||x==="nex").map(x=>'<span class="license-crest '+x+'" title="'+x.toUpperCase()+' lisansı"><svg viewBox="0 0 44 38" aria-hidden="true"><path d="M2 3 L22 0 L42 3 L40 23 Q35 32 22 38 Q9 32 4 23Z" fill="currentColor"/><path d="M5 5 L22 3 L39 5 L37 22 Q32 29 22 34 Q12 29 7 22Z" fill="none" stroke="white" stroke-opacity=".6" stroke-width="1.2"/></svg><b>'+x.toUpperCase()+'</b></span>').join(""):'<small class="muted">Perm yok</small>';
+}
 async function renderPlayers(){
   // Oyuncu sayfasındaki yönetim işlemleri yalnızca kaptana açık.
   const manager=currentProfile?.role==="captain";
@@ -737,7 +740,7 @@ async function renderPlayers(){
     const rows=grouped.get(label).sort((a,b)=>(POSITION_ORDER[a.first_position||a.position||""]??99)-(POSITION_ORDER[b.first_position||b.position||""]??99)||String(a.display_name||a.username||"").localeCompare(String(b.display_name||b.username||""),"tr")).map(p=>{
       const prefs=[p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" · ")||"Mevki yok";
       return `<article class="player-list-row">
-        <div class="player-list-identity"><div class="player-list-number">${p.shirt_number!=null?"#"+escapeHtml(p.shirt_number):"—"}</div><div class="player-list-name"><strong>${escapeHtml(p.display_name||"Oyuncu")}</strong><small>@${escapeHtml(p.username||"—")}</small><small class="player-list-position">${escapeHtml(prefs)}</small><small>Perm: ${escapeHtml(licenseLabel(licenses[p.id]))}</small></div></div>
+        <div class="player-list-identity"><div class="player-list-number">${p.shirt_number!=null?"#"+escapeHtml(p.shirt_number):"—"}</div><div class="player-list-name"><strong>${escapeHtml(p.display_name||"Oyuncu")}</strong><small>@${escapeHtml(p.username||"—")}</small><small class="player-list-position">${escapeHtml(prefs)}</small><span class="license-badges" aria-label="Lisanslar">${licenseBadges(licenses[p.id])}</span></div></div>
         <div class="player-shirt-control">${manager?`<label>Forma no.<input type="number" min="0" max="99" inputmode="numeric" value="${p.shirt_number??""}" data-shirt-input="${p.id}" aria-label="Forma numarası"></label><button type="button" class="action-btn" data-shirt-save="${p.id}">Kaydet</button>`:`<span class="muted small">Forma #${p.shirt_number!=null?escapeHtml(p.shirt_number):"—"}</span>`}</div>
         <div class="player-list-actions">${manager?`<button type="button" class="action-btn" data-edit-player="${p.id}">Düzenle</button><button type="button" class="delete-btn" data-delete-player="${p.id}">Sil</button>`:""}</div>
       </article>`;
@@ -864,7 +867,7 @@ function openPlayerPicker({pos,players,usedIds,currentId,onPick}){
     const q=search.value.trim().toLocaleLowerCase("tr-TR");
     list.innerHTML=sorted.filter(p=>!q||(p.display_name||p.username||"").toLocaleLowerCase("tr-TR").includes(q)).map(p=>{
       const fit=playerGroups(p).has(group),taken=usedIds.has(p.id)&&p.id!==currentId;
-      return `<button type="button" class="picker-item ${p.id===currentId?"current":""}" data-pick="${p.id}" ${taken?"disabled":""}><span class="player-avatar">${escapeHtml(playerInitials(p))}</span><span class="picker-info"><b>${escapeHtml(p.display_name||p.username||"Oyuncu")}</b><small>${escapeHtml(playerPrefsText(p))}${p.licenses?" · Perm: "+escapeHtml(licenseLabel(p.licenses)):""}</small></span>${taken?'<span class="picker-tag">Kadroda</span>':fit?'<span class="picker-tag fit">Uygun</span>':""}</button>`;
+      return `<button type="button" class="picker-item ${p.id===currentId?"current":""}" data-pick="${p.id}" ${taken?"disabled":""}><span class="player-avatar">${escapeHtml(playerInitials(p))}</span><span class="picker-info"><b>${escapeHtml(p.display_name||p.username||"Oyuncu")}</b><small>${escapeHtml(playerPrefsText(p))}</small>${p.licenses?'<span class="license-badges">'+licenseBadges(p.licenses)+'</span>':""}</span>${taken?'<span class="picker-tag">Kadroda</span>':fit?'<span class="picker-tag fit">Uygun</span>':""}</button>`;
     }).join("")||'<div class="empty">Oyuncu bulunamadı.</div>';
   };
   renderList();search.addEventListener("input",renderList);
