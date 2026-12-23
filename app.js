@@ -176,7 +176,7 @@ async function shareJpeg(blob,filename,title){
  if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({title,text:title,files:[file]})}catch(err){if(err.name!=="AbortError")throw err}return}
  downloadBlob(blob,filename);toast("JPEG görsel indirildi.");
 }
-function shareWhatsAppText(message){const text=String(message||"").trim();if(!text){toast("Paylaşılacak veri bulunamadı.");return}const url="https://wa.me/?text="+encodeURIComponent(text);const win=window.open(url,"_blank","noopener,noreferrer");if(!win)window.location.href=url}
+function shareWhatsAppText(message){const text=String(message||"").trim();if(!text){toast("Paylaşılacak veri bulunamadı.");return}const url="https://wa.me/?text="+encodeURIComponent(text);const win=window.open(url,"_blank");if(win)win.opener=null;else window.location.href=url}
 async function createTournamentStagePosterJpeg(comp){
  const stages=competitionStages(comp.note),players=stages.map((stage,i)=>({name:stage,value:"AŞAMA "+(i+1)}));
  return createReportJpeg({title:comp.title||"Turnuva",subtitle:"Turnuva formatı ve aşama planı",eyebrow:"TURNUVA AŞAMALARI",metrics:[{label:"TOPLAM AŞAMA",value:stages.length},{label:"İLK AŞAMA",value:stages[0]||"Belirtilmedi"},{label:"SON AŞAMA",value:stages[stages.length-1]||"Belirtilmedi"}],players,notes:["Aşamalar organizasyon oluşturulurken belirlenen sıraya göre listelenmiştir.","FC 27 Pro Club Manager"]});
