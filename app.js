@@ -49,7 +49,7 @@ async function loadUser(){
   currentProfile=profile;
   if(profile.status!=="approved"){show("pending-screen");return}
   $("user-role").textContent=profile.role==="captain"?"KAPTAN":profile.role==="assistant"?"YARDIMCI KAPTAN":"OYUNCU";
-  document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",!["captain","assistant"].includes(profile.role)));
+  document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",profile.role!=="captain"));
   $("quick-tracker-refresh")?.classList.toggle("hidden",!["captain","assistant"].includes(profile.role));
   $("today").textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
   $("welcome-text").textContent=`Hoş geldin ${profile.display_name||user.email}`;
@@ -60,7 +60,18 @@ $("logout").addEventListener("click",logout);$("pending-logout").addEventListene
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.page)));
 document.querySelectorAll("[data-mobile-nav]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.mobileNav)));
-document.querySelector("[data-mobile-menu]")?.addEventListener("click",()=>{const sidebar=document.querySelector(".sidebar"),backdrop=$("mobile-menu-backdrop");sidebar?.classList.add("mobile-open");backdrop?.classList.add("show")});
+function closeMobileMoreMenu(){const backdrop=$("mobile-menu-backdrop"),sheet=$("mobile-more-menu");backdrop?.classList.remove("show","more-open");sheet?.classList.remove("show");}
+function openMobileMoreMenu(){
+ const sidebar=document.querySelector(".sidebar"),backdrop=$("mobile-menu-backdrop"),sheet=$("mobile-more-menu"),content=$("mobile-more-content");
+ if(!sidebar||!sheet||!content)return;
+ content.innerHTML=[...sidebar.querySelectorAll(".nav-accordion")].map(section=>section.outerHTML).join("");
+ content.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+ sheet.classList.add("show");backdrop?.classList.add("show","more-open");
+}
+document.querySelector("[data-mobile-menu]")?.addEventListener("click",openMobileMoreMenu);
+$("mobile-more-close")?.addEventListener("click",closeMobileMoreMenu);
+$("mobile-menu-backdrop")?.addEventListener("click",()=>{if($("mobile-more-menu")?.classList.contains("show"))closeMobileMoreMenu()});
+$("mobile-more-content")?.addEventListener("click",e=>{const item=e.target.closest("[data-page]");if(!item)return;closeMobileMoreMenu();renderPage(item.dataset.page)});
 async function refreshTrackerFromTopbar(){
   if(!["captain","assistant"].includes(currentProfile?.role)){toast("Tracker yenileme yalnızca takım yöneticilerine açık.");return}
   const btn=$("quick-tracker-refresh");if(!btn)return;
