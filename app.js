@@ -430,6 +430,73 @@ async function renderOrganizationPerformance(){
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
 
+
+async function renderAnalyticsCenter(){
+ const root=$("page-content");
+ root.innerHTML='<div class="empty">Analiz Merkezi hazırlanıyor…</div>';
+ try{
+  const d=await loadClubAnalytics();
+  const compMap=new Map(d.comps.map(c=>[String(c.id),c]));
+  let activeTab="overview",selectedOrg="all",sortKey="rating",sortDir=-1;
+  const tabs=[["overview","Genel Bakış"],["players","Oyuncu İstatistikleri"],["team","Takım Performansı"],["orgs","Organizasyon Raporu"]];
+  const orgOptions=d.comps.slice().sort((a,b)=>new Date(a.starts_at||0)-new Date(b.starts_at||0)).map(c=>'<option value="'+escapeHtml(String(c.id))+'">'+escapeHtml(c.title||"Organizasyon")+'</option>').join("");
+  const esc=escapeHtml;
+  const scopedMatches=()=>d.matches.filter(m=>selectedOrg==="all"||String(m.competition_id)===selectedOrg);
+  const scored=()=>scopedMatches().filter(m=>m.goals_for!==null&&m.goals_against!==null);
+  const scopedStats=()=>{const ids=new Set(scopedMatches().map(m=>String(m.id)));return d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false)};
+  const avg=arr=>arr.length?arr.reduce((n,v)=>n+v,0)/arr.length:null;
+  const ratingRows=()=>scopedStats().filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
+  const renderOverview=()=>{
+   const ms=scored(),wins=ms.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=ms.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=ms.length-wins-draws;
+   const gf=ms.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=ms.reduce((n,m)=>n+Number(m.goals_against||0),0),ratings=ratingRows(),rs=avg(ratings);
+   const stat=scopedStats(),goals=stat.reduce((n,r)=>n+(Number(r.goals)||0),0),assists=stat.reduce((n,r)=>n+(Number(r.assists)||0),0);
+   const recent=ms.slice().sort((a,b)=>new Date(b.match_date||0)-new Date(a.match_date||0)).slice(0,5);
+   const kpis=[["TAMAMLANAN MAÇ",ms.length],["GALİBİYET / BERABERLİK / MAĞLUBİYET",wins+" / "+draws+" / "+losses],["ATILAN – YENEN GOL",gf+" – "+ga],["TAKIM ORT. RATING",rs===null?"—":rs.toFixed(2)],["OYUNCU GOLÜ",goals],["ASİST",assists]];
+   return '<div class="analysis-kpis">'+kpis.map(x=>'<div><b>'+x[1]+'</b><small>'+x[0]+'</small></div>').join("")+'</div><div class="panel analytics-section"><div class="row-between"><h3>Son maçlar</h3><span class="muted small">Kaydedilmiş maçlar</span></div>'+(recent.length?'<div class="analytics-recent">'+recent.map(m=>'<div class="analytics-recent-row"><span>'+ (m.match_date?new Date(m.match_date).toLocaleDateString("tr-TR"):"Tarih yok")+'</span><b>VENOM FC</b><strong>'+m.goals_for+' – '+m.goals_against+'</strong><span>'+esc(m.opponent||"Rakip")+'</span></div>').join("")+'</div>':'<div class="empty">Bu filtrede skoru kaydedilmiş maç bulunmuyor.</div>')+'</div>';
+  };
+  const renderPlayers=()=>{
+   const rows=d.players.map(p=>{
+    const pr=scopedStats().filter(r=>r.player_id===p.id),matches=new Set(pr.map(r=>String(r.match_id)).filter(Boolean)),ratings=pr.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),ravg=avg(ratings);
+    return {p,matches:matches.size,goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:pr.reduce((n,r)=>n+(Number(r.assists)||0),0),rating:ravg};
+   });
+   const cols=[["name","OYUNCU"],["matches","MAÇ"],["goals","GOL"],["assists","ASİST"],["rating","ORT. RATING"]];
+   rows.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(sortKey==="name"){x=a.p.display_name||a.p.username||"";y=b.p.display_name||b.p.username||""}if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return (typeof x==="number"?x-y:String(x).localeCompare(String(y),"tr"))*sortDir});
+   return '<div class="panel analytics-section"><div class="row-between"><h3>Oyuncu istatistikleri</h3><span class="muted small">'+rows.length+' oyuncu</span></div><div class="table-wrap"><table class="stats-table"><thead><tr>'+cols.map(c=>'<th><button class="stats-sort-btn" data-analytics-sort="'+c[0]+'">'+c[1]+' ↕</button></th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td><button type="button" class="stats-player-link" data-player-profile="'+r.p.id+'"><strong>'+esc(r.p.display_name||r.p.username||"Oyuncu")+'</strong><small class="stats-username">'+(r.p.username?"@"+esc(r.p.username):"")+'</small></button></td><td>'+ (r.matches||"—")+'</td><td>'+ (r.matches?r.goals:"—")+'</td><td>'+ (r.matches?r.assists:"—")+'</td><td><span class="overall-rating '+(r.rating===null?"rating-none":r.rating>=8?"rating-gold":r.rating>=7?"rating-silver":"rating-bronze")+'">'+(r.rating===null?"—":r.rating.toFixed(1))+'</span></td></tr>').join(""):'<tr><td colspan="5" class="empty">Oyuncu verisi bulunamadı.</td></tr>')+'</tbody></table></div><p class="muted small">Oyuncu adına dokunarak ayrıntılı profiline geçebilirsin. Rating veya maç kaydı olmayan alanlar — olarak gösterilir.</p></div>';
+  };
+  const renderTeam=()=>{
+   const groups=[["Kaleci",["GK"]],["Defans",["CB","LB","RB"]],["Orta saha",["CDM","CM","CAM","LM","RM"]],["Forvet",["LW","RW","ST"]]];
+   const cards=groups.map(g=>{
+    const ps=d.players.filter(p=>g[1].includes(p.first_position||p.position||""));
+    const vals=ps.flatMap(p=>scopedStats().filter(r=>r.player_id===p.id&&r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)));
+    const scoredRows=ps.flatMap(p=>scopedStats().filter(r=>r.player_id===p.id));
+    const r=avg(vals),top=ps.map(p=>({p,ratings:scopedStats().filter(x=>x.player_id===p.id&&x.rating!==null).map(x=>Number(x.rating))})).filter(x=>x.ratings.length).sort((a,b)=>avg(b.ratings)-avg(a.ratings))[0];
+    return '<article class="strength-card"><div class="row-between"><h4>'+g[0]+'</h4><b>'+(r===null?"—":r.toFixed(2)+'/10')+'</b></div><div class="strength-track"><i style="width:'+(r===null?0:Math.max(0,Math.min(100,r*10)))+'%"></i></div><div class="strength-meta"><span>'+ps.length+' oyuncu</span><span>⚽ '+scoredRows.reduce((n,x)=>n+(Number(x.goals)||0),0)+' · 🎯 '+scoredRows.reduce((n,x)=>n+(Number(x.assists)||0),0)+'</span></div><small>'+(top?'En yüksek ortalama: '+esc(top.p.display_name||top.p.username||"Oyuncu")+' · '+avg(top.ratings).toFixed(2):"Yeterli rating verisi yok")+'</small></article>';
+   }).join("");
+   return '<div class="panel analytics-section"><p class="eyebrow">MEVKİ BAZLI KADRO</p><h3>Takım performansı</h3><div class="strength-grid">'+cards+'</div><p class="muted small">Mevki ortalamaları yalnızca seçili kapsamdaki kaydedilmiş oyuncu ratinglerinden hesaplanır. Mevkisi olmayan oyuncular ayrı bir güç grubuna dahil edilmez.</p></div>';
+  };
+  const renderOrgs=()=>{
+   const done=scored(),groups=selectedOrg==="all"?d.comps.map(c=>({id:String(c.id),title:c.title||"Organizasyon"})):[{id:selectedOrg,title:compMap.get(selectedOrg)?.title||"Seçili organizasyon"}];
+   const cards=groups.map(c=>{
+    const ms=done.filter(m=>String(m.competition_id)===c.id),w=ms.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,dr=ms.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,l=ms.length-w-dr,ids=new Set(ms.map(m=>String(m.id))),rs=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null).map(r=>Number(r.rating)),g=ms.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=ms.reduce((n,m)=>n+Number(m.goals_against||0),0);
+    if(!ms.length)return "";
+    return '<article class="org-performance-card"><div class="row-between"><h4>'+esc(c.title)+'</h4><strong>'+ms.length+' maç</strong></div><div class="org-result-bars"><span class="win" style="flex:'+w+'"></span><span class="draw" style="flex:'+dr+'"></span><span class="loss" style="flex:'+l+'"></span></div><div class="org-performance-meta"><span>G '+w+' · B '+dr+' · M '+l+'</span><span>Gol '+g+':'+ga+'</span><b>Rating '+(avg(rs)===null?"—":avg(rs).toFixed(2))+'</b></div></article>';
+   }).join("");
+   const loose=selectedOrg==="all"?done.filter(m=>!m.competition_id):[];
+   return '<div class="panel analytics-section"><p class="eyebrow">ORGANİZASYON RAPORU</p><h3>Organizasyon bazında sonuçlar</h3><div class="org-performance-list">'+(cards||"")+(loose.length?'<article class="org-performance-card"><h4>Organizasyona bağlanmamış maçlar</h4><strong>'+loose.length+' maç</strong></article>':"")+'</div>'+(!cards&&!loose.length?'<div class="empty">Bu filtrede tamamlanmış organizasyon maçı yok.</div>':'')+'</div>';
+  };
+  const render=()=>{
+   const view=activeTab==="overview"?renderOverview():activeTab==="players"?renderPlayers():activeTab==="team"?renderTeam():renderOrgs();
+   root.innerHTML='<div class="panel analytics-toolbar"><div class="row-between"><div><p class="eyebrow">VENOM FC · PERFORMANS</p><h3>Analiz Merkezi</h3></div><label class="analytics-filter-label">Organizasyon<select id="analytics-org-filter"><option value="all">Tüm organizasyonlar</option>'+orgOptions+'</select></label></div><div class="profile-category-tabs analytics-tabs">'+tabs.map(t=>'<button type="button" class="profile-category-tab '+(activeTab===t[0]?"active":"")+'" data-analytics-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div></div><div id="analytics-view">'+view+'</div>';
+   root.querySelector("#analytics-org-filter").value=selectedOrg;
+   root.querySelectorAll("[data-analytics-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.analyticsTab;render()}));
+   root.querySelector("#analytics-org-filter").addEventListener("change",e=>{selectedOrg=e.target.value;render()});
+   root.querySelectorAll("[data-analytics-sort]").forEach(b=>b.addEventListener("click",()=>{sortKey=b.dataset.analyticsSort;if(sortKey==="name")sortDir=1;else sortDir*=-1;render()}));
+   root.querySelectorAll("[data-player-profile]").forEach(b=>b.addEventListener("click",()=>openPlayerProfile(b.dataset.playerProfile)));
+  };
+  render();
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message||"Analiz Merkezi açılamadı.")+'</div>'}
+}
+
 async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rating,periodLabel,awardType="weekly"}){
  const W=832,H=1200,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
@@ -515,7 +582,7 @@ async function renderMediaCenter(){
 async function renderPage(page){
   currentPage=page;
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",stats:"İstatistikler",matchAnalysis:"Maç Analiz Merkezi",clubStrength:"Kulüp Güç Analizi",orgPerformance:"Organizasyon Performansı",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
+  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",analytics:"Analiz Merkezi",stats:"Analiz Merkezi",matchAnalysis:"Maç Raporu",clubStrength:"Analiz Merkezi",orgPerformance:"Analiz Merkezi",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="tacticsBoard"){await renderTacticsBoard();return}
   if(page==="approvals"){await renderApprovals();return}
@@ -525,10 +592,8 @@ async function renderPage(page){
   if(page==="matches"){await renderMatches();return}
   if(page==="league"){await renderLeagueTracking();return}
   if(page==="calendar"){await renderCalendar();return}
-  if(page==="stats"){await renderStats();return}
+  if(["analytics","stats","clubStrength","orgPerformance"].includes(page)){await renderAnalyticsCenter();return}
   if(page==="matchAnalysis"){await renderMatchAnalysis();return}
-  if(page==="clubStrength"){await renderClubStrength();return}
-  if(page==="orgPerformance"){await renderOrganizationPerformance();return}
   if(page==="mediaCenter"){await renderMediaCenter();return}
   if(page==="development"){await renderDevelopmentCenter();return}
   if(page==="compare"){await renderPlayerComparison();return}
