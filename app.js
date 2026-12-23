@@ -66,21 +66,32 @@ function openMobileMoreMenu(){
  if(!sidebar||!sheet||!content)return;
  const groups=[...sidebar.querySelectorAll(".nav-accordion")].map(section=>{
    const items=[...section.querySelectorAll(".nav-item[data-page]")].filter(item=>!item.classList.contains("hidden"));
-   if(!items.length)return "";
+   if(!items.length)return null;
    const heading=section.querySelector("summary span:nth-child(2)")?.textContent?.trim()||"MENÜ";
-   return `<section class="more-menu-group"><h3>${heading}</h3><div class="more-menu-links">${items.map(item=>{
-     const icon=item.firstChild?.textContent?.trim()||"•";
-     const label=item.querySelector("span")?.textContent?.trim()||item.textContent.trim();
-     return `<button type="button" class="more-menu-link${item.classList.contains("active")?" active":""}" data-page="${item.dataset.page}"><span class="more-menu-link-icon">${icon}</span><span>${label}</span><span class="more-menu-arrow">›</span></button>`;
-   }).join("")}</div></section>`;
- }).join("");
- content.innerHTML=groups||'<p class="muted">Menüde gösterilecek bölüm bulunamadı.</p>';
+   const icon=section.querySelector(".nav-section-icon")?.textContent?.trim()||"•";
+   return {heading,icon,items};
+ }).filter(Boolean);
+ content.innerHTML=groups.length?'<div class="more-menu-tabs" role="tablist">'+groups.map((g,i)=>'<button type="button" class="more-menu-tab'+(i===0?' active':'')+'" role="tab" aria-selected="'+(i===0?'true':'false')+'" data-menu-tab="'+i+'"><span>'+g.icon+'</span>'+g.heading+'</button>').join("")+'</div><div class="more-menu-panels">'+groups.map((g,i)=>'<section class="more-menu-panel'+(i===0?' active':'')+'" role="tabpanel" data-menu-panel="'+i+'" '+(i===0?'':'hidden')+'">'+g.items.map(item=>{
+   const icon=item.firstChild?.textContent?.trim()||"•";
+   const label=item.querySelector("span")?.textContent?.trim()||item.textContent.trim();
+   return '<button type="button" class="more-menu-link'+(item.classList.contains("active")?' active':'')+'" data-page="'+item.dataset.page+'"><span class="more-menu-link-icon">'+icon+'</span><span>'+label+'</span><span class="more-menu-arrow">›</span></button>';
+ }).join("")+'</section>').join("")+'</div>':'<p class="muted">Menüde gösterilecek bölüm bulunamadı.</p>';
  sheet.classList.add("show");backdrop?.classList.add("show","more-open");
 }
+$("mobile-menu-backdrop")?.addEventListener("click",()=>{if($("mobile-more-menu")?.classList.contains("show"))closeMobileMoreMenu()});
+$("mobile-menu-backdrop")?.addEventListener("click",()=>document.querySelector(".sidebar")?.classList.remove("mobile-open"));
 document.querySelector("[data-mobile-menu]")?.addEventListener("click",openMobileMoreMenu);
 $("mobile-more-close")?.addEventListener("click",closeMobileMoreMenu);
-$("mobile-menu-backdrop")?.addEventListener("click",()=>{if($("mobile-more-menu")?.classList.contains("show"))closeMobileMoreMenu()});
-$("mobile-more-content")?.addEventListener("click",e=>{const item=e.target.closest("[data-page]");if(!item)return;closeMobileMoreMenu();renderPage(item.dataset.page)});
+$("mobile-more-content")?.addEventListener("click",e=>{
+ const tab=e.target.closest("[data-menu-tab]");
+ if(tab){
+   const content=$("mobile-more-content"),index=tab.dataset.menuTab;
+   content.querySelectorAll("[data-menu-tab]").forEach(el=>{const active=el===tab;el.classList.toggle("active",active);el.setAttribute("aria-selected",String(active))});
+   content.querySelectorAll("[data-menu-panel]").forEach(panel=>{const active=panel.dataset.menuPanel===index;panel.hidden=!active;panel.classList.toggle("active",active)});
+   return;
+ }
+ const item=e.target.closest("[data-page]");if(!item)return;closeMobileMoreMenu();renderPage(item.dataset.page)
+});
 async function refreshTrackerFromTopbar(){
   if(!["captain","assistant"].includes(currentProfile?.role)){toast("Tracker yenileme yalnızca takım yöneticilerine açık.");return}
   const btn=$("quick-tracker-refresh");if(!btn)return;
