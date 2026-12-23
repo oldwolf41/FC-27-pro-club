@@ -59,6 +59,8 @@ async function logout(){if(db)await db.auth.signOut();currentUser=null;currentPr
 $("logout").addEventListener("click",logout);$("pending-logout").addEventListener("click",logout);
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.page)));
+document.querySelectorAll("[data-mobile-nav]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.mobileNav)));
+document.querySelector("[data-mobile-menu]")?.addEventListener("click",()=>{const sidebar=document.querySelector(".sidebar"),backdrop=$("mobile-menu-backdrop");sidebar?.classList.add("mobile-open");backdrop?.classList.add("show")});
 async function refreshTrackerFromTopbar(){
   if(!["captain","assistant"].includes(currentProfile?.role)){toast("Tracker yenileme yalnızca takım yöneticilerine açık.");return}
   const btn=$("quick-tracker-refresh");if(!btn)return;
@@ -110,18 +112,29 @@ async function renderOverview(){
   const goals=board(t=>t.g),assists=board(t=>t.a),ratings=board(t=>t.r.length?t.r.reduce((a,b)=>a+b,0)/t.r.length:0).map(x=>({...x,v:Number(x.v.toFixed(1))}));
   const activeOrganizations=organizations.filter(c=>(c.status||"active")==="active").sort((a,b)=>new Date(a.starts_at||"9999-12-31")-new Date(b.starts_at||"9999-12-31")),nextOrg=activeOrganizations[0],followingOrg=activeOrganizations[1],last5=official.slice(0,5); const remainingText=(date)=>{if(!date)return "Tarih belirlenmedi";const ms=new Date(date).getTime()-Date.now();if(!Number.isFinite(ms))return "Tarih belirlenmedi";if(ms<=0)return "Başladı";const days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),minutes=Math.floor(ms%3600000/60000);return `${days?days+" gün ":""}${hours} saat ${minutes} dk kaldı`;};
   const card=(l,v,n)=>`<div class="stat-card"><div class="stat-label">${l}</div><div class="stat-value">${v}</div><div class="stat-note">${n}</div></div>`;
-  content.innerHTML=`<div class="grid-cards">${card("Kayıtlı oyuncu",players.length,"Onaylı takım üyesi")}${card("Oynanan maç",played.length,`${matches.length-played.length} maç bekliyor`)}${card("G – B – M",`${rec.w}–${rec.d}–${rec.l}`,"Lig ve turnuva maçları")}${card("Atılan / yenen",`${gf} / ${ga}`,`Averaj ${gf-ga>0?"+":""}${gf-ga}`)}${card("Galibiyet oranı",official.length?Math.round(rec.w/official.length*100)+"%":"—","Lig ve turnuva maçları")}${card("Maç başı gol",official.length?(gf/official.length).toFixed(2):"—","Atılan gol / oynanan maç")}${card("Rating ortalaması",(st.data||[]).filter(r=>r.played!==false&&r.rating!==null).length?((st.data||[]).filter(r=>r.played!==false&&r.rating!==null).reduce((n,r)=>n+Number(r.rating),0)/(st.data||[]).filter(r=>r.played!==false&&r.rating!==null).length).toFixed(2):"—","Kaydedilmiş oyuncu ratingleri")}</div>
+  const lastMatch=official[0]||null;
+  const ratedRows=(st.data||[]).filter(r=>r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
+  const teamRating=ratedRows.length?ratedRows.reduce((n,r)=>n+Number(r.rating),0)/ratedRows.length:null;
+  const assistantTip=!played.length?"İlk maç sonuçlarını aktar; takım performansın otomatik oluşsun.":!nextOrg?"Yeni bir organizasyon planlayarak sezon takvimini güncel tut.":!ratedRows.length?"Oyuncu ratinglerini kaydet; takım gücünü daha doğru takip edebilirsin.":teamRating<7?"Son maç ratinglerini incele ve kadro tercihlerini gözden geçir.":"Takım verileri güncel. Sıradaki organizasyonun kadrosunu kontrol et.";
+  content.innerHTML='<div class="dashboard-feature-grid">'+
+   '<article class="dashboard-feature" data-open-page="matches"><span class="feature-arrow">↗</span><span class="feature-kicker">TAKVİM</span><h3>Sıradaki organizasyon</h3><strong>'+(nextOrg?escapeHtml(nextOrg.title):"Planlanmadı")+'</strong><p>'+(nextOrg?(nextOrg.starts_at?remainingText(nextOrg.starts_at):"Tarih belirlenmedi"):"Organizasyonlar bölümünden yeni kayıt oluştur.")+'</p></article>'+
+   '<article class="dashboard-feature" data-open-page="analytics"><span class="feature-arrow">↗</span><span class="feature-kicker">TAKIM PERFORMANSI</span><h3>Genel durum</h3><strong>'+(teamRating===null?"—":teamRating.toFixed(2)+" / 10")+'</strong><p>'+rec.w+'G · '+rec.d+'B · '+rec.l+'M | '+official.length+' tamamlanan maç</p></article>'+
+   '<article class="dashboard-feature" data-open-page="matchAnalysis"><span class="feature-arrow">↗</span><span class="feature-kicker">SON MAÇ</span><h3>'+(lastMatch?escapeHtml(lastMatch.opponent||"Rakip"):"Henüz maç yok")+'</h3><strong>'+(lastMatch?lastMatch.goals_for+" – "+lastMatch.goals_against:"—")+'</strong><p>'+(lastMatch?(lastMatch.match_date?new Date(lastMatch.match_date).toLocaleDateString("tr-TR"):"Tarih yok"):"Maç sonucu kaydedildiğinde burada görünür.")+'</p></article>'+
+   '<article class="dashboard-feature assistant" data-open-page="analytics"><span class="feature-arrow">✦</span><span class="feature-kicker">AKILLI ASİSTAN · ÖNERİ</span><h3>Takım için öneri</h3><strong>'+escapeHtml(assistantTip)+'</strong><p>Yalnızca kayıtlı verilere dayalı öneri sunar; kadro veya kayıtları kendiliğinden değiştirmez.</p></article>'+
+  '</div>';
+  content.innerHTML+=`
   <div class="section-grid ov-row"><div class="panel ov-hero"><p class="eyebrow">SIRADAKİ ORGANİZASYON</p>${nextOrg?`<div class="ov-next"><div><span class="event-type event-${(T[nextOrg.event_type]||"Antrenman").toLowerCase()}">${T[nextOrg.event_type]||"Organizasyon"}</span><h3>${escapeHtml(nextOrg.title)}</h3><p>${nextOrg.starts_at?displayDateTime(nextOrg.starts_at):"Tarih belirlenmedi"}</p></div><div class="ov-count"><small>KALAN SÜRE</small><strong>${remainingText(nextOrg.starts_at)}</strong></div></div>${followingOrg?`<div class="ov-next-org"><small>BİR SONRAKİ ORGANİZASYON</small><strong>${escapeHtml(followingOrg.title)}</strong></div>`:""}`:'<div class="empty">Sırada organizasyon yok.</div>'}</div><div class="panel"><h3>Son sonuçlar</h3>${last5.length?`<div class="form-strip">${last5.slice().reverse().map(m=>`<span class="form-chip ${res(m)}" title="${escapeHtml(m.opponent)} ${m.goals_for}-${m.goals_against}">${letter[res(m)]}</span>`).join("")}</div><div class="result-list">${last5.map(m=>`<div class="result-row"><span class="form-chip sm ${res(m)}">${letter[res(m)]}</span><b>${escapeHtml(m.opponent)}</b><span class="result-score">${m.goals_for} – ${m.goals_against}</span></div>`).join("")}</div>`:'<div class="empty">Skoru girilmiş lig/turnuva maçı yok.</div>'}</div></div>
   <div class="panel home-organizations"><div class="row-between"><h3>Organizasyonlar</h3><button class="action-btn" id="home-open-organizations">Hepsini gör</button></div>${organizations.length?organizations.slice(0,4).map(c=>'<div class="home-org-row"><div><b>'+escapeHtml(c.title)+'</b><small>'+(c.status==="completed"?"Tamamlandı":"Devam ediyor")+' · '+matches.filter(m=>String(m.competition_id)===String(c.id)&&m.goals_for!==null&&m.goals_against!==null).length+' maç</small></div><strong>W '+matches.filter(m=>String(m.competition_id)===String(c.id)&&m.goals_for!==null&&m.goals_against!==null&&Number(m.goals_for)>Number(m.goals_against)).length+' · D '+matches.filter(m=>String(m.competition_id)===String(c.id)&&m.goals_for!==null&&m.goals_against!==null&&Number(m.goals_for)===Number(m.goals_against)).length+' · L '+matches.filter(m=>String(m.competition_id)===String(c.id)&&m.goals_for!==null&&m.goals_against!==null&&Number(m.goals_for)<Number(m.goals_against)).length+'</strong></div>').join(""):'<div class="empty">Henüz organizasyon oluşturulmadı.</div>'}</div>
   <div class="ov-three"><div class="panel"><h3>⚽ Gol krallığı</h3>${leaderRows(goals)}</div><div class="panel"><h3>🎯 Asist krallığı</h3>${leaderRows(assists)}</div><div class="panel"><h3>⭐ Rating ortalaması</h3>${leaderRows(ratings,v=>v.toFixed(1))}</div></div>`;
   $("home-open-organizations")?.addEventListener("click",()=>renderPage("matches"));
+  content.querySelectorAll("[data-open-page]").forEach(el=>el.addEventListener("click",()=>renderPage(el.dataset.openPage)));
 }
 let teamBrand={name:"",accent:"",logo:""};
-const HEX=/^#[0-9a-f]{6}$/i,ACCENTS=["#a7f36b","#6bc4ff","#ffb35c","#ff8fc2","#c9a3ff","#ffe066"];
+const HEX=/^#[0-9a-f]{6}$/i,ACCENTS=["#b58cff","#6bc4ff","#ffb35c","#ff8fc2","#c9a3ff","#ffe066"];
 const TIERS={gold:["#f7e08a","#b88a25","#2a2007"],silver:["#eef2f5","#8996a1","#1b242b"],bronze:["#e6b184","#8a5632","#2a170a"],none:["#41545f","#1b2932","#f3f7f8"]};
 function applyBranding(){
   const r=document.documentElement.style,a=HEX.test(teamBrand.accent||"")?teamBrand.accent:"";
-  if(a){r.setProperty("--green",a);r.setProperty("--green2",`color-mix(in srgb, ${a} 78%, #000)`)}else{r.removeProperty("--green");r.removeProperty("--green2")}
+  if(a){r.setProperty("--green",a);r.setProperty("--green2",`color-mix(in srgb, ${a} 78%, #000)`)}else{r.setProperty("--green","#b58cff");r.setProperty("--green2","#895bd4")}
   document.querySelectorAll(".brand-mark").forEach(el=>{
     if((teamBrand.logo||"").startsWith("data:image/")){const img=new Image();img.alt="";img.src=teamBrand.logo;el.classList.add("has-logo");el.replaceChildren(img)}
     else{el.classList.remove("has-logo");el.textContent="27"}
@@ -136,7 +149,7 @@ function resizeLogo(file){return new Promise((res,rej)=>{
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Görsel okunamadı."))};img.src=url;
 })}
 function brandPanelHtml(){
-  const a=HEX.test(teamBrand.accent||"")?teamBrand.accent:"#a7f36b";
+  const a=HEX.test(teamBrand.accent||"")?(teamBrand.accent.toLowerCase()==="#a7f36b"?"#b58cff":teamBrand.accent):"#b58cff";
   return `<div class="panel brand-panel"><p class="eyebrow">TAKIM KİMLİĞİ</p><h3>İsim, renk ve logo</h3><form id="brand-form"><div class="brand-fields"><label>Takım adı<input id="brand-name" maxlength="30" value="${escapeHtml(teamBrand.name)}" placeholder="Takımının adı"/></label><label>Logo (kare görsel önerilir)<input id="brand-logo" type="file" accept="image/*"/></label></div><div class="brand-colors"><span>Ana renk</span>${ACCENTS.map(c=>`<button type="button" class="swatch ${c===a?"on":""}" data-accent="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}<input type="color" id="brand-accent" value="${a}"/></div><div class="brand-actions"><button class="action-btn green">Kaydet</button><button type="button" class="action-btn" id="brand-reset">Varsayılana dön</button></div></form></div>`;
 }
 function initBrandForm(){
@@ -163,6 +176,7 @@ async function shareJpeg(blob,filename,title){
  if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({title,text:title,files:[file]})}catch(err){if(err.name!=="AbortError")throw err}return}
  downloadBlob(blob,filename);toast("JPEG görsel indirildi.");
 }
+function shareWhatsAppText(message){const text=String(message||"").trim();if(!text){toast("Paylaşılacak veri bulunamadı.");return}const url="https://wa.me/?text="+encodeURIComponent(text);const win=window.open(url,"_blank","noopener,noreferrer");if(!win)window.location.href=url}
 async function createTournamentStagePosterJpeg(comp){
  const stages=competitionStages(comp.note),players=stages.map((stage,i)=>({name:stage,value:"AŞAMA "+(i+1)}));
  return createReportJpeg({title:comp.title||"Turnuva",subtitle:"Turnuva formatı ve aşama planı",eyebrow:"TURNUVA AŞAMALARI",metrics:[{label:"TOPLAM AŞAMA",value:stages.length},{label:"İLK AŞAMA",value:stages[0]||"Belirtilmedi"},{label:"SON AŞAMA",value:stages[stages.length-1]||"Belirtilmedi"}],players,notes:["Aşamalar organizasyon oluşturulurken belirlenen sıraya göre listelenmiştir.","FC 27 Pro Club Manager"]});
@@ -583,12 +597,23 @@ async function renderMediaCenter(){
   });
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
+async function renderRivalAnalysis(){
+ const root=$("page-content");root.innerHTML='<div class="empty">Rakip geçmişi hazırlanıyor…</div>';
+ try{const d=await loadClubAnalytics(),groups=new Map();
+ d.matches.filter(m=>m.goals_for!==null&&m.goals_against!==null&&m.match_type!=="training").forEach(m=>{const name=String(m.opponent||"Rakip belirtilmedi").trim(),key=name.toLocaleLowerCase("tr-TR"),g=groups.get(key)||{name,matches:[],wins:0,draws:0,losses:0,gf:0,ga:0};g.matches.push(m);g.gf+=Number(m.goals_for)||0;g.ga+=Number(m.goals_against)||0;if(Number(m.goals_for)>Number(m.goals_against))g.wins++;else if(Number(m.goals_for)===Number(m.goals_against))g.draws++;else g.losses++;groups.set(key,g)});
+ const rows=[...groups.values()].sort((x,y)=>y.matches.length-x.matches.length||x.name.localeCompare(y.name,"tr"));
+ root.innerHTML='<div class="panel"><div class="row-between"><div><p class="eyebrow">GEÇMİŞE DAYALI ANALİZ</p><h3>Rakip Analizi</h3><p class="muted small">Yalnızca uygulamaya kaydedilmiş, skoru girilmiş lig ve turnuva maçları.</p></div><button type="button" class="whatsapp-share-btn" id="rival-whatsapp-share">WhatsApp ile paylaş</button></div><div class="rival-list">'+(rows.length?rows.map(x=>'<article class="rival-row"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+x.matches.length+' karşılaşma</small></div><div class="rival-stat">'+x.wins+'<small>G</small></div><div class="rival-stat">'+x.draws+'<small>B</small></div><div class="rival-stat">'+x.losses+'<small>M</small></div><div class="rival-stat rival-extra">'+x.gf+'-'+x.ga+'<small>Gol</small></div></article>').join(""):'<div class="empty">Rakip analizi için henüz kaydedilmiş maç bulunmuyor.</div>')+'</div></div>';
+ $("rival-whatsapp-share").onclick=()=>shareWhatsAppText(["VENOM FC · RAKİP ANALİZİ",...rows.slice(0,20).map(x=>x.name+" · "+x.matches.length+" maç · "+x.wins+"G "+x.draws+"B "+x.losses+"M · Gol "+x.gf+"-"+x.ga)].join(String.fromCharCode(10)));
+ }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message||"Rakip analizi açılamadı.")+'</div>'}
+}
 async function renderPage(page){
   currentPage=page;
   $("page-content")?.classList.toggle("analytics-page",["analytics","stats","clubStrength","orgPerformance"].includes(page));
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const titles={overview:"Kulüp Ana Ekranı",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",analytics:"Analiz Merkezi",stats:"Analiz Merkezi",matchAnalysis:"Maç Raporu",clubStrength:"Analiz Merkezi",orgPerformance:"Analiz Merkezi",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
+ document.querySelectorAll("[data-mobile-nav]").forEach(b=>b.classList.toggle("active",b.dataset.mobileNav===(page==="overview"?"overview":page==="players"||page==="development"||page==="compare"?"players":page==="matches"||page==="league"||page==="calendar"||page==="matchAnalysis"?"matches":page==="analytics"||page==="rivalAnalysis"?"analytics":"")));
+  const titles={overview:"Kulüp Ana Ekranı",rivalAnalysis:"Rakip Analizi",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",analytics:"Analiz Merkezi",stats:"Analiz Merkezi",matchAnalysis:"Maç Raporu",clubStrength:"Analiz Merkezi",orgPerformance:"Analiz Merkezi",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
+  if(page==="rivalAnalysis"){await renderRivalAnalysis();return}
   if(page==="tacticsBoard"){await renderTacticsBoard();return}
   if(page==="approvals"){await renderApprovals();return}
   if(page==="tracker"){await renderTrackerSettings();return}
