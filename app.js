@@ -133,7 +133,7 @@ let teamBrand={name:"",accent:"",logo:""};
 const HEX=/^#[0-9a-f]{6}$/i,ACCENTS=["#b58cff","#6bc4ff","#ffb35c","#ff8fc2","#c9a3ff","#ffe066"];
 const TIERS={gold:["#f7e08a","#b88a25","#2a2007"],silver:["#eef2f5","#8996a1","#1b242b"],bronze:["#e6b184","#8a5632","#2a170a"],none:["#41545f","#1b2932","#f3f7f8"]};
 function applyBranding(){
-  const r=document.documentElement.style,a=HEX.test(teamBrand.accent||"")?teamBrand.accent:"";
+  const r=document.documentElement.style,a=HEX.test(teamBrand.accent||"")?(teamBrand.accent.toLowerCase()==="#a7f36b"?"#b58cff":teamBrand.accent):"";
   if(a){r.setProperty("--green",a);r.setProperty("--green2",`color-mix(in srgb, ${a} 78%, #000)`)}else{r.setProperty("--green","#b58cff");r.setProperty("--green2","#895bd4")}
   document.querySelectorAll(".brand-mark").forEach(el=>{
     if((teamBrand.logo||"").startsWith("data:image/")){const img=new Image();img.alt="";img.src=teamBrand.logo;el.classList.add("has-logo");el.replaceChildren(img)}
