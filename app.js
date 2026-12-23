@@ -64,8 +64,17 @@ function closeMobileMoreMenu(){const backdrop=$("mobile-menu-backdrop"),sheet=$(
 function openMobileMoreMenu(){
  const sidebar=document.querySelector(".sidebar"),backdrop=$("mobile-menu-backdrop"),sheet=$("mobile-more-menu"),content=$("mobile-more-content");
  if(!sidebar||!sheet||!content)return;
- content.innerHTML=[...sidebar.querySelectorAll(".nav-accordion")].map(section=>section.outerHTML).join("");
- content.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+ const groups=[...sidebar.querySelectorAll(".nav-accordion")].map(section=>{
+   const items=[...section.querySelectorAll(".nav-item[data-page]")].filter(item=>!item.classList.contains("hidden"));
+   if(!items.length)return "";
+   const heading=section.querySelector("summary span:nth-child(2)")?.textContent?.trim()||"MENÜ";
+   return `<section class="more-menu-group"><h3>${heading}</h3><div class="more-menu-links">${items.map(item=>{
+     const icon=item.firstChild?.textContent?.trim()||"•";
+     const label=item.querySelector("span")?.textContent?.trim()||item.textContent.trim();
+     return `<button type="button" class="more-menu-link${item.classList.contains("active")?" active":""}" data-page="${item.dataset.page}"><span class="more-menu-link-icon">${icon}</span><span>${label}</span><span class="more-menu-arrow">›</span></button>`;
+   }).join("")}</div></section>`;
+ }).join("");
+ content.innerHTML=groups||'<p class="muted">Menüde gösterilecek bölüm bulunamadı.</p>';
  sheet.classList.add("show");backdrop?.classList.add("show","more-open");
 }
 document.querySelector("[data-mobile-menu]")?.addEventListener("click",openMobileMoreMenu);
