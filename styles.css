@@ -802,3 +802,44 @@
  .analytics-recent-row>strong{grid-column:2;grid-row:1/3}
  .analytics-recent-row>span:last-child{grid-column:1/-1;text-align:left}
 }
+
+
+/* VENOM FC Analiz Merkezi: antrasit ve mor performans teması */
+#page-content.analytics-page{
+ --green:#b58cff;--green2:#8757d8;--panel:#171522;--panel2:#211c30;--line:#39304c;--muted:#aaa0bb;
+}
+#page-content.analytics-page .analytics-toolbar,
+#page-content.analytics-page .analytics-section,
+#page-content.analytics-page .analytics-org-summary{
+ background:linear-gradient(145deg,#191625,#211a30);
+ border:1px solid #493a62;
+ box-shadow:0 14px 36px #08051155;
+}
+#page-content.analytics-page .analytics-toolbar{position:relative;overflow:hidden}
+#page-content.analytics-page .analytics-toolbar:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#7544c7,#c3a2ff,#7544c7)}
+#page-content.analytics-page .analysis-kpis>div,
+#page-content.analytics-page .strength-card,
+#page-content.analytics-page .org-performance-card{
+ background:linear-gradient(145deg,#211b30,#171522);border-color:#403451;
+}
+#page-content.analytics-page .analysis-kpis b,
+#page-content.analytics-page .strength-card .row-between>b,
+#page-content.analytics-page .analytics-recent-row strong{color:#c4a5ff}
+#page-content.analytics-page .strength-track i{background:linear-gradient(90deg,#7544c7,#c4a5ff)}
+#page-content.analytics-page .profile-category-tab.active{background:linear-gradient(135deg,#7544c7,#9d70e8);border-color:#b58cff;color:#fff}
+#page-content.analytics-page .analytics-filter-label select{background:#171321;border-color:#493a62}
+.analytics-org-heading{padding:18px 18px 0}
+.analytics-org-heading h3{margin:3px 0 6px;font:800 22px 'Space Grotesk',sans-serif}
+.analytics-org-heading>p:last-child{margin:0;color:var(--muted);font-size:12px}
+.analytics-org-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px}
+.analytics-total-card{min-width:0}
+.analytics-total-card h4{font:800 16px 'Space Grotesk',sans-serif;letter-spacing:.3px}
+.analytics-total-matches{color:#c4a5ff;white-space:nowrap}
+.analytics-total-score{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:18px 0 13px;text-align:center}
+.analytics-total-score>div{padding:10px 5px;background:#ffffff08;border:1px solid #ffffff10;border-radius:10px}
+.analytics-total-score b{display:block;font:800 24px 'Space Grotesk',sans-serif;color:#f3edff}
+.analytics-total-score small{display:block;margin-top:3px;color:#aaa0bb;font-size:9px;font-weight:800}
+.analytics-total-card .org-result-bars{margin:12px 0}
+.analytics-total-card .org-performance-meta{margin:12px 0 0}
+.analytics-no-data{display:block;margin-top:12px;color:#aaa0bb}
+@media(max-width:760px){.analytics-org-cards{grid-template-columns:1fr;padding:10px}.analytics-org-heading{padding:15px 12px 0}.analytics-total-score b{font-size:22px}}
