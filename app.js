@@ -317,6 +317,41 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   const wins=played.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length;
   const draws=played.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length;
   const losses=played.length-wins-draws;
+  // Group-stage tournament poster: a real points summary from the club's recorded group fixtures.
+  if(comp.event_type==="tournament"&&stage==="group_stage"){
+    const gf=played.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=played.reduce((n,m)=>n+Number(m.goals_against||0),0),gd=gf-ga,pts=wins*3+draws;
+    const pending=(matches||[]).filter(m=>m.goals_for===null||m.goals_for===undefined||m.goals_against===null||m.goals_against===undefined);
+    const ordered=[...played.slice().sort((a,b)=>new Date(b.match_date)-new Date(a.match_date)),...pending.slice().sort((a,b)=>new Date(a.match_date)-new Date(b.match_date))].slice(0,5);
+    const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const x=cv.getContext("2d");
+    const bg=x.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#07070d");bg.addColorStop(.42,"#171020");bg.addColorStop(1,"#05060a");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+    const glow=x.createRadialGradient(540,370,15,540,370,650);glow.addColorStop(0,"#8d4ac044");glow.addColorStop(.65,"#4d286522");glow.addColorStop(1,"#08070d00");x.fillStyle=glow;x.fillRect(0,0,1080,1000);
+    for(let side=0;side<2;side++){const sx=side?1000:80,g=x.createRadialGradient(sx,150,4,sx,150,290);g.addColorStop(0,"#f5eaff55");g.addColorStop(1,"#b78bd000");x.fillStyle=g;x.fillRect(sx-280,0,560,650)}
+    x.fillStyle="#b77be8";x.fillRect(0,0,1080,8);x.fillRect(0,1342,1080,8);x.strokeStyle="#d9c9e333";x.lineWidth=2;x.strokeRect(32,32,1016,1286);
+    const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
+    if(logo){x.save();x.shadowColor="#b77be888";x.shadowBlur=22;x.beginPath();x.arc(112,112,55,0,Math.PI*2);x.fillStyle="#110d18";x.fill();x.lineWidth=3;x.strokeStyle="#b77be8";x.stroke();x.beginPath();x.arc(112,112,49,0,Math.PI*2);x.clip();x.drawImage(logo,63,63,98,98);x.restore()}
+    x.textAlign="left";x.fillStyle="#fbf8ff";x.font="900 40px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),620),190,105);
+    x.fillStyle="#a99daf";x.font="700 17px Arial";x.fillText("OFFICIAL CLUB  /  TOURNAMENT",192,137);
+    x.textAlign="right";x.fillStyle="#c7b5d4";x.font="700 16px Arial";x.fillText(comp.status==="completed"?"GROUP STAGE · COMPLETED":"GROUP STAGE · IN PROGRESS",1000,100);
+    x.textAlign="center";x.fillStyle="#c58af0";x.font="800 22px Arial";x.fillText(comp.status==="completed"?"GRUP AŞAMASI TAMAMLANDI":"GRUP MÜCADELESİ DEVAM EDİYOR",540,265);
+    x.fillStyle="#fff";x.font="900 76px Arial";x.fillText("GRUP PUAN DURUMU",540,365);
+    x.fillStyle="#d8cddd";x.font="700 28px Arial";x.fillText(fitCanvasText(x,comp.title||"TURNUVA",900),540,414);
+    x.fillStyle="#96899f";x.font="700 16px Arial";x.fillText("KAYITLI GRUP MAÇLARINA GÖRE VENOM FC",540,455);
+    // Standings row with the actual club totals; no opponent standings are fabricated.
+    roundRect(x,64,505,952,260,22,"#100e17","#735687");
+    x.textAlign="left";x.fillStyle="#c58af0";x.font="800 19px Arial";x.fillText("TAKIM",96,552);
+    x.fillStyle="#fff";x.font="900 30px Arial";x.fillText("VENOM FC",96,610);
+    const cols=[["O",played.length],["G",wins],["B",draws],["M",losses],["AV",gd>0?"+"+gd:String(gd)],["P",pts]];
+    cols.forEach(([label,value],i)=>{const cx=360+i*106;x.textAlign="center";x.fillStyle="#c58af0";x.font="800 18px Arial";x.fillText(label,cx,570);x.fillStyle="#fff";x.font="900 34px Arial";x.fillText(String(value),cx,625)});
+    x.fillStyle="#a99daf";x.textAlign="left";x.font="700 14px Arial";x.fillText("O: OYNANAN  ·  G: GALİBİYET  ·  B: BERABERLİK  ·  M: MAĞLUBİYET",96,700);
+    x.textAlign="right";x.fillStyle="#d8cddd";x.font="800 18px Arial";x.fillText("ATILAN "+gf+"   /   YENEN "+ga,984,740);
+    // Group fixture track: completed scores and remaining group matches are separated visually.
+    x.textAlign="left";x.fillStyle="#c58af0";x.font="800 20px Arial";x.fillText("GRUP MAÇLARI",72,825);
+    x.textAlign="right";x.fillStyle="#9f94a8";x.font="700 14px Arial";x.fillText(played.length+" SONUÇLANAN  ·  "+pending.length+" BEKLEYEN",1008,825);
+    ordered.forEach((m,i)=>{const y=855+i*76;roundRect(x,64,y,952,62,12,i%2?"#ffffff08":"#ffffff0d","#ffffff1c");x.textAlign="left";x.fillStyle="#a99daf";x.font="700 14px Arial";x.fillText("GRUP MAÇI "+String(i+1).padStart(2,"0"),88,y+25);x.fillStyle="#f8f5fb";x.font="800 20px Arial";x.fillText(fitCanvasText(x,m.opponent||"Rakip",430),88,y+49);x.textAlign="right";x.fillStyle=m.goals_for===null||m.goals_for===undefined||m.goals_against===null||m.goals_against===undefined?"#bca8ca":"#fff";x.font="900 25px Arial";x.fillText(m.goals_for===null||m.goals_for===undefined||m.goals_against===null||m.goals_against===undefined?"VS":String(m.goals_for)+" – "+String(m.goals_against),984,y+40)});
+    x.textAlign="left";x.fillStyle="#a99daf";x.font="700 14px Arial";x.fillText("PUAN: GALİBİYET 3  ·  BERABERLİK 1  ·  MAĞLUBİYET 0",72,1285);
+    x.textAlign="right";x.fillText("VENOM FC  /  PRO CLUB",1008,1285);
+    return blobOf(cv);
+  }
   const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
   const x=cv.getContext("2d");
   const bg=x.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#07070d");bg.addColorStop(.38,"#15101e");bg.addColorStop(.72,"#0b0b13");bg.addColorStop(1,"#05060a");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
