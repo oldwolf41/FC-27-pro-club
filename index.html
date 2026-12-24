@@ -85,8 +85,31 @@
     </section>
   </main>
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
-  <script src="development.js"></script>
+  <script>
+    // App.js yüklenmese veya başlatılamasa bile giriş formunun sessizce sayfayı yenilemesini engelle.
+    (() => {
+      const form = document.getElementById("auth-form");
+      const message = document.getElementById("auth-message");
+      window.addEventListener("error", (event) => {
+        if (message && event.target?.tagName === "SCRIPT") {
+          message.textContent = "Uygulama dosyası yüklenemedi. Sayfayı tamamen yenileyip tekrar dene.";
+        } else if (message && event.message) {
+          message.textContent = "Uygulama başlatılamadı: " + event.message;
+        }
+      }, true);
+      window.addEventListener("unhandledrejection", (event) => {
+        if (message) message.textContent = "Beklenmeyen uygulama hatası: " + (event.reason?.message || String(event.reason));
+      });
+      form?.addEventListener("submit", (event) => {
+        if (form.dataset.authHandlerReady !== "true") {
+          event.preventDefault();
+          if (message) message.textContent = "Giriş modülü başlatılamadı. Uygulama dosyası yüklenirken hata oluştu; güncel sürümü açmayı dene.";
+        }
+      }, true);
+    })();
+  </script>
+  <script src="app.js?v=login-fix-20261225"></script>
+  <script src="development.js?v=login-fix-20261225"></script>
 
   <script>
     // Mobilde masaüstüyle aynı açılır kulüp menüsünü kullan.
