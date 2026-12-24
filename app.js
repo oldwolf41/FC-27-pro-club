@@ -1059,18 +1059,19 @@ function syncLineupOptions(rootId="formation-pitch"){
 }
 function playerInitials(p){return (p?.display_name||p?.username||"?").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}
 function playerPrefsText(p){return [p.first_position||p.position,p.second_position,p.third_position].filter(Boolean).map(x=>POSITION_NAMES[x]||x).join(" / ")||"Mevki girilmemiş"}
-function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial}){
+function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial,preferredIds=new Set()}){
   const group=POSITION_GROUPS[pos],overlay=document.createElement("div");overlay.className="picker-overlay";
   overlay.innerHTML=`<div class="picker-sheet" role="dialog" aria-modal="true"><div class="picker-head"><div><p class="eyebrow">${escapeHtml(POSITION_NAMES[pos]||pos)} (${pos})</p><h3>Oyuncu seç</h3></div><div class="picker-head-actions">${onCreateTrial?'<button type="button" class="action-btn green picker-trial-trigger" data-create-trial>+ Deneme ekle</button>':""}<button type="button" class="icon-btn" data-picker-close aria-label="Kapat">✕</button></div></div><input class="picker-search" type="search" placeholder="Oyuncu ara…"/><div class="picker-list"></div>${currentId?'<button type="button" class="delete-btn picker-clear" data-picker-clear>Bu mevkiyi boşalt</button>':""}</div>`;
   const list=overlay.querySelector(".picker-list"),search=overlay.querySelector(".picker-search");
   const onKey=e=>{if(e.key==="Escape")close()};
   function close(){overlay.remove();document.removeEventListener("keydown",onKey)}
-  const sorted=sortPlayersByPosition(players).sort((a,b)=>(playerGroups(b).has(group)-playerGroups(a).has(group)));
+  const preferred=preferredIds instanceof Set?preferredIds:new Set(preferredIds||[]);
+  const sorted=sortPlayersByPosition(players).sort((a,b)=>(Number(preferred.has(b.id))-Number(preferred.has(a.id)))||(playerGroups(b).has(group)-playerGroups(a).has(group)));
   const renderList=()=>{
     const q=search.value.trim().toLocaleLowerCase("tr-TR");
     list.innerHTML=sorted.filter(p=>!q||(p.display_name||p.username||"").toLocaleLowerCase("tr-TR").includes(q)).map(p=>{
       const fit=playerGroups(p).has(group),taken=usedIds.has(p.id)&&p.id!==currentId;
-      return `<button type="button" class="picker-item ${p.id===currentId?"current":""}" data-pick="${p.id}" ${taken?"disabled":""}><span class="player-avatar">${escapeHtml(playerInitials(p))}</span><span class="picker-info"><b>${escapeHtml(p.display_name||p.username||"Oyuncu")}</b><small>${escapeHtml(playerPrefsText(p))}</small>${p.licenses?'<span class="license-badges">'+licenseBadges(p.licenses)+'</span>':""}</span>${taken?'<span class="picker-tag">Kadroda</span>':fit?'<span class="picker-tag fit">Uygun</span>':""}</button>`;
+      return `<button type="button" class="picker-item ${p.id===currentId?"current":""}" data-pick="${p.id}" ${taken?"disabled":""}><span class="player-avatar">${escapeHtml(playerInitials(p))}</span><span class="picker-info"><b>${escapeHtml(p.display_name||p.username||"Oyuncu")}</b><small>${escapeHtml(playerPrefsText(p))}</small>${p.licenses?'<span class="license-badges">'+licenseBadges(p.licenses)+'</span>':""}</span>${preferred.has(p.id)?'<span class="picker-tag tracker-match-player">✓ Bu maçta oynadı</span>':taken?'<span class="picker-tag">Kadroda</span>':fit?'<span class="picker-tag fit">Uygun</span>':""}</button>`;
     }).join("")||'<div class="empty">Oyuncu bulunamadı.</div>';
   };
   renderList();search.addEventListener("input",renderList);
@@ -1079,7 +1080,7 @@ function openPlayerPicker({pos,players,usedIds,currentId,onPick,onCreateTrial}){
   overlay.addEventListener("click",e=>{if(e.target===overlay||e.target.closest("[data-picker-close]"))close();if(e.target.closest("[data-picker-clear]")){onPick("");close()}});
   document.addEventListener("keydown",onKey);document.body.appendChild(overlay);
 }
-function drawMatchFormation(rootId,formation,players,lineup,editable,onCreateTrial){
+function drawMatchFormation(rootId,formation,players,lineup,editable,onCreateTrial,preferredIds=new Set()){
   const pitch=$(rootId),saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id||""])),counts={},hidden=[];
   const lines='<svg class="fm-lines" viewBox="0 0 100 124" aria-hidden="true"><rect x="3" y="3" width="94" height="118" rx="1.5"/><line x1="3" y1="62" x2="97" y2="62"/><circle cx="50" cy="62" r="11"/><circle class="dot" cx="50" cy="62" r="0.9"/><rect x="24" y="3" width="52" height="19"/><rect x="37" y="3" width="26" height="7"/><rect x="24" y="102" width="52" height="19"/><rect x="37" y="114" width="26" height="7"/><path d="M41 22a10 10 0 0 0 18 0"/><path d="M41 102a10 10 0 0 1 18 0"/></svg>';
   const rows=FORMATIONS[formation].map(row=>`<div class="fm-row">${row.map(pos=>{
@@ -1092,7 +1093,7 @@ function drawMatchFormation(rootId,formation,players,lineup,editable,onCreateTri
   pitch.innerHTML=`${lines}<div class="fm-rows">${rows}</div><div hidden>${hidden.join("")}</div>`;
   if(editable)pitch.querySelectorAll("[data-fm-slot]").forEach(btn=>btn.addEventListener("click",()=>{
     const slotId=btn.dataset.fmSlot,current=lineupFromPitch(rootId),used=new Set(current.map(x=>x.player_id).filter(Boolean)),currentId=(current.find(x=>x.slot_id===slotId)||{}).player_id||"";
-    openPlayerPicker({pos:btn.dataset.pos,players,usedIds:used,currentId,onPick:(id,created)=>{const nextPlayers=created&&!players.some(p=>p.id===created.id)?[...players,created]:players;drawMatchFormation(rootId,formation,nextPlayers,current.map(x=>x.slot_id===slotId?{...x,player_id:id||null}:x),true,onCreateTrial)},onCreateTrial});
+    openPlayerPicker({pos:btn.dataset.pos,players,usedIds:used,currentId,preferredIds,onPick:(id,created)=>{const nextPlayers=created&&!players.some(p=>p.id===created.id)?[...players,created]:players;drawMatchFormation(rootId,formation,nextPlayers,current.map(x=>x.slot_id===slotId?{...x,player_id:id||null}:x),true,onCreateTrial,preferredIds)},onCreateTrial});
   }));
 }
 function drawFormation(formation,players,lineup,editable){
@@ -1932,7 +1933,8 @@ async function renderTrackerSettings(){
     </article>`).join("")}</div>`;
     const updateTrackerLineup=(m,i)=>{
       m.selectedLineup=buildTrackerSuggestedLineup(m,m.selectedFormation,roster);
-      drawMatchFormation("tracker-lineup-"+i,m.selectedFormation,roster,m.selectedLineup,true);
+      const matchRosterIds=new Set((m.players||[]).filter(p=>p.mappedPlayerId).map(p=>p.mappedPlayerId));
+      drawMatchFormation("tracker-lineup-"+i,m.selectedFormation,roster,m.selectedLineup,true,null,matchRosterIds);
       const status=$("tracker-position-status-"+i);
       if(status)status.textContent=`Otomatik yerleşen: ${m.autoPositioned} · Mevkisi tanınmayan: ${m.positionUnknown} · Yerleşemeyen: ${m.positionUnmatched}`;
       const pitch=$("tracker-lineup-"+i);
