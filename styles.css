@@ -408,6 +408,7 @@
 .tracker-lineup-details[open] .tracker-lineup-chevron{transform:rotate(180deg)}
 .tracker-lineup-content{padding:4px 14px 14px;border-top:1px solid var(--line)}
 .tracker-lineup-content>.row-between{align-items:center;gap:12px}
+.picker-tag.tracker-match-player{background:#173d32;border:1px solid #42c98a;color:#8cf0bd;font-weight:800;white-space:nowrap}.picker-item:has(.tracker-match-player){border-color:#347d60;background:linear-gradient(100deg,#15352d,#172630)}
 .tracker-lineup-content>.row-between h4{margin:10px 0}
 .tracker-lineup-content label{margin:8px 0}
 @media(max-width:620px){.tracker-lineup-details>summary{padding:13px 12px}.tracker-lineup-hint{font-size:10px}.tracker-lineup-content{padding:4px 8px 10px}}
