@@ -2,7 +2,8 @@
 const SUPABASE_URL = "https://ihdnvvrlaoucpdcxivll.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImloZG52dnJsYW91Y3BkY3hpdmxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NTQ0NzIsImV4cCI6MjExMTMzMDQ3Mn0.VA0g-tXZqGInsGwODU9jxxFdnLysNPTFKcOCo6hO0_8";
 const configured = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.startsWith("ey");
-const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const supabaseSdkReady = !!window.supabase?.createClient;
+const db = configured && supabaseSdkReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 const $ = (id) => document.getElementById(id);
 let mode = "login", currentUser = null, currentProfile = null, currentPage = "overview";
@@ -17,7 +18,7 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setM
 
 $("auth-form").addEventListener("submit",async e=>{
   e.preventDefault();
-  if(!db){$("auth-message").textContent="Önce README dosyasındaki Supabase kurulumunu tamamlamalısın.";return}
+  if(!db){$("auth-message").textContent=!supabaseSdkReady?"Giriş servisi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.":"Supabase bağlantı ayarları eksik.";return}
   const rawIdentifier=$("username").value.trim(), password=$("password").value, name=$("player-name").value.trim();
   const identity=rawIdentifier.includes("@")?rawIdentifier.toLowerCase():normalizeUsername(rawIdentifier);
   if(mode==="signup" && rawIdentifier.includes("@")){$("auth-message").textContent="Kayıt için e-posta değil kullanıcı adı yazmalısın.";return}
@@ -2062,11 +2063,13 @@ async function renderTrackerSettings(){
     toast("Tracker takımı değiştirildi.");await renderTrackerSettings();
   }));
 }
-if(configured){
+if(db){
   // Giriş submit işlemi oturumu kendisi yönetir. SIGNED_IN olayından ikinci
   // bir loadUser çağrısı başlatmak mobil tarayıcıda yarış durumuna yol açabiliyor.
   // Sayfa yenilendiğinde mevcut oturumu yalnızca burada geri yükle.
   db.auth.getSession().then(({data,error})=>{if(error){console.error("Oturum kontrolü:",error);return}if(data.session?.user)loadUser(data.session.user).catch(e=>{console.error("Kayıtlı oturum açılamadı:",e);$("auth-message").textContent=e.message})});
+}else if(!supabaseSdkReady){
+  $("auth-message").textContent="Giriş servisi yüklenemedi. Sayfayı yenileyip tekrar dene.";
 }else{
   $("auth-message").textContent="Kurulum için proje klasöründeki README dosyasını takip et.";
 }
