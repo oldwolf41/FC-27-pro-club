@@ -276,7 +276,7 @@ async function createPlayerCardPng(p,t){
   return blobOf(cv);
 }
 async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
-  const result=tournamentResult(comp.note),isChampion=result?.code==="champion";
+  const result=tournamentResult(comp.note),isChampion=result?.code==="champion",medalColor=isChampion?"#f1c75b":result?.code==="runner_up"?"#c9d0dc":["finalist","semi_final","quarter_final"].includes(result?.code)?"#c58a56":"#aeb6c4";
 
   const played=(matches||[]).filter(m=>m.goals_for!==null&&m.goals_against!==null);
   const wins=played.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length;
@@ -299,7 +299,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   if(logo){x.save();x.beginPath();x.arc(105,92,42,0,Math.PI*2);x.clip();x.drawImage(logo,63,50,84,84);x.restore()}
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 31px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),780),180,83);
   x.fillStyle="#eee5ff";x.font="700 21px Arial";x.fillText(fitCanvasText(x,competitionStages(comp.note).length?"AŞAMALAR: "+competitionStages(comp.note).join("  ·  "):"ORGANİZASYON SONUÇLARI",850),180,119);
-  x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);\n  if(result){const medalX=930,medalY=175;x.save();x.fillStyle="#d6a53b";x.beginPath();x.moveTo(medalX-20,medalY-18);x.lineTo(medalX-2,medalY+16);x.lineTo(medalX+10,medalY+16);x.lineTo(medalX+28,medalY-18);x.fill();x.fillStyle=isChampion?"#f6d46e":"#c7cbd3";x.beginPath();x.arc(medalX+4,medalY+35,34,0,Math.PI*2);x.fill();x.strokeStyle="#fff0b0";x.lineWidth=5;x.stroke();x.fillStyle="#6a4308";x.font="800 28px Arial";x.textAlign="center";x.fillText(isChampion?"★":"◆",medalX+4,medalY+45);x.restore();x.textAlign="left";x.fillStyle=isChampion?"#f6d46e":"#eee5ff";x.font="800 29px Arial";x.fillText(fitCanvasText(x,result.label.toLocaleUpperCase("tr-TR"),700),64,285);}
+  x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);\n  if(result){const medalX=930,medalY=175;x.save();x.fillStyle=medalColor;x.beginPath();x.moveTo(medalX-20,medalY-18);x.lineTo(medalX-2,medalY+16);x.lineTo(medalX+10,medalY+16);x.lineTo(medalX+28,medalY-18);x.fill();x.fillStyle=medalColor;x.beginPath();x.arc(medalX+4,medalY+35,34,0,Math.PI*2);x.fill();x.strokeStyle=isChampion?"#fff0b0":"#e7e9ef";x.lineWidth=5;x.stroke();x.fillStyle=isChampion?"#6a4308":"#3a3b42";x.font="800 28px Arial";x.textAlign="center";x.fillText(isChampion?"★":"◆",medalX+4,medalY+45);x.restore();x.textAlign="left";x.fillStyle=isChampion?"#f6d46e":"#eee5ff";x.font="800 29px Arial";x.fillText(fitCanvasText(x,result.label.toLocaleUpperCase("tr-TR"),700),64,285);}
   x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
   roundRect(x,64,result?320:278,952,148,22,isChampion?"#38290e":"#271b37",isChampion?"#b58a32":"#59446b");
   x.textAlign="left";x.fillStyle="#e9baff";x.font="800 18px Arial";x.fillText("🏆 ORGANİZASYON MVP",96,result?358:316);
