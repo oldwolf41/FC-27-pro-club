@@ -61,7 +61,12 @@ async function loadUser(){
     $("quick-tracker-refresh")?.classList.toggle("hidden",!["captain","assistant"].includes(profile.role));
     $("today").textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
     $("welcome-text").textContent=`Hoş geldin ${profile.display_name||user.email}`;
-    await loadBranding();show("dashboard-screen");await renderPage("overview");await refreshPendingCount();
+    // Oturum ve onaylı profil doğrulandı: menüyü bekletmeden aç.
+    // Marka/ana sayfa verilerindeki bir hata giriş ekranında takılı kalmaya neden olmamalı.
+    show("dashboard-screen");
+    try{await loadBranding()}catch(err){console.error("Marka bilgileri yüklenemedi:",err);toast("Menü açıldı; takım görünümü yüklenirken sorun oluştu: "+err.message)}
+    try{await renderPage("overview")}catch(err){console.error("Ana sayfa yüklenemedi:",err);toast("Menü açıldı; ana sayfa verileri yüklenemedi: "+err.message)}
+    try{await refreshPendingCount()}catch(err){console.error("Bekleyen kullanıcı sayısı alınamadı:",err)}
   })();
   try{return await loadUserPromise}finally{loadUserPromise=null}
 }
