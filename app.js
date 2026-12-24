@@ -34,14 +34,17 @@ $("auth-form").addEventListener("submit",async e=>{
       if(data.session){await loadUser()}
       else $("auth-message").textContent="Kayıt tamamlanmadı. Supabase Email sağlayıcısının açık ve Confirm email ayarının kapalı olduğunu kontrol et.";
     }else{
-      const {data,error}=await db.auth.signInWithPassword({email,password});
+      $("auth-message").textContent="Giriş bilgileri doğrulanıyor…";
+      const {data,error}=await Promise.race([
+        db.auth.signInWithPassword({email,password}),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("Giriş sunucusu 15 saniye içinde yanıt vermedi. İnternet bağlantısını kontrol edip tekrar dene.")),15000))
+      ]);
       if(error)throw error;
-      if(!data?.session || !data?.user)throw new Error("Giriş doğrulandı ancak kullanıcı oturumu alınamadı. Tekrar deneyip sonucu bildir.");
-      // Supabase giriş yanıtındaki doğrulanmış kullanıcıyı doğrudan kullan.
-      // getUser() ile hemen yeniden doğrulama bazı mobil/PWA oturumlarında boş dönebiliyor.
+      if(!data?.session || !data?.user)throw new Error("Giriş doğrulandı ancak oturum bilgisi alınamadı.");
+      $("auth-message").textContent="Hesap bulundu. VENOM FC üyelik kaydı kontrol ediliyor…";
       await loadUser(data.user);
     }
-  }catch(err){$("auth-message").textContent=err.message}
+  }catch(err){console.error("Giriş akışı hatası:",err);$("auth-message").textContent=err?.message||"Giriş sırasında bilinmeyen bir hata oluştu."}
   finally{$("auth-submit").disabled=false}
 });
 
@@ -56,8 +59,12 @@ async function loadUser(userHint=null){
       user=sessionUser;
     }
     if(!user){currentUser=null;currentProfile=null;show("auth-screen");throw new Error("Giriş sonrası oturum bulunamadı. Tarayıcı oturumu kaydedemedi.");}
-    const {data:profile,error:profileError}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
-    if(profileError)throw new Error("Giriş başarılı ancak oyuncu profili okunamadı: "+profileError.message);
+    $("auth-message").textContent="Üyelik bilgileri okunuyor…";
+    const {data:profile,error:profileError}=await Promise.race([
+      db.from("profiles").select("*").eq("id",user.id).maybeSingle(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Giriş başarılı ancak VENOM FC üyelik sorgusu 15 saniyede yanıt vermedi. Bu bir profil/veritabanı bağlantı sorunu.")),15000))
+    ]);
+    if(profileError)throw new Error("Giriş başarılı ancak VENOM FC üyelik kaydı okunamadı: "+profileError.message);
     currentUser=user;
     if(!profile){currentProfile=null;show("pending-screen");return}
     currentProfile=profile;
@@ -2041,7 +2048,9 @@ async function renderTrackerSettings(){
   }));
 }
 if(configured){
-  db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!currentUser){setTimeout(()=>loadUser(session.user).catch(e=>{console.error("Oturum açılış olayı:",e);$("auth-message").textContent=e.message}),0)}});
+  // Giriş submit işlemi oturumu kendisi yönetir. SIGNED_IN olayından ikinci
+  // bir loadUser çağrısı başlatmak mobil tarayıcıda yarış durumuna yol açabiliyor.
+  // Sayfa yenilendiğinde mevcut oturumu yalnızca burada geri yükle.
   db.auth.getSession().then(({data,error})=>{if(error){console.error("Oturum kontrolü:",error);return}if(data.session?.user)loadUser(data.session.user).catch(e=>{console.error("Kayıtlı oturum açılamadı:",e);$("auth-message").textContent=e.message})});
 }else{
   $("auth-message").textContent="Kurulum için proje klasöründeki README dosyasını takip et.";
