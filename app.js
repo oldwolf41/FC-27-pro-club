@@ -276,6 +276,8 @@ async function createPlayerCardPng(p,t){
   return blobOf(cv);
 }
 async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
+  const result=tournamentResult(comp.note),isChampion=result?.code==="champion";
+
   const played=(matches||[]).filter(m=>m.goals_for!==null&&m.goals_against!==null);
   const wins=played.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length;
   const draws=played.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length;
@@ -290,23 +292,23 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   });
   const height=580+rows.reduce((n,r)=>n+r.height+16,0)+90;
   const cv=document.createElement("canvas");cv.width=1080;cv.height=height;
-  const x=cv.getContext("2d"),accent="#c026ff";
-  const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,"#090611");bg.addColorStop(.55,"#1c102c");bg.addColorStop(1,"#080610");x.fillStyle=bg;x.fillRect(0,0,1080,height);
-  x.fillStyle="#e9baff";x.fillRect(0,0,1080,12);
+  const x=cv.getContext("2d"),accent=isChampion?"#e8b84f":"#c026ff";
+  const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,isChampion?"#100d05":"#090611");bg.addColorStop(.55,isChampion?"#30220b":"#1c102c");bg.addColorStop(1,"#080610");x.fillStyle=bg;x.fillRect(0,0,1080,height);
+  x.fillStyle=accent;x.fillRect(0,0,1080,12);
   const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
   if(logo){x.save();x.beginPath();x.arc(105,92,42,0,Math.PI*2);x.clip();x.drawImage(logo,63,50,84,84);x.restore()}
   x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 31px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),780),180,83);
   x.fillStyle="#eee5ff";x.font="700 21px Arial";x.fillText(fitCanvasText(x,competitionStages(comp.note).length?"AŞAMALAR: "+competitionStages(comp.note).join("  ·  "):"ORGANİZASYON SONUÇLARI",850),180,119);
-  x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
+  x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);\n  if(result){const medalX=930,medalY=175;x.save();x.fillStyle="#d6a53b";x.beginPath();x.moveTo(medalX-20,medalY-18);x.lineTo(medalX-2,medalY+16);x.lineTo(medalX+10,medalY+16);x.lineTo(medalX+28,medalY-18);x.fill();x.fillStyle=isChampion?"#f6d46e":"#c7cbd3";x.beginPath();x.arc(medalX+4,medalY+35,34,0,Math.PI*2);x.fill();x.strokeStyle="#fff0b0";x.lineWidth=5;x.stroke();x.fillStyle="#6a4308";x.font="800 28px Arial";x.textAlign="center";x.fillText(isChampion?"★":"◆",medalX+4,medalY+45);x.restore();x.textAlign="left";x.fillStyle=isChampion?"#f6d46e":"#eee5ff";x.font="800 29px Arial";x.fillText(fitCanvasText(x,result.label.toLocaleUpperCase("tr-TR"),700),64,285);}
   x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,64,278,952,148,22,"#271b37","#59446b");
-  x.textAlign="left";x.fillStyle="#e9baff";x.font="800 18px Arial";x.fillText("🏆 ORGANİZASYON MVP",96,316);
-  x.fillStyle="#fff";x.font="800 36px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",610),96,365);
-  x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText("ORGANİZASYON RATING ORTALAMASI",96,397);
-  roundRect(x,790,320,170,76,18,"#38234c");
-  x.textAlign="center";x.fillStyle="#e9baff";x.font="800 30px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",875,369);
-  x.fillStyle="#f1e8ff";x.font="700 16px Arial";x.fillText((mvpRank?.count||0)+" MAÇ",875,387);
-  let y=450;
+  roundRect(x,64,result?320:278,952,148,22,isChampion?"#38290e":"#271b37",isChampion?"#b58a32":"#59446b");
+  x.textAlign="left";x.fillStyle="#e9baff";x.font="800 18px Arial";x.fillText("🏆 ORGANİZASYON MVP",96,result?358:316);
+  x.fillStyle="#fff";x.font="800 36px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",610),96,result?407:365);
+  x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText("ORGANİZASYON RATING ORTALAMASI",96,result?439:397);
+  roundRect(x,790,result?362:320,170,76,18,isChampion?"#59400f":"#38234c");
+  x.textAlign="center";x.fillStyle="#e9baff";x.font="800 30px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",875,result?411:369);
+  x.fillStyle="#f1e8ff";x.font="700 16px Arial";x.fillText((mvpRank?.count||0)+" MAÇ",875,result?429:387);
+  let y=result?500:450;
   rows.forEach(({match,scorers,best,height:cardH})=>{
     roundRect(x,y,952,cardH,18,"#21162f","#49345d");
     const won=Number(match.goals_for)>Number(match.goals_against),draw=Number(match.goals_for)===Number(match.goals_against);
@@ -715,6 +717,10 @@ const POSITION_GROUPS={GK:"Kaleci",CB:"Defans",LB:"Defans",RB:"Defans",CDM:"Orta
 function playerGroups(player){return new Set([player.first_position,player.second_position,player.third_position,player.position].filter(Boolean).map(pos=>POSITION_GROUPS[pos]).filter(Boolean))}
 const EVENT_TYPES={leave:"İzin",league:"Lig",tournament:"Turnuva",training:"Antrenman"};
 const TOURNAMENT_STAGE_MARKER="[[FC27_STAGES:";
+const TOURNAMENT_RESULT_MARKER="[[FC27_RESULT:";
+function tournamentResult(note){const raw=String(note||""),i=raw.indexOf(TOURNAMENT_RESULT_MARKER);if(i<0)return null;const end=raw.indexOf("]]",i);if(end<0)return null;try{return JSON.parse(decodeURIComponent(raw.slice(i+TOURNAMENT_RESULT_MARKER.length,end)))}catch{return null}}
+function withTournamentResult(note,result){const raw=String(note||"");const i=raw.indexOf(TOURNAMENT_RESULT_MARKER);const clean=(i<0?raw:raw.slice(0,i)).trim();return clean+(result?"\\n"+TOURNAMENT_RESULT_MARKER+encodeURIComponent(JSON.stringify(result))+"]]":"")}
+
 function competitionStages(note){const raw=String(note||""),i=raw.indexOf(TOURNAMENT_STAGE_MARKER);if(i<0)return [];const end=raw.indexOf("]]",i);if(end<0)return [];try{const v=JSON.parse(decodeURIComponent(raw.slice(i+TOURNAMENT_STAGE_MARKER.length,end)));return Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[]}catch{return []}}
 function cleanCompetitionNote(note){const raw=String(note||""),i=raw.indexOf(TOURNAMENT_STAGE_MARKER);return (i<0?raw:raw.slice(0,i)).trim()}
 function withTournamentStages(note,stages){const clean=cleanCompetitionNote(note),valid=(stages||[]).map(x=>String(x).trim()).filter(Boolean);return clean+(valid.length?"\n"+TOURNAMENT_STAGE_MARKER+encodeURIComponent(JSON.stringify(valid))+"]]":"")}
@@ -1609,11 +1615,29 @@ async function renderCompetition(competitionId){
   });
   const playerName=id=>{const p=roster.find(x=>x.id===id);return p?(p.display_name||p.username||"Oyuncu"):"Oyuncu"};
   const renderMatchHighlights=m=>{const rows=allMatchStats.filter(st=>String(st.match_id)===String(m.id));const scorers=rows.filter(st=>Number(st.goals||0)>0).sort((a,b)=>Number(b.goals||0)-Number(a.goals||0));const best=perMatchMvp.get(String(m.id));return '<div class="match-highlights"><div class="match-scorers"><b>⚽ GOL ATANLAR</b><span>'+(scorers.length?scorers.map(st=>escapeHtml(playerName(st.player_id))+' <strong>'+Number(st.goals)+'G</strong>').join(' · '):'Gol kaydı yok')+'</span></div><div class="match-best"><b>🏅 MAÇIN MVP’Sİ</b><span>'+(best?escapeHtml(playerName(best.player_id))+' <strong>★ '+Number(best.rating).toFixed(1)+'</strong>':'Rating girilmedi')+'</span></div></div>'};
-  panel.innerHTML=`<section class="competition-detail panel"><div class="competition-detail-head"><button class="action-btn" id="back-competitions">← Organizasyonlar</button><span class="event-type event-${typeNames[c.event_type]?.toLowerCase()||"lig"}">${typeNames[c.event_type]}</span><h3>${escapeHtml(c.title)}</h3><p>${displayDateTime(c.starts_at)}${c.location?` · ${escapeHtml(c.location)}`:""}${cleanCompetitionNote(c.note)?` · ${escapeHtml(cleanCompetitionNote(c.note))}`:""}</p>${competitionStages(c.note).length?`<div class="competition-stage-list"><b>Turnuva aşamaları</b>${competitionStages(c.note).map((s,i)=>`<span>${i+1}. ${escapeHtml(s)}</span>`).join("")}</div>`:""}${c.event_type==="tournament"?`<button class="action-btn green" id="tournament-stage-poster">Turnuva Afişini JPEG Paylaş</button>`:""}${closed?`<span class="event-type">TAMAMLANDI</span><button class="action-btn green competition-poster-top" id="competition-result-poster">Organizasyon Afişini Paylaş</button>`:""}${mvp?`<div class="competition-mvp"><span>🏆 ORGANİZASYON MVP</span><strong>${escapeHtml(mvp.display_name||mvp.username||"Oyuncu")}</strong><small>Rating ortalaması ${computedMvp?computedMvp.avg.toFixed(2):"—"} · ${computedMvp?.count||0} maç</small></div>`:""}${manager?`${!closed?`<button class="action-btn green" id="finish-current-competition">Organizasyonu Bitir</button>`:`<button class="action-btn" id="reopen-current-competition">Organizasyonu Yeniden Aç</button>`}<button class="delete-btn" id="delete-current-competition">Organizasyonu ve tüm maçları sil</button>`:""}</div><div class="row-between"><h4>Maçlar</h4><span class="muted small">${matches.length} maç</span></div>${matches.length?`<div class="match-card-list">${matches.map(m=>`<article class="match-card"><div class="match-card-top"><span class="event-type event-${typeNames[m.match_type]?.toLowerCase()||"lig"}">${typeNames[m.match_type]||typeNames[c.event_type]}</span><span class="match-date-label">${displayDateTime(m.match_date)}</span><button type="button" class="action-btn green match-lineup-toggle" data-report-match="${m.id}">Kadroyu Gör</button><button type="button" class="action-btn match-poster-button" data-match-poster="${m.id}">Maç Afişi</button></div><div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${escapeHtml(m.competition||"")}${m.competition?" · ":""}${escapeHtml(m.location||"")}${m.location?" · ":""}${m.home_away==="away"?"Deplasman":"İç saha"} · ${m.formation||"4-3-3"}</p></div><div class="match-score">${m.goals_for===null||m.goals_against===null?"VS":`${m.goals_for} – ${m.goals_against}`}</div></div>${manager?`<form class="score-form match-score-edit" data-score-form data-match-id="${m.id}"><input aria-label="Bizim gol" type="number" min="0" value="${m.goals_for??""}" placeholder="Biz"/><span>–</span><input aria-label="Rakip gol" type="number" min="0" value="${m.goals_against??""}" placeholder="Rakip"/><button class="action-btn">Skoru kaydet</button></form>`:""}${renderMatchHighlights(m)}<div class="match-card-actions">${manager?`<button class="delete-btn" data-delete-child-match="${m.id}">Maçı sil</button>`:""}</div></article>`).join("")}</div>`:' <div class="empty">Bu organizasyonda henüz maç bulunmuyor.</div>'}<div id="match-stats-panel"></div></section>`;
+  panel.innerHTML=`<section class="competition-detail panel"><div class="competition-detail-head"><button class="action-btn" id="back-competitions">← Organizasyonlar</button><span class="event-type event-${typeNames[c.event_type]?.toLowerCase()||"lig"}">${typeNames[c.event_type]}</span><h3>${escapeHtml(c.title)}</h3><p>${displayDateTime(c.starts_at)}${c.location?` · ${escapeHtml(c.location)}`:""}${cleanCompetitionNote(c.note)?` · ${escapeHtml(cleanCompetitionNote(c.note))}`:""}</p>${competitionStages(c.note).length?`<div class="competition-stage-list"><b>Turnuva aşamaları</b>${competitionStages(c.note).map((s,i)=>`<span>${i+1}. ${escapeHtml(s)}</span>`).join("")}</div>`:""}${c.event_type==="tournament"?`<button class="action-btn green" id="tournament-stage-poster">Turnuva Afişini JPEG Paylaş</button>`:""}${closed?`<span class="event-type">TAMAMLANDI</span><button class="action-btn green competition-poster-top" id="competition-result-poster">Organizasyon Afişini Paylaş</button>`:""}${mvp?`<div class="competition-mvp"><span>🏆 ORGANİZASYON MVP</span><strong>${escapeHtml(mvp.display_name||mvp.username||"Oyuncu")}</strong><small>Rating ortalaması ${computedMvp?computedMvp.avg.toFixed(2):"—"} · ${computedMvp?.count||0} maç</small></div>`:""}${manager?`${!closed?`<button class="action-btn green" id="finish-current-competition">Organizasyonu Bitir</button><div id="tournament-finish-options" class="tournament-finish-options" hidden></div>`:`<button class="action-btn" id="reopen-current-competition">Organizasyonu Yeniden Aç</button>`}<button class="delete-btn" id="delete-current-competition">Organizasyonu ve tüm maçları sil</button>`:""}</div><div class="row-between"><h4>Maçlar</h4><span class="muted small">${matches.length} maç</span></div>${matches.length?`<div class="match-card-list">${matches.map(m=>`<article class="match-card"><div class="match-card-top"><span class="event-type event-${typeNames[m.match_type]?.toLowerCase()||"lig"}">${typeNames[m.match_type]||typeNames[c.event_type]}</span><span class="match-date-label">${displayDateTime(m.match_date)}</span><button type="button" class="action-btn green match-lineup-toggle" data-report-match="${m.id}">Kadroyu Gör</button><button type="button" class="action-btn match-poster-button" data-match-poster="${m.id}">Maç Afişi</button></div><div class="match-card-main"><div><h4>${escapeHtml(m.opponent)}</h4><p>${escapeHtml(m.competition||"")}${m.competition?" · ":""}${escapeHtml(m.location||"")}${m.location?" · ":""}${m.home_away==="away"?"Deplasman":"İç saha"} · ${m.formation||"4-3-3"}</p></div><div class="match-score">${m.goals_for===null||m.goals_against===null?"VS":`${m.goals_for} – ${m.goals_against}`}</div></div>${manager?`<form class="score-form match-score-edit" data-score-form data-match-id="${m.id}"><input aria-label="Bizim gol" type="number" min="0" value="${m.goals_for??""}" placeholder="Biz"/><span>–</span><input aria-label="Rakip gol" type="number" min="0" value="${m.goals_against??""}" placeholder="Rakip"/><button class="action-btn">Skoru kaydet</button></form>`:""}${renderMatchHighlights(m)}<div class="match-card-actions">${manager?`<button class="delete-btn" data-delete-child-match="${m.id}">Maçı sil</button>`:""}</div></article>`).join("")}</div>`:' <div class="empty">Bu organizasyonda henüz maç bulunmuyor.</div>'}<div id="match-stats-panel"></div></section>`;
   $("back-competitions").addEventListener("click",renderMatches);
   if(c.event_type==="tournament"&&$("tournament-stage-poster"))$("tournament-stage-poster").addEventListener("click",async()=>{try{const blob=await createTournamentStagePosterJpeg(c);await shareJpeg(blob,"fc27-"+String(c.title||"turnuva").replace(/[^a-z0-9]+/gi,"-")+"-turnuva.jpg",c.title+" turnuva aşamaları")}catch(err){toast(err.message||"Turnuva afişi oluşturulamadı.")}});
   if(closed&&$("competition-result-poster"))$("competition-result-poster").addEventListener("click",async()=>{try{const blob=await createCompetitionPosterPng(c,matches,roster,allMatchStats,mvp,computedMvp);await sharePng(blob,`fc27-${c.title.replace(/[^a-z0-9]+/gi,"-")}-sonuc.png`,c.title+" organizasyon sonuçları")}catch(err){toast(err.message)}});
   if(manager&&$("finish-current-competition"))$("finish-current-competition").addEventListener("click",async()=>{
+    if(c.event_type==="tournament"){
+      const box=$("tournament-finish-options");
+      if(box.hidden){
+        const stages=competitionStages(c.note);
+        const choices=[["champion","Şampiyon"],["runner_up","İkinci"],["finalist","Finalist"],["semi_final","Yarı finalist"],["quarter_final","Çeyrek finalist"],["round16","Son 16"],["group_stage","Grup aşaması"],["participated","Katılım tamamlandı"],...stages.map((v,i)=>["stage_"+i,v])];
+        box.hidden=false;
+        box.innerHTML='<form id="tournament-result-form" class="tournament-result-form"><label>Turnuva derecesi<select id="tournament-result-choice">'+choices.map(([v,l])=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(l)+'</option>').join("")+'</select></label><div class="row-between"><button type="button" class="action-btn" id="cancel-tournament-result">Vazgeç</button><button class="action-btn green">Turnuvayı tamamla</button></div></form>';
+        $("cancel-tournament-result").addEventListener("click",()=>{box.hidden=true;box.innerHTML=""});
+        $("tournament-result-form").addEventListener("submit",async e=>{
+          e.preventDefault();const choice=$("tournament-result-choice").value,label=choices.find(x=>x[0]===choice)?.[1]||"Katılım tamamlandı";
+          const note=withTournamentResult(c.note,{code:choice,label});
+          const {error}=await db.from("team_competitions").update({status:"completed",ended_at:new Date().toISOString(),mvp_player_id:computedMvp?.id||null,note}).eq("id",competitionId);
+          if(error){toast(error.message);return}toast("Turnuva sonucu kaydedildi.");await renderCompetition(competitionId)
+        });
+        return;
+      }
+      return;
+    }
     if(!confirm("Organizasyon tamamlandı olarak işaretlensin mi? Skor veya rating girilmesi zorunlu değil."))return;
     const {error}=await db.from("team_competitions").update({status:"completed",ended_at:new Date().toISOString(),mvp_player_id:computedMvp?.id||null}).eq("id",competitionId);
     if(error){toast(error.message);return}toast("Organizasyon tamamlandı olarak işaretlendi.");await renderCompetition(competitionId)
