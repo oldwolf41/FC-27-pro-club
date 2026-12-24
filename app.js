@@ -34,26 +34,36 @@ $("auth-form").addEventListener("submit",async e=>{
       if(data.session){await loadUser()}
       else $("auth-message").textContent="Kayıt tamamlanmadı. Supabase Email sağlayıcısının açık ve Confirm email ayarının kapalı olduğunu kontrol et.";
     }else{
-      const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await loadUser();
+      const {data,error}=await db.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      if(!data?.session)throw new Error("Giriş doğrulandı ancak oturum oluşturulamadı. Tekrar deneyip sonucu bildir.");
+      await loadUser();
     }
   }catch(err){$("auth-message").textContent=err.message}
   finally{$("auth-submit").disabled=false}
 });
 
+let loadUserPromise=null;
 async function loadUser(){
-  const {data:{user},error}=await db.auth.getUser();if(error||!user){show("auth-screen");return}
-  currentUser=user;
-  const {data:profile,error:profileError}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
-  if(profileError) throw profileError;
-  if(!profile){show("pending-screen");return}
-  currentProfile=profile;
-  if(profile.status!=="approved"){show("pending-screen");return}
-  $("user-role").textContent=profile.role==="captain"?"KAPTAN":profile.role==="assistant"?"YARDIMCI KAPTAN":"OYUNCU";
-  document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",profile.role!=="captain"));
-  $("quick-tracker-refresh")?.classList.toggle("hidden",!["captain","assistant"].includes(profile.role));
-  $("today").textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
-  $("welcome-text").textContent=`Hoş geldin ${profile.display_name||user.email}`;
-  await loadBranding();show("dashboard-screen");await renderPage("overview");await refreshPendingCount();
+  if(loadUserPromise)return loadUserPromise;
+  loadUserPromise=(async()=>{
+    const {data:{user},error}=await db.auth.getUser();
+    if(error)throw new Error("Oturum doğrulanamadı: "+error.message);
+    if(!user){currentUser=null;currentProfile=null;show("auth-screen");return}
+    const {data:profile,error:profileError}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if(profileError)throw new Error("Giriş başarılı ancak oyuncu profili okunamadı: "+profileError.message);
+    currentUser=user;
+    if(!profile){currentProfile=null;show("pending-screen");return}
+    currentProfile=profile;
+    if(profile.status!=="approved"){show("pending-screen");return}
+    $("user-role").textContent=profile.role==="captain"?"KAPTAN":profile.role==="assistant"?"YARDIMCI KAPTAN":"OYUNCU";
+    document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",profile.role!=="captain"));
+    $("quick-tracker-refresh")?.classList.toggle("hidden",!["captain","assistant"].includes(profile.role));
+    $("today").textContent=new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric"}).format(new Date());
+    $("welcome-text").textContent=`Hoş geldin ${profile.display_name||user.email}`;
+    await loadBranding();show("dashboard-screen");await renderPage("overview");await refreshPendingCount();
+  })();
+  try{return await loadUserPromise}finally{loadUserPromise=null}
 }
 async function logout(){if(db)await db.auth.signOut();currentUser=null;currentProfile=null;show("auth-screen")}
 $("logout").addEventListener("click",logout);$("pending-logout").addEventListener("click",logout);
