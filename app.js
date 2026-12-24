@@ -305,58 +305,60 @@ async function createPlayerCardPng(p,t){
   return blobOf(cv);
 }
 async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
-  const result=tournamentResult(comp.note),isChampion=result?.code==="champion",medalColor=isChampion?"#f1c75b":result?.code==="runner_up"?"#c9d0dc":["finalist","semi_final","quarter_final"].includes(result?.code)?"#c58a56":"#aeb6c4";
-
+  const result=tournamentResult(comp.note)||{code:"group_stage",label:"Turnuva"};
+  const stage=result.code||"group_stage";
+  const themes={
+    group_stage:{title:"GRUP AŞAMASI",sub:"MÜCADELE DEVAM EDİYOR",a:"#45d6bd",b:"#092b32",symbol:"GROUP"},
+    round16:{title:"SON 16",sub:"ELEME TURU",a:"#58a9ff",b:"#0b1c38",symbol:"16"},
+    quarter_final:{title:"ÇEYREK FİNAL",sub:"SON 8",a:"#f0a34a",b:"#38200d",symbol:"8"},
+    semi_final:{title:"YARI FİNAL",sub:"SON 4",a:"#ff694f",b:"#3b1018",symbol:"4"},
+    final:{title:"FİNAL",sub:"ZAFERİN SON ADIMI",a:"#c9d4e8",b:"#20283b",symbol:"FINAL"},
+    finalist:{title:"FİNALİST",sub:"FİNAL SAHNESİNDE",a:"#c9d4e8",b:"#20283b",symbol:"FINAL"},
+    runner_up:{title:"İKİNCİ",sub:"FİNALİST",a:"#c9d4e8",b:"#20283b",symbol:"2"},
+    champion:{title:"ŞAMPİYON",sub:"ZAFER VENOM FC'NİN",a:"#f4c85b",b:"#392608",symbol:"★"},
+    participated:{title:"TURNUVA TAMAMLANDI",sub:"MÜCADELE TAMAMLANDI",a:"#aeb6c4",b:"#20232d",symbol:"✓"}
+  };
+  const theme=themes[stage]||{title:String(result.label||"TURNUVA").toLocaleUpperCase("tr-TR"),sub:"VENOM FC",a:"#b66cff",b:"#21102f",symbol:"V"};
   const played=(matches||[]).filter(m=>m.goals_for!==null&&m.goals_against!==null);
   const wins=played.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length;
   const draws=played.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length;
   const losses=played.length-wins-draws;
-  const gf=played.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=played.reduce((n,m)=>n+Number(m.goals_against||0),0);
-  const nameOf=id=>{const p=(roster||[]).find(v=>v.id===id);return p?(p.display_name||p.username||"Oyuncu"):"Oyuncu"};
-  const rows=played.map(m=>{
-    const stats=(statRows||[]).filter(v=>String(v.match_id)===String(m.id)&&v.played!==false);
-    const scorers=stats.filter(v=>Number(v.goals||0)>0).sort((a,b)=>Number(b.goals||0)-Number(a.goals||0));
-    const rated=stats.filter(v=>v.rating!==null&&v.rating!==undefined).sort((a,b)=>Number(b.rating)-Number(a.rating));
-    return {match:m,scorers,best:rated[0]||null,height:Math.max(154,122+Math.max(scorers.length,1)*27)};
-  });
-  const height=580+rows.reduce((n,r)=>n+r.height+16,0)+90;
-  const cv=document.createElement("canvas");cv.width=1080;cv.height=height;
-  const x=cv.getContext("2d"),accent=isChampion?"#e8b84f":"#c026ff";
-  const bg=x.createLinearGradient(0,0,1080,height);bg.addColorStop(0,isChampion?"#100d05":"#090611");bg.addColorStop(.55,isChampion?"#30220b":"#1c102c");bg.addColorStop(1,"#080610");x.fillStyle=bg;x.fillRect(0,0,1080,height);
-  x.fillStyle=accent;x.fillRect(0,0,1080,12);
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
+  const x=cv.getContext("2d");
+  const bg=x.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,"#07080d");bg.addColorStop(.52,theme.b);bg.addColorStop(1,"#07080d");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+  const glow=x.createRadialGradient(540,480,20,540,480,620);glow.addColorStop(0,theme.a+"55");glow.addColorStop(1,theme.a+"00");x.fillStyle=glow;x.fillRect(0,0,1080,1050);
+  x.fillStyle=theme.a;x.fillRect(0,0,1080,12);
+  // A stage-specific central emblem keeps each tournament round visually distinct.
+  x.save();x.translate(540,410);x.strokeStyle=theme.a;x.fillStyle=theme.a+"18";x.lineWidth=8;
+  if(stage==="group_stage"){
+    for(let r=0;r<2;r++)for(let c=0;c<2;c++){roundRect(x,-155+c*165,-125+r*150,130,110,18,theme.a+"18",theme.a);x.beginPath();x.arc(-90+c*165,-75+r*150,19,0,Math.PI*2);x.stroke();x.fillRect(-120+c*165,-40+r*150,60,8)}
+  }else if(stage==="round16"||stage==="quarter_final"||stage==="semi_final"){
+    x.beginPath();x.moveTo(-145,-135);x.lineTo(0,-195);x.lineTo(145,-135);x.lineTo(125,115);x.lineTo(0,190);x.lineTo(-125,115);x.closePath();x.fill();x.stroke();
+    x.font="900 142px Arial";x.textAlign="center";x.textBaseline="middle";x.fillStyle=theme.a;x.fillText(theme.symbol,0,0);
+  }else{
+    // Trophy / crown motif for the final and champion posters.
+    x.beginPath();x.moveTo(-135,-145);x.lineTo(-95,35);x.quadraticCurveTo(0,110,95,35);x.lineTo(135,-145);x.lineTo(55,-90);x.lineTo(0,-150);x.lineTo(-55,-90);x.closePath();x.fill();x.stroke();
+    x.fillRect(-24,72,48,100);x.fillRect(-95,172,190,20);
+    x.font="900 76px Arial";x.textAlign="center";x.fillStyle=theme.a;x.fillText(theme.symbol,0,-12);
+  }
+  x.restore();
   const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
-  if(logo){x.save();x.beginPath();x.arc(105,92,42,0,Math.PI*2);x.clip();x.drawImage(logo,63,50,84,84);x.restore()}
-  x.textAlign="left";x.fillStyle="#f4f7f8";x.font="800 31px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),780),180,83);
-  x.fillStyle="#eee5ff";x.font="700 21px Arial";x.fillText(fitCanvasText(x,competitionStages(comp.note).length?"AŞAMALAR: "+competitionStages(comp.note).join("  ·  "):"ORGANİZASYON SONUÇLARI",850),180,119);
-  x.fillStyle="#fff";x.font="800 52px Arial";x.fillText(fitCanvasText(x,comp.title||"Organizasyon",950),64,205);
-  if(result){const medalX=930,medalY=175;x.save();x.fillStyle=medalColor;x.beginPath();x.moveTo(medalX-20,medalY-18);x.lineTo(medalX-2,medalY+16);x.lineTo(medalX+10,medalY+16);x.lineTo(medalX+28,medalY-18);x.fill();x.fillStyle=medalColor;x.beginPath();x.arc(medalX+4,medalY+35,34,0,Math.PI*2);x.fill();x.strokeStyle=isChampion?"#fff0b0":"#e7e9ef";x.lineWidth=5;x.stroke();x.fillStyle=isChampion?"#6a4308":"#3a3b42";x.font="800 28px Arial";x.textAlign="center";x.fillText(isChampion?"★":"◆",medalX+4,medalY+45);x.restore();x.textAlign="left";x.fillStyle=isChampion?"#f6d46e":"#eee5ff";x.font="800 29px Arial";x.fillText(fitCanvasText(x,result.label.toLocaleUpperCase("tr-TR"),700),64,285);}
-  x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText(`${played.length} MAÇ   ·   ${wins} GALİBİYET   ·   ${draws} BERABERLİK   ·   ${losses} MAĞLUBİYET   ·   ${gf} ATILAN / ${ga} YENİLEN GOL`,66,247);
-  roundRect(x,64,result?320:278,952,148,22,isChampion?"#38290e":"#271b37",isChampion?"#b58a32":"#59446b");
-  x.textAlign="left";x.fillStyle="#e9baff";x.font="800 18px Arial";x.fillText("🏆 ORGANİZASYON MVP",96,result?358:316);
-  x.fillStyle="#fff";x.font="800 36px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",610),96,result?407:365);
-  x.fillStyle="#f1e8ff";x.font="700 20px Arial";x.fillText("ORGANİZASYON RATING ORTALAMASI",96,result?439:397);
-  roundRect(x,790,result?362:320,170,76,18,isChampion?"#59400f":"#38234c");
-  x.textAlign="center";x.fillStyle="#e9baff";x.font="800 30px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",875,result?411:369);
-  x.fillStyle="#f1e8ff";x.font="700 16px Arial";x.fillText((mvpRank?.count||0)+" MAÇ",875,result?429:387);
-  let y=result?500:450;
-  rows.forEach(({match,scorers,best,height:cardH})=>{
-    roundRect(x,y,952,cardH,18,"#21162f","#49345d");
-    const won=Number(match.goals_for)>Number(match.goals_against),draw=Number(match.goals_for)===Number(match.goals_against);
-    x.textAlign="left";x.fillStyle="#eee5ff";x.font="700 19px Arial";x.fillText(displayDateTime(match.match_date),88,y+30);
-    x.fillStyle="#f5f8f8";x.font="800 25px Arial";x.fillText(fitCanvasText(x,match.opponent||"Rakip",500),88,y+66);
-    x.textAlign="right";x.fillStyle=won?"#e9baff":draw?"#ffd27a":"#ff9999";x.font="800 36px Arial";x.fillText(`${match.goals_for} – ${match.goals_against}`,990,y+59);
-    x.strokeStyle="#49345d";x.beginPath();x.moveTo(88,y+86);x.lineTo(992,y+86);x.stroke();
-    const base=y+116;
-    x.textAlign="left";x.fillStyle="#e9baff";x.font="800 20px Arial";x.fillText("⚽ GOL ATANLAR",88,base);
-    x.fillText("🏅 MAÇIN MVP'Sİ",600,base);
-    if(scorers.length){scorers.forEach((st,i)=>{const yy=base+32+i*32;x.fillStyle="#f5f8f8";x.font="700 20px Arial";x.textAlign="left";x.fillText(fitCanvasText(x,nameOf(st.player_id),320),88,yy);x.textAlign="right";x.fillStyle="#e9baff";x.fillText(`${Number(st.goals)} gol`,500,yy)})}
-    else{x.fillStyle="#e4d9f2";x.font="700 19px Arial";x.fillText("Gol kaydı yok",88,base+34)}
-    if(best){x.textAlign="left";x.fillStyle="#fff";x.font="800 21px Arial";x.fillText(fitCanvasText(x,nameOf(best.player_id),350),600,base+36);x.fillStyle="#e9baff";x.font="800 19px Arial";x.fillText(`Rating ${Number(best.rating).toFixed(1)}`,600,base+67)}
-    else{x.textAlign="left";x.fillStyle="#e4d9f2";x.font="700 19px Arial";x.fillText("Rating girilmedi",600,base+35)}
-    y+=cardH+16;
-  });
-  if(!rows.length){x.textAlign="center";x.fillStyle="#eee5ff";x.font="600 20px Arial";x.fillText("Henüz tamamlanmış maç yok.",540,y+45)}
-  x.textAlign="center";x.fillStyle="#e4d9f2";x.font="700 19px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase()+"  •  BİRLİKTE DAHA GÜÇLÜ",540,height-32);
+  if(logo){x.save();x.beginPath();x.arc(112,100,42,0,Math.PI*2);x.clip();x.drawImage(logo,70,58,84,84);x.restore()}
+  x.textAlign="left";x.fillStyle="#f5f6fa";x.font="800 34px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),760),180,110);
+  x.textAlign="center";x.fillStyle=theme.a;x.font="800 28px Arial";x.fillText(theme.sub,540,700);
+  x.fillStyle="#fff";x.font="900 78px Arial";x.fillText(fitCanvasText(x,theme.title,960),540,790);
+  x.fillStyle="#d9dce6";x.font="700 28px Arial";x.fillText(fitCanvasText(x,comp.title||"TURNUVA",900),540,845);
+  // W-D-L strip
+  roundRect(x,64,930,952,150,22,"#10121c",theme.a+"99");
+  const stats=[["W",wins],["D",draws],["L",losses]];
+  stats.forEach(([label,value],i)=>{const cx=224+i*316;x.textAlign="center";x.fillStyle=theme.a;x.font="900 26px Arial";x.fillText(label,cx,982);x.fillStyle="#fff";x.font="900 56px Arial";x.fillText(String(value),cx,1045);if(i<2){x.strokeStyle=theme.a+"66";x.lineWidth=2;x.beginPath();x.moveTo(382+i*316,958);x.lineTo(382+i*316,1050);x.stroke()}});
+  // MVP panel
+  roundRect(x,64,1110,952,150,22,stage==="champion"?"#30240e":"#171321",theme.a);
+  x.textAlign="left";x.fillStyle=theme.a;x.font="900 24px Arial";x.fillText("MVP",104,1160);
+  x.fillStyle="#fff";x.font="800 42px Arial";x.fillText(fitCanvasText(x,mvp?(mvp.display_name||mvp.username||"Oyuncu"):"MVP BELİRLENMEDİ",700),104,1215);
+  x.textAlign="right";x.fillStyle=theme.a;x.font="800 32px Arial";x.fillText(mvpRank&&Number.isFinite(Number(mvpRank.avg))?Number(mvpRank.avg).toFixed(2):"—",972,1200);
+  x.fillStyle="#c9cbd4";x.font="700 17px Arial";x.fillText("ORT. RATING",972,1230);
+  x.textAlign="center";x.fillStyle="#8d91a0";x.font="700 18px Arial";x.fillText("VENOM FC  •  PRO CLUB",540,1310);
   return blobOf(cv);
 }
 async function createResultPosterPng(match,roster,statRows){
@@ -1655,7 +1657,7 @@ async function renderCompetition(competitionId){
       const box=$("tournament-finish-options");
       if(box.hidden){
         const stages=competitionStages(c.note);
-        const choices=[["champion","Şampiyon"],["runner_up","İkinci"],["finalist","Finalist"],["semi_final","Yarı finalist"],["quarter_final","Çeyrek finalist"],["round16","Son 16"],["group_stage","Grup aşaması"],["participated","Katılım tamamlandı"],...stages.map((v,i)=>["stage_"+i,v])];
+        const choices=[["champion","Şampiyon"],["final","Final"],["runner_up","İkinci"],["finalist","Finalist"],["semi_final","Yarı finalist"],["quarter_final","Çeyrek finalist"],["round16","Son 16"],["group_stage","Grup aşaması"],["participated","Katılım tamamlandı"],...stages.map((v,i)=>["stage_"+i,v])];
         box.hidden=false;
         box.innerHTML='<form id="tournament-result-form" class="tournament-result-form"><label>Turnuva derecesi<select id="tournament-result-choice">'+choices.map(([v,l])=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(l)+'</option>').join("")+'</select></label><div class="row-between"><button type="button" class="action-btn" id="cancel-tournament-result">Vazgeç</button><button class="action-btn green">Turnuvayı tamamla</button></div></form>';
         $("cancel-tournament-result").addEventListener("click",()=>{box.hidden=true;box.innerHTML=""});
