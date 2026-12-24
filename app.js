@@ -36,20 +36,26 @@ $("auth-form").addEventListener("submit",async e=>{
     }else{
       const {data,error}=await db.auth.signInWithPassword({email,password});
       if(error)throw error;
-      if(!data?.session)throw new Error("Giriş doğrulandı ancak oturum oluşturulamadı. Tekrar deneyip sonucu bildir.");
-      await loadUser();
+      if(!data?.session || !data?.user)throw new Error("Giriş doğrulandı ancak kullanıcı oturumu alınamadı. Tekrar deneyip sonucu bildir.");
+      // Supabase giriş yanıtındaki doğrulanmış kullanıcıyı doğrudan kullan.
+      // getUser() ile hemen yeniden doğrulama bazı mobil/PWA oturumlarında boş dönebiliyor.
+      await loadUser(data.user);
     }
   }catch(err){$("auth-message").textContent=err.message}
   finally{$("auth-submit").disabled=false}
 });
 
 let loadUserPromise=null;
-async function loadUser(){
+async function loadUser(userHint=null){
   if(loadUserPromise)return loadUserPromise;
   loadUserPromise=(async()=>{
-    const {data:{user},error}=await db.auth.getUser();
-    if(error)throw new Error("Oturum doğrulanamadı: "+error.message);
-    if(!user){currentUser=null;currentProfile=null;show("auth-screen");return}
+    let user=userHint;
+    if(!user){
+      const {data:{user:sessionUser},error}=await db.auth.getUser();
+      if(error)throw new Error("Oturum doğrulanamadı: "+error.message);
+      user=sessionUser;
+    }
+    if(!user){currentUser=null;currentProfile=null;show("auth-screen");throw new Error("Giriş sonrası oturum bulunamadı. Tarayıcı oturumu kaydedemedi.");}
     const {data:profile,error:profileError}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
     if(profileError)throw new Error("Giriş başarılı ancak oyuncu profili okunamadı: "+profileError.message);
     currentUser=user;
@@ -2035,8 +2041,8 @@ async function renderTrackerSettings(){
   }));
 }
 if(configured){
-  db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser){setTimeout(()=>loadUser().catch(e=>toast(e.message)),0)}});
-  db.auth.getSession().then(({data})=>{if(data.session)loadUser().catch(e=>toast(e.message))});
+  db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!currentUser){setTimeout(()=>loadUser(session.user).catch(e=>{console.error("Oturum açılış olayı:",e);$("auth-message").textContent=e.message}),0)}});
+  db.auth.getSession().then(({data,error})=>{if(error){console.error("Oturum kontrolü:",error);return}if(data.session?.user)loadUser(data.session.user).catch(e=>{console.error("Kayıtlı oturum açılamadı:",e);$("auth-message").textContent=e.message})});
 }else{
   $("auth-message").textContent="Kurulum için proje klasöründeki README dosyasını takip et.";
 }
