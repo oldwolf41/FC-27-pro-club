@@ -304,7 +304,7 @@ async function createPlayerCardPng(p,t){
   x.globalAlpha=.7;x.font="700 18px Arial";x.fillText((teamBrand.name||"FC 27 PRO CLUB").toUpperCase(),320,908);x.globalAlpha=1;
   return blobOf(cv);
 }
-async async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
+async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRank){
   const savedResult=tournamentResult(comp.note);
   const result=savedResult||{code:comp.status==="completed"?"participated":"group_stage",label:comp.status==="completed"?"TURNUVA TAMAMLANDI":"GRUP AŞAMASI"};
   const stage=result.code||"group_stage";
