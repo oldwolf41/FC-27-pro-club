@@ -332,10 +332,15 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
     x.textAlign="left";x.fillStyle="#fbf8ff";x.font="900 40px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),620),190,105);
     x.fillStyle="#a99daf";x.font="700 17px Arial";x.fillText("OFFICIAL CLUB  /  TOURNAMENT",192,137);
     x.textAlign="right";x.fillStyle="#c7b5d4";x.font="700 16px Arial";x.fillText(comp.status==="completed"?"GROUP STAGE · COMPLETED":"GROUP STAGE · IN PROGRESS",1000,100);
-    x.textAlign="center";x.fillStyle="#c58af0";x.font="800 22px Arial";x.fillText(comp.status==="completed"?"GRUP AŞAMASI TAMAMLANDI":"GRUP MÜCADELESİ DEVAM EDİYOR",540,265);
-    x.fillStyle="#fff";x.font="900 76px Arial";x.fillText("GRUP PUAN DURUMU",540,365);
-    x.fillStyle="#d8cddd";x.font="700 28px Arial";x.fillText(fitCanvasText(x,comp.title||"TURNUVA",900),540,414);
-    x.fillStyle="#96899f";x.font="700 16px Arial";x.fillText("KAYITLI GRUP MAÇLARINA GÖRE VENOM FC",540,455);
+    x.textAlign="center";x.fillStyle="#c58af0";x.font="800 22px Arial";x.fillText(comp.status==="completed"?"GRUP AŞAMASI TAMAMLANDI":"GRUP MÜCADELESİ DEVAM EDİYOR",540,245);
+    // Make the tournament stage the visual centerpiece, with the event date directly beneath it.
+    x.fillStyle="#fff";x.shadowColor="#b77be8aa";x.shadowBlur=24;x.font="900 82px Arial";x.fillText("GRUP AŞAMASI",540,355);x.shadowBlur=0;
+    const startDate=comp.starts_at?new Date(comp.starts_at):null,endDate=comp.ended_at?new Date(comp.ended_at):(matches||[]).reduce((latest,m)=>{const d=m.match_date?new Date(m.match_date):null;return d&&(!latest||d>latest)?d:latest},null);
+    const fmtDate=d=>d&&Number.isFinite(d.getTime())?d.toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"}):"";
+    const dateText=startDate?(fmtDate(startDate)+(endDate&&fmtDate(endDate)!==fmtDate(startDate)?"  —  "+fmtDate(endDate):"")):"TARİH BELİRLENMEDİ";
+    roundRect(x,260,385,560,52,16,"#ffffff12","#b77be877");x.fillStyle="#eadcf4";x.font="800 21px Arial";x.fillText("◷  "+dateText,540,419);
+    x.fillStyle="#d8cddd";x.font="700 26px Arial";x.fillText(fitCanvasText(x,comp.title||"TURNUVA",900),540,478);
+    x.fillStyle="#96899f";x.font="700 15px Arial";x.fillText("GRUP PUAN DURUMU  ·  KAYITLI MAÇ SONUÇLARI",540,510);
     // Standings row with the actual club totals; no opponent standings are fabricated.
     roundRect(x,64,505,952,260,22,"#100e17","#735687");
     x.textAlign="left";x.fillStyle="#c58af0";x.font="800 19px Arial";x.fillText("TAKIM",96,552);
