@@ -47,6 +47,7 @@ $("auth-form").addEventListener("submit",async e=>{
   }catch(err){console.error("Giriş akışı hatası:",err);$("auth-message").textContent=err?.message||"Giriş sırasında bilinmeyen bir hata oluştu."}
   finally{$("auth-submit").disabled=false}
 });
+$("auth-form").dataset.authHandlerReady="true";
 
 let loadUserPromise=null;
 async function loadUser(userHint=null){
