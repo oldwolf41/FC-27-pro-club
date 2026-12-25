@@ -2034,7 +2034,14 @@ async function renderTrackerSettings(){
         }
         if((candidates||[]).length===1){
           fixtureSnapshot=candidates[0];reusedFixture=true;
-          const result=await db.from("matches").update(trackerMatchFields).eq("id",fixtureSnapshot.id).select("id").single();
+          const fixtureUpdate={...trackerMatchFields,
+            opponent:fixtureSnapshot.opponent||m.opponent,
+            match_date:fixtureSnapshot.match_date||m.matchDate,
+            location:fixtureSnapshot.location||null,
+            home_away:fixtureSnapshot.home_away||null,
+            created_by:fixtureSnapshot.created_by||currentUser.id
+          };
+          const result=await db.from("matches").update(fixtureUpdate).eq("id",fixtureSnapshot.id).select("id").single();
           match=result.data;insertError=result.error;
         }
       }
