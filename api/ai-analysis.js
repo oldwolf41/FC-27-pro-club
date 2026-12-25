@@ -95,8 +95,8 @@ module.exports = async function handler(req, res) {
     if (!upstream.ok) {
       console.error("AI Gateway error:", upstream.status, result?.error?.message || "unknown");
       return res.status(502).json({
-        error: upstream.status === 402
-          ? "AI Gateway kullanım bakiyesi veya faturalandırma ayarı gerekiyor."
+        error: upstream.status === 402 || upstream.status === 403
+          ? "Vercel AI Gateway kullanımı için hesapta faturalandırma etkinleştirilmeli ve ödeme yöntemi eklenmeli."
           : "Yapay zekâ servisi şu anda yanıt veremedi. Biraz sonra tekrar dene."
       });
     }
