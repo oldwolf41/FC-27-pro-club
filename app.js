@@ -7,6 +7,8 @@ const db = configured && supabaseSdkReady ? window.supabase.createClient(SUPABAS
 
 const $ = (id) => document.getElementById(id);
 let mode = "login", currentUser = null, currentProfile = null, currentPage = "overview";
+const HEX=/^#[0-9a-fA-F]{6}$/;
+const ACCENTS=["#b58cff","#895bd4","#38bdf8","#22c55e","#f59e0b","#ef4444"];
 const POSITIONS=[{v:"GK",n:"Kaleci"},{v:"CB",n:"Stoper"},{v:"LB",n:"Sol bek"},{v:"RB",n:"Sağ bek"},{v:"CDM",n:"Ön libero"},{v:"CM",n:"Merkez orta saha"},{v:"CAM",n:"Ofansif orta saha"},{v:"LM",n:"Sol orta saha"},{v:"RM",n:"Sağ orta saha"},{v:"LW",n:"Sol kanat"},{v:"RW",n:"Sağ kanat"},{v:"ST",n:"Forvet"}];
 function positionOptions(selected=""){return `<option value="">Seç</option>${POSITIONS.map(p=>`<option value="${p.v}" ${p.v===selected?"selected":""}>${p.n} (${p.v})</option>`).join("")}`}
 document.querySelectorAll("[data-position-select]").forEach(s=>s.innerHTML=positionOptions());
@@ -94,18 +96,12 @@ function closeMobileMoreMenu(){const backdrop=$("mobile-menu-backdrop"),sheet=$(
 function openMobileMoreMenu(){
  const sidebar=document.querySelector(".sidebar"),backdrop=$("mobile-menu-backdrop"),sheet=$("mobile-more-menu"),content=$("mobile-more-content");
  if(!sidebar||!sheet||!content)return;
- const groups=[...sidebar.querySelectorAll(".nav-accordion")].map(section=>{
-   const items=[...section.querySelectorAll(".nav-item[data-page]")].filter(item=>!item.classList.contains("hidden"));
-   if(!items.length)return null;
-   const heading=section.querySelector("summary span:nth-child(2)")?.textContent?.trim()||"MENÜ";
-   const icon=section.querySelector(".nav-section-icon")?.textContent?.trim()||"•";
-   return {heading,icon,items};
- }).filter(Boolean);
- content.innerHTML=groups.length?'<div class="more-menu-tabs" role="tablist">'+groups.map((g,i)=>'<button type="button" class="more-menu-tab'+(i===0?' active':'')+'" role="tab" aria-selected="'+(i===0?'true':'false')+'" data-menu-tab="'+i+'"><span>'+g.icon+'</span>'+g.heading+'</button>').join("")+'</div><div class="more-menu-panels">'+groups.map((g,i)=>'<section class="more-menu-panel'+(i===0?' active':'')+'" role="tabpanel" data-menu-panel="'+i+'" '+(i===0?'':'hidden')+'">'+g.items.map(item=>{
-   const icon=item.firstChild?.textContent?.trim()||"•";
-   const label=item.querySelector("span")?.textContent?.trim()||item.textContent.trim();
-   return '<button type="button" class="more-menu-link'+(item.classList.contains("active")?' active':'')+'" data-page="'+item.dataset.page+'"><span class="more-menu-link-icon">'+icon+'</span><span>'+label+'</span><span class="more-menu-arrow">›</span></button>';
- }).join("")+'</section>').join("")+'</div>':'<p class="muted">Menüde gösterilecek bölüm bulunamadı.</p>';
+ const items=[...sidebar.querySelectorAll(".nav-item[data-page]")].filter(item=>!item.classList.contains("hidden")&&!["overview","players","matches","analytics","calendar"].includes(item.dataset.page));
+ content.innerHTML='<div class="simple-tools-list">'+items.map(item=>{
+  const icon=item.firstChild?.textContent?.trim()||"•";
+  const label=item.querySelector("span")?.textContent?.trim()||item.textContent.trim();
+  return '<button type="button" class="more-menu-link" data-page="'+item.dataset.page+'"><span class="more-menu-link-icon">'+icon+'</span><span>'+label+'</span><span class="more-menu-arrow">›</span></button>';
+ }).join("")+'</div>';
  sheet.classList.add("show");backdrop?.classList.add("show","more-open");
 }
 $("mobile-menu-backdrop")?.addEventListener("click",()=>{if($("mobile-more-menu")?.classList.contains("show"))closeMobileMoreMenu()});
@@ -739,7 +735,7 @@ async function renderPage(page){
   currentPage=page;
   $("page-content")?.classList.toggle("analytics-page",["analytics","stats","clubStrength","orgPerformance"].includes(page));
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- document.querySelectorAll("[data-mobile-nav]").forEach(b=>b.classList.toggle("active",b.dataset.mobileNav===(page==="overview"?"overview":page==="players"||page==="development"||page==="compare"?"players":page==="matches"||page==="league"||page==="calendar"||page==="matchAnalysis"?"matches":page==="analytics"||page==="rivalAnalysis"?"analytics":"")));
+ document.querySelectorAll("[data-mobile-nav]").forEach(b=>b.classList.toggle("active",b.dataset.mobileNav===(page==="overview"?"overview":page==="players"?"players":page==="matches"?"matches":page==="analytics"||page==="stats"||page==="clubStrength"||page==="orgPerformance"?"analytics":"")));
   const titles={overview:"Kulüp Ana Ekranı",rivalAnalysis:"Rakip Analizi",players:"Oyuncular",squad:"Maç Kadroları",matches:"Organizasyonlar",league:"NEXT ve EML Lig Merkezi",calendar:"Takvim",analytics:"Analiz Merkezi",stats:"Analiz Merkezi",matchAnalysis:"Maç Raporu",clubStrength:"Analiz Merkezi",orgPerformance:"Analiz Merkezi",mediaCenter:"Kulüp Medya Merkezi",development:"Oyuncu Gelişim Merkezi",compare:"Oyuncu Karşılaştırma",tacticsBoard:"Taktik Tahtası",approvals:"Üye Onayları",tracker:"Tracker Takım Ayarları",daySquad:"Kadro ve Taktik Merkezi"};
   $("page-title").textContent=titles[page]||"Takım";
   if(page==="rivalAnalysis"){await renderRivalAnalysis();return}
