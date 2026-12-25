@@ -608,11 +608,33 @@ async function renderAnalyticsCenter(){
    root.innerHTML='<section class="pm-header"><div><p class="eyebrow">VENOM FC · PERFORMANS MERKEZİ</p><h3>Analiz & İstatistikler</h3><p>Ligini seç, takım ve oyuncu değerlendirmesini aynı ekranda incele.</p></div><button type="button" class="whatsapp-share-btn" id="pm-share">Paylaş</button></section>'+
     '<section class="pm-filter-wrap"><div class="pm-filter-label">ANALİZ KATEGORİSİ</div><div class="pm-filters">'+filterHtml+'</div></section>'+
     '<section class="pm-kpis"><article><small>MAÇ</small><b>'+x.ms.length+'</b><span>'+x.done.length+' skorlu</span></article><article><small>G · B · M</small><b>'+x.wins+' / '+x.draws+' / '+x.losses+'</b><span>Sonuç kaydı</span></article><article><small>GOL</small><b>'+x.gf+' - '+x.ga+'</b><span>Atılan - yenilen</span></article><article><small>ORT. RATING</small><b>'+rating+'</b><span>'+x.ratings.length+' rating kaydı</span></article></section>'+
-    '<section class="pm-ai-panel"><div class="pm-ai-heading"><div><span>✦</span><div><small>AKILLI DEĞERLENDİRME</small><h4>'+categoryName()+' analizi</h4></div></div><span class="pm-live">● GÜNCEL</span></div><p class="pm-ai-caption">Seçili kategoriye ait maç, rating, gol, asist ve mevki verileri analiz edildi.</p><div class="pm-insights">'+(insights||'<p class="muted">Analiz için yeterli veri bulunamadı.</p>')+'</div></section>'+
+    '<section class="pm-ai-panel"><div class="pm-ai-heading"><div><span>✦</span><div><small>AKILLI DEĞERLENDİRME</small><h4>'+categoryName()+' analizi</h4></div></div><button type="button" class="pm-llm-btn" id="pm-llm-run">✦ Gerçek AI analizi</button><span class="pm-live">● GÜNCEL</span></div><p class="pm-ai-caption">Seçili kategoriye ait maç, rating, gol, asist ve mevki verileri analiz edildi.</p><div class="pm-insights">'+(insights||'<p class="muted">Analiz için yeterli veri bulunamadı.</p>')+'</div><div id="pm-llm-result" class="pm-llm-result" hidden></div></section>'+
     '<details class="pm-detail" open><summary><span>Oyuncu performansı</span><small>'+x.ps.length+' oyuncu</small></summary><div class="pm-detail-body">'+(topPlayers||'<p class="muted small">Seçilen kategoride oyuncu istatistiği bulunamadı.</p>')+'<p class="pm-note">Oyuncular rating ortalamasına göre sıralanır. G: gol, A: asist.</p></div></details>'+
     '<details class="pm-detail"><summary><span>Mevki dengesi</span><small>4 ana grup</small></summary><div class="pm-detail-body"><div class="pm-position-list">'+positions+'</div><p class="pm-note">Rating ve maç rotasyonu, yalnızca seçili kategori kayıtlarından hesaplanır.</p></div></details>'+
     '<details class="pm-detail"><summary><span>Oyuncu karşılaştır</span><small>İsteğe bağlı</small></summary><div class="pm-detail-body"><div class="pm-compare-selects"><label>1. oyuncu<select id="pm-compare-a"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label><label>2. oyuncu<select id="pm-compare-b"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label></div><div id="pm-compare-result">'+compare()+'</div></div></details>'+
     '<p class="pm-disclaimer">Değerlendirme mevcut maç verilerinden otomatik üretilir. Bu sürüm harici bir üretken yapay zekâ servisine bağlı değildir; veri az olduğunda kesin öneri vermez.</p>';
+   root.querySelector("#pm-llm-run")?.addEventListener("click",async()=>{
+    const button=root.querySelector("#pm-llm-run"),box=root.querySelector("#pm-llm-result");
+    if(!button||!box)return;
+    button.disabled=true;button.textContent="Analiz hazırlanıyor…";
+    box.hidden=false;box.className="pm-llm-result loading";box.textContent="Maç ve oyuncu verileri yapay zekâ tarafından değerlendiriliyor. Bu işlem birkaç saniye sürebilir.";
+    try{
+     const {data:{session}}=await db.auth.getSession();
+     if(!session?.access_token)throw new Error("Oturum süren dolmuş. Tekrar giriş yap.");
+     const payload={
+      metrics:{matches:x.ms.length,completed:x.done.length,wins:x.wins,draws:x.draws,losses:x.losses,goalsFor:x.gf,goalsAgainst:x.ga,teamAverageRating:x.teamRating,ratingRecords:x.ratings.length},
+      automaticObservations:x.insights.map(v=>({title:v.title,detail:v.body})),
+      players:x.ps.slice(0,20).map((p,i)=>({name:p.p.display_name||p.p.username||("Oyuncu "+(i+1)),username:p.p.username||null,position:p.p.first_position||p.p.position||"Belirtilmemiş",matches:p.played,goals:p.goals,assists:p.assists,averageRating:p.rating})),
+      positions:x.positions.map(g=>({group:g.name,registered:g.members.length,active:g.depth,averageRating:g.avg})),
+      recentResults:x.done.slice(0,8).map(m=>({opponent:m.opponent||"Rakip belirtilmedi",goalsFor:Number(m.goals_for),goalsAgainst:Number(m.goals_against),date:m.match_date||null}))
+     };
+     const response=await fetch("/api/ai-analysis",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({category:categoryName(),data:payload})});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(result.error||"Yapay zekâ analizi alınamadı.");
+     box.className="pm-llm-result";box.textContent=result.analysis||"Yapay zekâ boş yanıt döndürdü.";
+    }catch(error){box.className="pm-llm-result error";box.textContent=error.message||"Analiz sırasında hata oluştu."}
+    finally{button.disabled=false;button.textContent="✦ Yeniden analiz et"}
+   });
    root.querySelectorAll("[data-pm-filter]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.pmFilter;compareA="";compareB="";render()}));
    const ca=root.querySelector("#pm-compare-a"),cb=root.querySelector("#pm-compare-b");
    ca?.addEventListener("change",()=>{compareA=ca.value;root.querySelector("#pm-compare-result").innerHTML=compare()});
