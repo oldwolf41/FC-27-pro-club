@@ -260,36 +260,13 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
  const pos=String(heroPlayer?.position||"").toUpperCase();
  const isGK=pos==="GK",isDef=/^(CB|LB|RB|LWB|RWB|SW|DEF)$/.test(pos),isMid=/^(CDM|DM|CM|CAM|LM|RM|MID)$/.test(pos);
  const role=isGK?"#8f80ff":isDef?"#ad68ff":isMid?"#a879ff":"#c27aff";
- const sprite=await loadImage("/public/venom-position-sprite.webp").catch(()=>null);
+ const posterBg=await loadImage("/public/venom-player-poster-bg.svg").catch(()=>null);
  const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;
  c.fillStyle="#05030c";c.fillRect(0,0,W,H);
- // Cinematic VENOM stadium: deep violet arena, floodlights, haze and a face-free action silhouette.
- const sky=c.createLinearGradient(0,0,0,760);sky.addColorStop(0,"#080412");sky.addColorStop(.52,"#160927");sky.addColorStop(1,"#090611");c.fillStyle=sky;c.fillRect(0,0,W,760);
- const glow=c.createRadialGradient(790,285,10,790,285,700);glow.addColorStop(0,"#a33cff88");glow.addColorStop(.42,"#6420a955");glow.addColorStop(1,"#170b2b00");c.fillStyle=glow;c.fillRect(250,0,830,760);
- // Stadium roof ribs and perspective light beams.
- c.save();c.globalAlpha=.42;c.strokeStyle="#b66cff";c.lineWidth=3;
- for(let k=0;k<9;k++){c.beginPath();c.moveTo(300+k*105,0);c.lineTo(80+k*135,330);c.stroke();}
- c.globalAlpha=.22;c.strokeStyle="#e7c8ff";c.lineWidth=2;
- for(let k=0;k<6;k++){c.beginPath();c.moveTo(470+k*92,0);c.lineTo(760+k*52,190);c.stroke();}
- c.restore();
- // Floodlight banks with soft violet bloom.
- for(const [lx,ly] of [[430,42],[610,72],[890,55],[1030,170]]){const lg=c.createRadialGradient(lx,ly,2,lx,ly,155);lg.addColorStop(0,"#fff4ffcc");lg.addColorStop(.12,"#d9a4ff99");lg.addColorStop(1,"#a33cff00");c.fillStyle=lg;c.fillRect(lx-160,ly-150,320,310);c.fillStyle="#f4dfff";for(let q=0;q<5;q++){c.beginPath();c.arc(lx-34+q*17,ly,3,0,Math.PI*2);c.fill();}}
- // Atmospheric smoke clouds.
- for(const [sx,sy,sr] of [[490,420,230],[760,510,280],[1010,370,220],[330,590,190]]){const sm=c.createRadialGradient(sx,sy,5,sx,sy,sr);sm.addColorStop(0,"#9d35d844");sm.addColorStop(.55,"#7025a522");sm.addColorStop(1,"#3b145000");c.fillStyle=sm;c.fillRect(sx-sr,sy-sr,sr*2,sr*2);}
- // Cinematic hero crop: keep the athlete on the right, away from all typography; no face.
- const index=isGK?0:isDef?1:isMid?2:3;
- if(sprite){
-  c.save();c.beginPath();c.rect(365,0,715,690);c.clip();
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
-  c.filter="brightness(1.13) contrast(1.12) saturate(1.2)";
-  c.drawImage(sprite,(index%2)*128,Math.floor(index/2)*140,128,140,365,-8,715,710);
-  c.filter="none";c.restore();
- }
- // Purple rim light and foreground pitch.
- const rim=c.createLinearGradient(0,475,0,735);rim.addColorStop(0,"#a83fff00");rim.addColorStop(.62,"#a83fff20");rim.addColorStop(1,"#03030a");c.fillStyle=rim;c.fillRect(0,470,W,290);
- c.fillStyle="#090610";c.fillRect(0,690,W,70);c.strokeStyle="#c17aff66";c.lineWidth=3;c.beginPath();c.moveTo(0,692);c.lineTo(W,692);c.stroke();
- // Soft vignette and a readable left-side text zone.
- const overlay=c.createLinearGradient(0,0,W,0);overlay.addColorStop(0,"#07040fee");overlay.addColorStop(.32,"#080511dd");overlay.addColorStop(.57,"#08051166");overlay.addColorStop(1,"#08051122");c.fillStyle=overlay;c.fillRect(0,0,W,730);
+ // Use the exact cinematic purple stadium artwork as a fixed poster background.
+ if(posterBg){c.drawImage(posterBg,0,0,W,760);}
+ else {const fallback=c.createLinearGradient(0,0,0,760);fallback.addColorStop(0,"#080412");fallback.addColorStop(1,"#090611");c.fillStyle=fallback;c.fillRect(0,0,W,760);}
+ const overlay=c.createLinearGradient(0,0,W,0);overlay.addColorStop(0,"#05030cd9");overlay.addColorStop(.30,"#07040d9c");overlay.addColorStop(.53,"#08051138");overlay.addColorStop(1,"#08051112");c.fillStyle=overlay;c.fillRect(0,0,W,730);
  const bottom=c.createLinearGradient(0,520,0,760);bottom.addColorStop(0,"#08051100");bottom.addColorStop(1,"#080511");c.fillStyle=bottom;c.fillRect(0,500,W,260);
  c.fillStyle=purple;c.fillRect(0,0,W,12);
  if(logo){c.save();c.beginPath();c.arc(108,102,50,0,Math.PI*2);c.clip();c.drawImage(logo,58,52,100,100);c.restore();}
