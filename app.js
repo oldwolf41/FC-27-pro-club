@@ -2014,23 +2014,50 @@ async function renderTrackerSettings(){
       if(new Set(duplicateIds).size!==duplicateIds.length){toast("Aynı takım oyuncusu maçta birden fazla Tracker oyuncusuna eşleştirilemez.");return}
       if(!confirm(`${m.opponent} maçı ${m.selectedFormation} formasyonuyla ve seçtiğin kadroyla aktarılsın mı?`))return;
       btn.disabled=true;btn.textContent="Aktarılıyor…";
-      const {data:match,error:insertError}=await db.from("matches").insert({
+      const trackerMatchFields={
         competition_id:Number(targetCompetition.id),opponent:m.opponent,match_type:type,match_date:m.matchDate,competition:targetCompetition.title,
         home_away:null,goals_for:m.goalsFor,goals_against:m.goalsAgainst,formation:m.selectedFormation,lineup:m.selectedLineup,
         created_by:currentUser.id,source:"tracker",tracker_team_id:active.id,tracker_match_id:m.matchId,
         review_status:"approved",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),
         raw_payload:m.raw,imported_at:new Date().toISOString()
-      }).select("id").single();
+      };
+      let match=null,insertError=null,reusedFixture=false,fixtureSnapshot=null;
+      const trackerTime=new Date(m.matchDate).getTime();
+      if(Number.isFinite(trackerTime)){
+        const from=new Date(trackerTime-15*60*1000).toISOString(),to=new Date(trackerTime+15*60*1000).toISOString();
+        const {data:candidates,error:candidateError}=await db.from("matches").select("*")
+          .eq("competition_id",Number(targetCompetition.id)).eq("source","manual")
+          .is("goals_for",null).is("goals_against",null).gte("match_date",from).lte("match_date",to);
+        if(candidateError)throw candidateError;
+        if((candidates||[]).length>1){
+          btn.disabled=false;btn.textContent="Aktar";toast("Bu saat aralığında birden fazla fikstür var. Yanlış maça bağlamamak için aktarım durduruldu.");return;
+        }
+        if((candidates||[]).length===1){
+          fixtureSnapshot=candidates[0];reusedFixture=true;
+          const result=await db.from("matches").update(trackerMatchFields).eq("id",fixtureSnapshot.id).select("id").single();
+          match=result.data;insertError=result.error;
+        }
+      }
+      if(!reusedFixture){
+        const result=await db.from("matches").insert(trackerMatchFields).select("id").single();
+        match=result.data;insertError=result.error;
+      }
       if(insertError){btn.disabled=false;btn.textContent="Tekrar dene";toast(insertError.message);return}
+      const restoreFixture=async()=>{
+        if(!reusedFixture||!fixtureSnapshot)return;
+        const fields=["competition_id","opponent","match_type","match_date","competition","location","home_away","goals_for","goals_against","formation","lineup","created_by","source","tracker_team_id","tracker_match_id","review_status","raw_payload","imported_at","reviewed_by","reviewed_at"];
+        const restore={};fields.forEach(key=>{restore[key]=fixtureSnapshot[key]});
+        await db.from("matches").update(restore).eq("id",fixtureSnapshot.id);
+      };
       const mappingRows=m.players.filter(p=>p.mappedPlayerId).map(p=>({tracker_team_id:active.id,tracker_player_id:String(p.id),tracker_player_name:p.name,player_id:p.mappedPlayerId,updated_by:currentUser.id,updated_at:new Date().toISOString()}));
       if(mappingRows.length){
         const {error:mappingError}=await db.from("tracker_player_mappings").upsert(mappingRows,{onConflict:"tracker_team_id,tracker_player_id"});
-        if(mappingError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Oyuncu eşleştirmeleri kaydedilemedi: "+mappingError.message);return}
+        if(mappingError){if(reusedFixture)await restoreFixture();else await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Oyuncu eşleştirmeleri kaydedilemedi: "+mappingError.message);return}
         const statsRows=chosen.map(p=>({match_id:match.id,player_id:p.mappedPlayerId,played:true,goals:Number(p.goals||0),assists:Number(p.assists||0),rating:p.rating===null?null:Number(p.rating)}));
         const {error:statsError}=await db.from("player_stats").upsert(statsRows,{onConflict:"match_id,player_id"});
-        if(statsError){await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Maç istatistikleri kaydedilemedi: "+statsError.message);return}
+        if(statsError){if(reusedFixture)await restoreFixture();else await db.from("matches").delete().eq("id",match.id);btn.disabled=false;btn.textContent="Tekrar dene";toast("Maç istatistikleri kaydedilemedi: "+statsError.message);return}
       }
-      fetchedMatches[i].alreadyImported=true;drawPreview();toast(`Maç ${targetCompetition.title} organizasyonuna eklendi. ${chosen.length} oyuncunun istatistikleri aktarıldı.`);
+      fetchedMatches[i].alreadyImported=true;drawPreview();toast(`Maç ${reusedFixture?"mevcut fikstürle eşleştirildi":"organizasyona eklendi"}. ${chosen.length} oyuncunun istatistikleri aktarıldı.`);
       await loadExistingTrackerMatches();
     }));
   };
