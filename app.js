@@ -330,7 +330,38 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
  txt((teamBrand.name||"VENOM FC").toUpperCase()+"  ·  FC 27 MANAGER",W/2,H-28,"700 16px Arial","#c6b0dd","center");
  return jpegBlobOf(cv);
 }
+async function createVenomPlayerPerformancePoster({title,subtitle,metrics=[],heroPlayer={},eyebrow="FC 27 PRO CLUB"}){
+ const W=1024,H=1600,cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d"),purple="#c05cff",light="#e8d7ff",muted="#d8c5e8";
+ const bg=await loadImage("/venom-player-poster-bg.svg").catch(()=>null),logo=teamBrand.logo?await loadImage(teamBrand.logo).catch(()=>null):null;
+ const cover=(img,x,y,w,h)=>{if(!img)return;const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,scale=Math.max(w/iw,h/ih),dw=iw*scale,dh=ih*scale;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);c.restore();};
+ const panel=(x,y,w,h)=>roundRect(c,x,y,w,h,24,"#090511eF","#8c4bc2");
+ const text=(v,x,y,font="700 22px Arial",color="#fff",align="left",max=900)=>{c.font=font;c.fillStyle=color;c.textAlign=align;c.fillText(fitCanvasText(c,String(v??""),max),x,y);};
+ const wrap=(v,x,y,w,lh,ml,font="600 22px Arial",color="#f1eafa")=>{c.font=font;c.fillStyle=color;c.textAlign="left";const words=String(v||"").replace(/\s+/g," ").trim().split(" ");let line="",lines=0;for(const word of words){const test=line?line+" "+word:word;if(c.measureText(test).width>w&&line){c.fillText(line,x,y);line=word;y+=lh;if(++lines>=ml)return;}else line=test;}if(line&&lines<ml)c.fillText(fitCanvasText(c,line,w),x,y);};
+ const value=label=>metrics.find(m=>String(m.label||"").toLocaleUpperCase("tr-TR")===label)?.value??"—";
+ c.fillStyle="#05020b";c.fillRect(0,0,W,H);cover(bg,0,0,W,720);
+ const shade=c.createLinearGradient(0,0,W,0);shade.addColorStop(0,"#05020df7");shade.addColorStop(.38,"#070411d9");shade.addColorStop(.72,"#08051166");shade.addColorStop(1,"#08051122");c.fillStyle=shade;c.fillRect(0,0,W,700);
+ const fade=c.createLinearGradient(0,550,0,740);fade.addColorStop(0,"#05020b00");fade.addColorStop(1,"#05020b");c.fillStyle=fade;c.fillRect(0,550,W,190);c.fillStyle=purple;c.fillRect(0,0,W,10);
+ if(logo){c.save();c.beginPath();c.arc(88,88,48,0,Math.PI*2);c.clip();c.drawImage(logo,40,40,96,96);c.restore();}
+ text((teamBrand.name||"VENOM FC").toUpperCase(),158,76,"900 39px Arial");text(eyebrow,160,112,"700 17px Arial",light);
+ text(title||"OYUNCU",48,268,"italic 900 70px Arial","#fff","left",700);text(subtitle||"",50,326,"700 25px Arial","#d7a5ff","left",800);
+ const statCards=[["⚽","MAÇ","MAÇ"],["🥅","GOL","GOL"],["👟","ASİST","ASİST"],["✋","CLEAN SHEET","CLEAN SHEET"],["★","ORT. RATING","ORT. RATING"],["☆","MVP","MVP"]],sy=388,cw=294,ch=96,gap=22,sx=42;
+ statCards.forEach((it,i)=>{const xx=sx+(i%3)*(cw+gap),yy=sy+Math.floor(i/3)*(ch+12);roundRect(c,xx,yy,cw,ch,22,"#090511eF","#8c4bc2");text(it[0],xx+25,yy+60,"900 38px Arial",purple);text(it[1],xx+82,yy+34,"800 15px Arial",muted);text(value(it[2]),xx+82,yy+75,"900 34px Arial","#fff");});
+ const iy=620,ih=348,leftX=42,leftW=400,rightX=462,rightW=520;panel(leftX,iy,leftW,ih);panel(rightX,iy,rightW,ih);text("MEVKİ YOĞUNLUĞU",leftX+26,iy+42,"900 23px Arial",purple);
+ const fx=leftX+24,fy=iy+60,fw=leftW-48,fh=244;roundRect(c,fx,fy,fw,fh,14,"#06362d","#42a98a");c.strokeStyle="#b5ecd477";c.lineWidth=2;c.strokeRect(fx+12,fy+10,fw-24,fh-20);c.beginPath();c.moveTo(fx+12,fy+fh/2);c.lineTo(fx+fw-12,fy+fh/2);c.stroke();c.beginPath();c.arc(fx+fw/2,fy+fh/2,27,0,Math.PI*2);c.stroke();c.strokeRect(fx+fw*.28,fy+10,fw*.44,fh*.19);c.strokeRect(fx+fw*.28,fy+fh*.81,fw*.44,fh*.19);
+ const dots={"GK":[.5,.9],"CB":[.38,.76],"LCB":[.31,.76],"RCB":[.66,.76],"LB":[.13,.69],"RB":[.87,.69],"LWB":[.12,.59],"RWB":[.88,.59],"CDM":[.5,.59],"DM":[.5,.59],"CM":[.5,.48],"LCM":[.34,.48],"RCM":[.66,.48],"LM":[.14,.43],"RM":[.86,.43],"CAM":[.5,.34],"LW":[.16,.2],"RW":[.84,.2],"ST":[.5,.12],"CF":[.5,.23],"LF":[.32,.2],"RF":[.68,.2]};
+ const positions=(heroPlayer.positions||[]).filter(v=>dots[String(v.code||"").toUpperCase()]).sort((a,b)=>(b.count||0)-(a.count||0)).slice(0,4),maxPos=Math.max(1,...positions.map(v=>Number(v.count)||0));
+ positions.forEach(item=>{const code=String(item.code).toUpperCase(),pt=dots[code],xx=fx+pt[0]*fw,yy=fy+pt[1]*fh,count=Number(item.count)||0,rad=10+Math.round(count/maxPos*7);c.save();c.globalAlpha=.52+count/maxPos*.48;c.fillStyle=purple;c.shadowColor=purple;c.shadowBlur=22;c.beginPath();c.arc(xx,yy,rad,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#160b22";c.font="900 11px Arial";c.textAlign="center";c.fillText(code,xx,yy+4);c.restore();});
+ text("✦  TEKNİK DEĞERLENDİRME",rightX+26,iy+43,"900 23px Arial",purple);c.strokeStyle="#9b56d8aa";c.lineWidth=2;c.beginPath();c.moveTo(rightX+26,iy+62);c.lineTo(rightX+rightW-26,iy+62);c.stroke();wrap(heroPlayer.technicalReview||"Bu oyuncu için henüz teknik değerlendirme bulunmuyor.",rightX+28,iy+108,rightW-56,35,5,"600 22px Arial","#f1eafa");
+ const contribY=996,contribH=328;panel(42,contribY,W-84,contribH);text("OYUNCU KATKILARI",82,contribY+48,"900 25px Arial","#f5eaff");
+ const items=[{label:"Gol",value:Number(value("GOL"))||0,max:Number(heroPlayer.contributionMax?.goals)||1,icon:"⚽"},{label:"Asist",value:Number(value("ASİST"))||0,max:Number(heroPlayer.contributionMax?.assists)||1,icon:"👟"},{label:"Clean Sheet",value:Number(value("CLEAN SHEET"))||0,max:Number(heroPlayer.contributionMax?.cleanSheets)||1,icon:"◈"},{label:"MVP",value:Number(value("MVP"))||0,max:Number(heroPlayer.contributionMax?.mvp)||1,icon:"★"}];
+ items.forEach((it,i)=>{const yy=contribY+91+i*55,barX=300,barW=600;text(it.icon,80,yy+24,"900 28px Arial",purple);text(it.label,145,yy+24,"600 22px Arial","#f1eafa");roundRect(c,barX,yy,barW,18,9,"#2b1d3b","#2b1d3b");const fill=it.value>0?Math.max(5,Math.min(barW,it.value/Math.max(1,it.max)*barW)):0;if(fill)roundRect(c,barX,yy,fill,18,9,purple,purple);text(String(it.value),946,yy+22,"900 24px Arial","#fff","right");});
+ const footerY=1380,team=heroPlayer.teamSummary||{};c.strokeStyle="#8c4bc2aa";c.lineWidth=2;c.beginPath();c.moveTo(0,footerY);c.lineTo(W,footerY);c.stroke();text("W - D - L",190,footerY+46,"800 18px Arial",muted,"center");text([team.wins??0,team.draws??0,team.losses??0].join(" - "),190,footerY+92,"900 31px Arial","#fff","center");
+ c.strokeStyle="#b58cff88";c.beginPath();c.moveTo(360,footerY+18);c.lineTo(360,footerY+130);c.stroke();text("TAKIM ORT. RATING",512,footerY+46,"700 18px Arial",muted,"center");text(team.teamRating==null?"—":Number(team.teamRating).toFixed(2),512,footerY+96,"900 43px Arial",purple,"center");
+ c.strokeStyle="#b58cff88";c.beginPath();c.moveTo(666,footerY+18);c.lineTo(666,footerY+130);c.stroke();text((teamBrand.name||"VENOM FC").toUpperCase(),832,footerY+68,"900 27px Arial",purple,"center");text("PLAY  •  FIGHT  •  WIN",832,footerY+101,"700 14px Arial",muted,"center");text("FC 27 MANAGER",W/2,1570,"700 14px Arial","#9d8bac","center");return jpegBlobOf(cv);
+}
+
 async function createReportJpeg({title,subtitle,players=[],metrics=[],charts=[],notes=[],heroPlayer=null,eyebrow="OYUNCU PERFORMANS RAPORU",portrait=false}){
+ if(heroPlayer)return createVenomPlayerPerformancePoster({title,subtitle,metrics,heroPlayer,eyebrow});
  if(portrait)return createPortraitReportJpeg({title,subtitle,metrics,charts,notes,heroPlayer,eyebrow});
  const width=1600,pad=88,metricHeight=124,top=heroPlayer?430:350;
  const chartHeight=charts.reduce((n,c)=>n+(c.type==="groupedBar"?130+(c.labels||[]).length*(48+(c.series||[]).length*25):340),0);
@@ -601,7 +632,7 @@ async function renderTacticsBoard(){
 async function loadClubAnalytics(){
  const [p,m,s,c]=await Promise.all([
   db.from("profiles").select("id,display_name,username,first_position,second_position,third_position,position,shirt_number").eq("status","approved"),
-  db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against").order("match_date",{ascending:false}),
+  db.from("matches").select("id,competition_id,opponent,match_type,match_date,competition,goals_for,goals_against,lineup").order("match_date",{ascending:false}),
   db.from("player_stats").select("player_id,match_id,goals,assists,rating,played"),
   db.from("team_competitions").select("id,event_type,title,starts_at,status")
  ]);
@@ -680,13 +711,16 @@ async function renderAnalyticsCenter(){
     const ratings=pr.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
     const isGoalkeeper=String(p.first_position||p.position||"").toUpperCase()==="GK";
     const cleanSheets=isGoalkeeper?0:pr.filter(r=>Number(matchMap.get(String(r.match_id))?.goals_against)===0).length;
-    return {p,played,goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:pr.reduce((n,r)=>n+(Number(r.assists)||0),0),cleanSheets,rating:avg(ratings),ratings};
+    const positionCounts=new Map();
+    pr.forEach(r=>{const match=matchMap.get(String(r.match_id));if(!match)return;const lineup=Array.isArray(match.lineup)?match.lineup:[];const slot=lineup.find(item=>String(item.player_id||"")===String(p.id));const code=String(slot?.position||(!lineup.length?(p.first_position||p.position||""):"")).toUpperCase();if(code)positionCounts.set(code,(positionCounts.get(code)||0)+1);});
+    const playedPositions=[...positionCounts.entries()].map(([code,count])=>({code,count})).sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code)).slice(0,4);
+    return {p,played,goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:pr.reduce((n,r)=>n+(Number(r.assists)||0),0),cleanSheets,rating:avg(ratings),ratings,positions:playedPositions};
    }).filter(x=>x.played>=3).sort((a,b)=>(b.rating??-1)-(a.rating??-1));
   };
   const evaluate=()=>{
    const ms=matches(),done=ms.filter(m=>m.goals_for!==null&&m.goals_against!==null),st=stats(),ps=playerRows();
    const qualifiedIds=new Set(ps.map(p=>String(p.p.id))),qualifiedStats=st.filter(r=>qualifiedIds.has(String(r.player_id)));
-   const ratings=qualifiedStats.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),teamRating=avg(ratings);
+   const ratings=st.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),teamRating=avg(ratings);
    const wins=done.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=done.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=done.length-wins-draws;
    const gf=done.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=done.reduce((n,m)=>n+Number(m.goals_against||0),0);
    const scorer=ps.slice().sort((a,b)=>b.goals-a.goals)[0],assister=ps.slice().sort((a,b)=>b.assists-a.assists)[0];
@@ -760,8 +794,8 @@ async function renderAnalyticsCenter(){
     try{if(!playerAiComment){try{playerAiComment=await requestClubAI(categoryName(),{player:{name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,cleanSheets:p.cleanSheets,averageRating:p.rating,mvp:p.mvp},minimumMatches:3},"player")}catch(aiErr){playerAiComment="AI yorumu alınamadı: "+aiErr.message}}const metrics=[{label:"MAÇ",value:p.played},{label:"GOL",value:p.goals,color:"#f5a623"},{label:"ASİST",value:p.assists,color:"#55b8ff"},{label:"CLEAN SHEET",value:p.cleanSheets,color:"#70d6a2"},{label:"ORT. RATING",value:p.rating===null?"—":p.rating.toFixed(2),color:"#a78bfa"},{label:"MVP",value:p.mvp}];
      const positionChoices=[p.p.first_position||p.p.position,p.p.second_position,p.p.third_position].filter((v,i,a)=>v&&a.findIndex(z=>String(z).toUpperCase()===String(v).toUpperCase())===i);
      const rawReview=String(playerAiComment||"Henüz yapay zekâ değerlendirmesi oluşturulmadı.").replace(/\*\*/g,"").replace(/\s+/g," ").trim();
-     const reviewWords=rawReview.split(" ");const technicalReview=reviewWords.length>38?reviewWords.slice(0,38).join(" ")+"…":rawReview;
-     const blob=await createReportJpeg({title:p.p.display_name||p.p.username,subtitle:(p.p.username?"@"+p.p.username+" · ":"")+(p.p.first_position||p.p.position||"Oyuncu")+" · "+(compMap.get(String(selectedOrgId))?.title||categoryName()),eyebrow:"VENOM FC · OYUNCU PERFORMANS KARTI",heroPlayer:{position:p.p.first_position||p.p.position||"ST",positions:positionChoices.map(code=>({code})),technicalReview,contributionMax:{goals:Math.max(1,...x.ps.map(v=>v.goals||0)),assists:Math.max(1,...x.ps.map(v=>v.assists||0)),cleanSheets:Math.max(1,...x.ps.map(v=>v.cleanSheets||0)),mvp:Math.max(1,...x.ps.map(v=>v.mvp||0))},teamSummary:{wins:x.wins,draws:x.draws,losses:x.losses,teamRating:x.teamRating}},metrics,portrait:true,charts:[{type:"groupedBar",title:"OYUNCU KATKILARI",labels:["Gol","Asist","Clean Sheet","MVP"],series:[{name:p.p.display_name||"Oyuncu",values:[p.goals,p.assists,p.cleanSheets,p.mvp||0],color:heroAccentForPoster(p.p.first_position||p.p.position)}]}]});
+     const reviewWords=rawReview.split(" ");const technicalReview=reviewWords.length>28?reviewWords.slice(0,28).join(" ").replace(/[,.!?;:]?$/,"")+"…":rawReview;
+     const blob=await createReportJpeg({title:p.p.display_name||p.p.username,subtitle:(p.p.username?"@"+p.p.username+" · ":"")+(p.p.first_position||p.p.position||"Oyuncu")+" · "+(compMap.get(String(selectedOrgId))?.title||categoryName()),eyebrow:"FC 27 PRO CLUB",heroPlayer:{position:p.p.first_position||p.p.position||"ST",positions:(p.positions||[]).map(item=>({code:item.code,count:item.count})),technicalReview,contributionMax:{goals:Math.max(1,...x.ps.map(v=>v.goals||0)),assists:Math.max(1,...x.ps.map(v=>v.assists||0)),cleanSheets:Math.max(1,...x.ps.map(v=>v.cleanSheets||0)),mvp:Math.max(1,...x.ps.map(v=>v.mvp||0))},teamSummary:{wins:x.wins,draws:x.draws,losses:x.losses,teamRating:x.teamRating}},metrics,portrait:true});
      await shareJpeg(blob,"venom-oyuncu-"+String(p.p.username||p.p.id)+".jpg","VENOM FC oyuncu performans afişi");
     }catch(err){toast(err.message||"Oyuncu afişi oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Oyuncu afişi oluştur"}
    });
