@@ -930,3 +930,6 @@ input,select,textarea{background:#120e1b;border-color:#3b304d;color:var(--text)}
 .mobile-nav button.active:before{top:-7px}
 .content{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 }
+
+/* Player identity: display name first, account username directly underneath. */
+.fm-name{display:grid;justify-items:center;gap:1px;line-height:1.15}.fm-name strong{max-width:100%;overflow:hidden;text-overflow:ellipsis}.fm-name small,.lineup-summary small,.picker-username,.match-player-username{display:block;color:#a9bac5;font-size:9px;font-weight:600;line-height:1.2;letter-spacing:.01em}.lineup-summary>span{display:grid;gap:2px}.lineup-summary>span>b{display:none}.lineup-summary>span>strong{font-size:11px}.picker-info .picker-username{font-size:10px;color:#9fb5c2}.match-player-username{margin-top:2px;font-size:10px}
