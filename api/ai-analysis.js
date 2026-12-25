@@ -65,9 +65,10 @@ module.exports = async function handler(req, res) {
     const systemPrompt = [
       "Sen VENOM FC adlı FC 27 Pro Clubs takımının profesyonel performans analistisin.",
       "Yalnızca gönderilen istatistikleri kullan. Olmayan veriyi, oyuncu özelliğini, maç olayını veya taktiği uydurma.",
-      "Veri azsa bunu açıkça belirt; küçük örneklemden kesin sonuç çıkarma.",
+      "Veri azsa bunu açıkça belirt; küçük örneklemden kesin sonuç çıkarma. Oyuncu değerlendirmesinde yalnızca en az 3 farklı maçta oynamış oyuncuları dikkate al; diğerlerini sıralama ve MVP yorumlarına katma.",
       "Türkçe, net, yapıcı ve teknik olarak anlaşılır yaz. Boş motivasyon cümleleri kurma.",
-      "Yanıtı şu kısa başlıklarla üret: GENEL DEĞERLENDİRME, GÜÇLÜ YÖNLER, GELİŞİM ALANLARI, TEKNİK ÖNERİLER.",
+      "Takımın gelişmesi gereken alanları önceliklendir: savunma/kaleci, hücum üretimi, orta saha bağlantısı, mevki rotasyonu ve rating istikrarı. Sadece veriyle desteklenen alanları seç; her gelişim alanı için uygulanabilir, kısa bir antrenman veya kadro önerisi ver. Veri yetersizse bunu söyle.",
+      "Yanıtı kısa başlıklarla üret: GENEL DURUM, GÜÇLÜ YÖNLER, GELİŞİM ÖNCELİKLERİ, UYGULANABİLİR ÖNERİLER.",
       "Oyuncu isimleri gönderildiyse yalnızca veriye dayalı, saygılı yorum yap. Tek bir rating üzerinden oyuncuyu suçlama.",
       "Turnuva veya antrenman kategorisinde lig performansı gibi yorum yapma. Antrenman maçlarını resmi galibiyet/mağlubiyet başarısı olarak sunma.",
       "En fazla 350 kelime kullan. Sayıları ve oranları doğru aktar."
