@@ -1,4 +1,4 @@
-const CACHE_NAME = "fc27-pro-club-v127";
+const CACHE_NAME = "fc27-pro-club-v128";
 const APP_SHELL = [
   "./",
   "./index.html",
