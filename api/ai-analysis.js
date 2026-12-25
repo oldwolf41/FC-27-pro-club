@@ -74,7 +74,7 @@ module.exports = async function handler(req, res) {
       "En fazla 220 kelime kullan. Sayıları doğru aktar."
     ].join("\n");
 
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
       headers: {
         "x-goog-api-key": geminiApiKey,
@@ -121,7 +121,7 @@ module.exports = async function handler(req, res) {
           : "Gemini boş yanıt döndürdü. Tekrar deneyebilirsin."
       });
     }
-    return res.status(200).json({ analysis: analysis.trim(), model: "gemini-2.5-flash" });
+    return res.status(200).json({ analysis: analysis.trim(), model: "gemini-3.5-flash-lite" });
   } catch (error) {
     console.error("ai-analysis failed:", error?.message || error);
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
