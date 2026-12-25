@@ -26,7 +26,7 @@ function devPositionMatch(x,active){
  const groups={GK:["GK"],DEF:["CB","LB","RB"],MID:["CDM","CM","CAM","LM","RM"],FWD:["LW","RW","ST"]};
  return active==="ALL"||(groups[active]?x.positions.some(p=>groups[active].includes(p)):x.positions.includes(active));
 }
-function devName(x){return escapeHtml(x.p.display_name||x.p.username||"Oyuncu")}
+function devName(x){const name=escapeHtml(x.p.display_name||x.p.username||"Oyuncu"),username=x.p.username?" (@"+escapeHtml(x.p.username)+")":"";return name+username}
 const DEV_PLAYER_COLORS=["#f5a623","#55b8ff","#b58cff","#43d6a2","#ff718d","#e3cf54","#36c4c9","#ff9b58"];
 function devPlayerColor(id){let h=0;for(const ch of String(id||""))h=(h*31+ch.charCodeAt(0))>>>0;return DEV_PLAYER_COLORS[h%DEV_PLAYER_COLORS.length]}
 function devTrendBars(x){
