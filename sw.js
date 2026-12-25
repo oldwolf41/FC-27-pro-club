@@ -1,4 +1,4 @@
-const CACHE_NAME = "fc27-pro-club-v143";
+const CACHE_NAME = "fc27-pro-club-v144";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
+  "./venom-player-poster-bg.svg",
   "./media/award-scenes.jpg",
   "./media/1797772311461.jpg",
   "./media/1797772361839.jpg",
