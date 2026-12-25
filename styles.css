@@ -933,3 +933,45 @@ input,select,textarea{background:#120e1b;border-color:#3b304d;color:var(--text)}
 
 /* Player identity: display name first, account username directly underneath. */
 .fm-name{display:grid;justify-items:center;gap:1px;line-height:1.15}.fm-name strong{max-width:100%;overflow:hidden;text-overflow:ellipsis}.fm-name small,.lineup-summary small,.picker-username,.match-player-username{display:block;color:#a9bac5;font-size:9px;font-weight:600;line-height:1.2;letter-spacing:.01em}.lineup-summary>span{display:grid;gap:2px}.lineup-summary>span>b{display:none}.lineup-summary>span>strong{font-size:11px}.picker-info .picker-username{font-size:10px;color:#9fb5c2}.match-player-username{margin-top:2px;font-size:10px}
+
+/* VENOM FC · sade dashboard ve profesyonel analiz görünümü */
+.simple-dashboard{display:grid;gap:16px}
+.simple-dashboard-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 4px}
+.simple-dashboard-head h3{margin:3px 0;font:800 25px 'Space Grotesk',sans-serif;letter-spacing:-.6px}
+.simple-dashboard-head p:not(.eyebrow){margin:4px 0 0;color:var(--muted);font-size:12px}
+.simple-live-dot{font-size:9px;letter-spacing:1px;font-weight:900;color:#a9e6c0;border:1px solid #397a55;background:#173326;padding:7px 10px;border-radius:30px}
+.simple-dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.simple-dash-card{min-width:0;display:grid;justify-items:start;gap:7px;text-align:left;padding:16px;border:1px solid #3b304d;border-radius:15px;background:linear-gradient(145deg,#201a2c,#171320);color:var(--text);cursor:pointer;transition:transform .16s,border-color .16s}
+.simple-dash-card:hover{transform:translateY(-2px);border-color:#9a75c8}
+.simple-dash-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#a77be722;color:#d1b8f2;font-size:17px}
+.simple-dash-card>small{font-size:9px;letter-spacing:1px;color:#aaa0bb;font-weight:800}
+.simple-dash-card>strong{font:800 clamp(17px,2vw,24px) 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.simple-dash-card>span:last-child{font-size:11px;color:var(--muted)}
+.simple-dash-bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.simple-next-card,.simple-ai-card{padding:18px;border:1px solid #3b304d;border-radius:16px;background:linear-gradient(145deg,#1e1929,#15111e)}
+.simple-next-card h3{margin:7px 0;font:800 20px 'Space Grotesk'}
+.simple-next-card p:not(.eyebrow){color:var(--muted);font-size:12px;min-height:18px}
+.simple-ai-card{background:linear-gradient(145deg,#251b35,#171220);border-color:#57416f}
+.simple-ai-title{display:flex;align-items:center;gap:10px}
+.simple-ai-title>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#a77be722;color:#d6b8ff;font-size:20px}
+.simple-ai-title small{font-size:9px;letter-spacing:1.2px;color:#c2a4e6;font-weight:900}
+.simple-ai-title h3{margin:2px 0;font:800 17px 'Space Grotesk'}
+.simple-ai-card>p{font-size:13px;line-height:1.6;color:#e2d9ed;margin:13px 0}
+.simple-ai-card>small{display:block;color:#a99db7;font-size:10px;margin-bottom:12px}
+.analytics-shortcuts{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.analytics-shortcuts button{border:1px solid #463857;background:#211a2c;color:#d6c5e8;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:750}
+.analytics-shortcuts button:hover{border-color:#a77be7;background:#30213f}
+.smart-insights{margin-top:14px;padding:17px;border:1px solid #4a3a60;border-radius:16px;background:linear-gradient(145deg,#1e192a,#171320)}
+.smart-insights-head{display:flex;align-items:center;justify-content:space-between}
+.smart-insights-head h3{margin:3px 0;font:800 19px 'Space Grotesk'}
+.smart-insights-head>span{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#a77be722;color:#d3b4f5;font-size:20px}
+.smart-insights-note{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 13px}
+.smart-insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.smart-insight{padding:12px;border:1px solid #3b304b;border-radius:12px;background:#211b2b}
+.smart-insight small{font-size:10px;font-weight:900;letter-spacing:.6px;color:#cbb1e8}
+.smart-insight p{font-size:12px;line-height:1.55;color:#ded7e8;margin:7px 0 0}
+.smart-insight.warn{border-left:3px solid #d6a05e}
+.smart-insight.good{border-left:3px solid #65b88a}
+.smart-insight.info{border-left:3px solid #8d83c9}
+@media(max-width:760px){.simple-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.simple-dash-bottom{grid-template-columns:1fr}}
+@media(max-width:480px){.simple-dashboard-head h3{font-size:22px}.simple-dash-card{padding:13px;gap:6px}.simple-dash-card>strong{font-size:19px}.smart-insight-grid{grid-template-columns:1fr}.smart-insights{padding:14px}.analytics-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.analytics-shortcuts button{padding:8px 5px;font-size:10px}}
