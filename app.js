@@ -539,23 +539,34 @@ async function renderOrganizationPerformance(){
 }
 
 
+async function requestClubAI(category,data,mode="team"){
+ let sessionResult=await db.auth.getSession(),session=sessionResult.data?.session;
+ if(!session?.access_token){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session;if(refreshed.error||!session?.access_token)throw new Error("Oturum bulunamadı. Çıkış yapıp tekrar giriş yap.");}
+ const send=token=>fetch("/api/ai-analysis",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({category,mode,data})});
+ let response=await send(session.access_token);
+ if(response.status===401){const refreshed=await db.auth.refreshSession();session=refreshed.data?.session;if(session?.access_token)response=await send(session.access_token);}
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Yapay zekâ analizi alınamadı.");
+ return result.analysis||"Yapay zekâ boş yanıt döndürdü.";
+}
 async function renderAnalyticsCenter(){
- const root=$("page-content");
- root.innerHTML='<div class="empty">Performans merkezi hazırlanıyor…</div>';
+ const root=$("page-content");root.innerHTML='<div class="empty">Performans merkezi hazırlanıyor…</div>';
  try{
   const d=await loadClubAnalytics(),compMap=new Map(d.comps.map(c=>[String(c.id),c]));
   const esc=escapeHtml,avg=a=>a.length?a.reduce((n,v)=>n+v,0)/a.length:null;
   const filters=[["all","Genel"],["next","NEX"],["eml","EML"],["tournament","Turnuva"],["training","Antrenman"]];
-  let selected="all",compareA="",compareB="";
+  let selected="all",selectedOrgId="",compareA="",compareB="",selectedPlayerId="",playerAiComment="",compareAiComment="";
   const categoryName=()=>filters.find(x=>x[0]===selected)?.[1]||"Genel";
-  const matches=()=>d.matches.filter(m=>selected==="all"||matchCategory(m,compMap.get(String(m.competition_id)))===selected);
+  const matches=()=>d.matches.filter(m=>(!selectedOrgId||String(m.competition_id)===String(selectedOrgId))&&(selected==="all"||matchCategory(m,compMap.get(String(m.competition_id)))===selected));
   const stats=()=>{const ids=new Set(matches().map(m=>String(m.id)));return d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false)};
   const playerRows=()=>{
-   const rows=stats();
+   const rows=stats(),matchMap=new Map(matches().map(m=>[String(m.id),m]));
    return d.players.map(p=>{
     const pr=rows.filter(r=>String(r.player_id)===String(p.id)),played=new Set(pr.map(r=>String(r.match_id)).filter(Boolean)).size;
     const ratings=pr.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
-    return {p,played,goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:pr.reduce((n,r)=>n+(Number(r.assists)||0),0),rating:avg(ratings),ratings};
+    const primary=String(p.first_position||p.position||"").toUpperCase();
+    const cleanSheets=primary==="GK"?pr.filter(r=>Number(matchMap.get(String(r.match_id))?.goals_against)===0).length:0;
+    return {p,played,goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0),assists:pr.reduce((n,r)=>n+(Number(r.assists)||0),0),cleanSheets,rating:avg(ratings),ratings};
    }).filter(x=>x.played>=3).sort((a,b)=>(b.rating??-1)-(a.rating??-1));
   };
   const evaluate=()=>{
@@ -564,83 +575,103 @@ async function renderAnalyticsCenter(){
    const ratings=qualifiedStats.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),teamRating=avg(ratings);
    const wins=done.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=done.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=done.length-wins-draws;
    const gf=done.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=done.reduce((n,m)=>n+Number(m.goals_against||0),0);
-   const scorer=ps.slice().sort((a,b)=>b.goals-a.goals)[0],assister=ps.slice().sort((a,b)=>b.assists-a.assists)[0],top=ps.filter(x=>x.rating!==null).sort((a,b)=>b.rating-a.rating)[0],low=ps.filter(x=>x.rating!==null).sort((a,b)=>a.rating-b.rating)[0];
+   const scorer=ps.slice().sort((a,b)=>b.goals-a.goals)[0],assister=ps.slice().sort((a,b)=>b.assists-a.assists)[0];
+   const cleanSheetLeader=ps.filter(p=>String(p.p.first_position||p.p.position||"").toUpperCase()==="GK").sort((a,b)=>b.cleanSheets-a.cleanSheets)[0];
+   const top=ps.filter(x=>x.rating!==null).sort((a,b)=>b.rating-a.rating)[0],low=ps.filter(x=>x.rating!==null).sort((a,b)=>a.rating-b.rating)[0];
+   const mvpCounts=new Map(),byMatch=new Map();
+   qualifiedStats.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).forEach(r=>{const key=String(r.match_id),list=byMatch.get(key)||[];list.push(r);byMatch.set(key,list)});
+   for(const list of byMatch.values()){const max=Math.max(...list.map(r=>Number(r.rating)));list.filter(r=>Number(r.rating)===max).forEach(r=>mvpCounts.set(String(r.player_id),(mvpCounts.get(String(r.player_id))||0)+1))}
+   const mvpLeader=ps.map(p=>({...p,mvp:mvpCounts.get(String(p.p.id))||0})).sort((a,b)=>b.mvp-a.mvp||((b.rating??0)-(a.rating??0)))[0];
    const groups=[["Kaleci",["GK"]],["Defans",["CB","LB","RB"]],["Orta saha",["CDM","CM","CAM","LM","RM"]],["Forvet",["LW","RW","ST"]]];
    const positions=groups.map(([name,codes])=>{
     const members=d.players.filter(p=>codes.includes(p.first_position||p.position||""));
     const eligibleMembers=members.filter(p=>ps.some(x=>String(x.p.id)===String(p.id))),memberIds=new Set(eligibleMembers.map(p=>String(p.id))),rows=qualifiedStats.filter(r=>memberIds.has(String(r.player_id)));
     const vals=rows.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
-    const activePlayers=eligibleMembers.length;
-    return {name,members:eligibleMembers,avg:avg(vals),depth:activePlayers};
+    return {name,members:eligibleMembers,avg:avg(vals),depth:eligibleMembers.length};
    });
    const insights=[];
-   if(!ms.length)insights.push({tone:"info",title:"Henüz maç kaydı yok",body:"Seçilen kategoride analiz yapabilmek için önce maç ve oyuncu istatistiklerini Tracker veya maç raporlarından aktar."});
-   else{
-    if(done.length>=3){
-     const rate=wins/done.length*100;
-     insights.push({tone:rate>=60?"good":rate<40?"warn":"info",title:"Maç sonucu değerlendirmesi",body:done.length+" tamamlanmış maçta "+wins+" galibiyet, "+draws+" beraberlik ve "+losses+" mağlubiyet var. Galibiyet oranı %"+Math.round(rate)+"."});
-     if(ga>gf)insights.push({tone:"warn",title:"Savunma önceliği",body:"Maç başına "+(ga/done.length).toFixed(2)+" gol yenmiş, "+(gf/done.length).toFixed(2)+" gol atılmış. Kaleci ve defans ratinglerini birlikte inceleyip savunma eşleşmelerini dene."});
-     else if(gf>ga)insights.push({tone:"good",title:"Hücum verimliliği",body:"Atılan gol toplamı yenilen golden "+(gf-ga)+" fazla. Üretken hücum düzenini korurken düşük ratingli maçlardaki kadro farklarını kontrol et."});
-    }else insights.push({tone:"info",title:"Sonuç verisi sınırlı",body:done.length+" maçta skor kaydı var. Sonuç odaklı yorumların güvenilir olması için en az 3 tamamlanmış maç önerilir."});
-    if(teamRating!==null)insights.push({tone:teamRating>=7.5?"good":teamRating<6.8?"warn":"info",title:"Takım rating seviyesi",body:"Takım ortalama ratingi "+teamRating.toFixed(2)+". "+(top?"Öne çıkan oyuncu "+(top.p.display_name||top.p.username)+" ("+top.rating.toFixed(2)+").":"Rating lideri belirlemek için yeterli oyuncu verisi yok.")});
-    if(scorer&&scorer.goals)insights.push({tone:"good",title:"Gol katkısı",body:(scorer.p.display_name||scorer.p.username)+" "+scorer.goals+" golle öne çıkıyor. Hücum planında bu oyuncunun etkili olduğu eşleşmeleri değerlendir."});
-    if(low&&top&&String(low.p.id)!==String(top.p.id))insights.push({tone:"info",title:"Gelişim alanı",body:(low.p.display_name||low.p.username)+" "+low.played+" maçta "+low.rating.toFixed(2)+" rating aldı. Mevki alternatifleriyle karşılaştır; tek başına ratinge göre karar verme."});
-    const weakest=positions.filter(x=>x.avg!==null).sort((a,b)=>a.avg-b.avg)[0];
-    if(weakest)insights.push({tone:weakest.depth<2?"warn":"info",title:weakest.name+" mevki değerlendirmesi",body:weakest.name+" grubu ortalama "+weakest.avg.toFixed(2)+" rating ve "+weakest.depth+" oyunculuk maç rotasyonuna sahip. Bu bölgede alternatif oyuncu ve ikinci mevki seçeneklerini değerlendir."});
-   }
-   return {ms,done,st:qualifiedStats,ps,ratings,teamRating,wins,draws,losses,gf,ga,scorer,assister,top,positions,insights};
+   if(!ms.length)insights.push({tone:"info",title:"Henüz maç kaydı yok",body:"Seçilen organizasyon veya kategoride analiz edilecek maç bulunamadı."});
+   else if(done.length>=3){
+    const rate=wins/done.length*100;
+    insights.push({tone:rate>=60?"good":rate<40?"warn":"info",title:"Maç sonucu değerlendirmesi",body:done.length+" tamamlanmış maçta "+wins+" galibiyet, "+draws+" beraberlik ve "+losses+" mağlubiyet var. Galibiyet oranı %"+Math.round(rate)+"."});
+    if(ga>gf)insights.push({tone:"warn",title:"Savunma önceliği",body:"Maç başına "+(ga/done.length).toFixed(2)+" gol yenmiş, "+(gf/done.length).toFixed(2)+" gol atılmış. Kaleci ve defans uyumunu incele."});
+    else if(gf>ga)insights.push({tone:"good",title:"Hücum verimliliği",body:"Atılan gol toplamı yenilen golden "+(gf-ga)+" fazla. Üretken hücum düzenini koru."});
+   }else insights.push({tone:"info",title:"Sonuç verisi sınırlı",body:done.length+" maçta skor kaydı var. Sonuç odaklı yorum için daha fazla maç önerilir."});
+   if(teamRating!==null)insights.push({tone:teamRating>=7.5?"good":teamRating<6.8?"warn":"info",title:"Takım rating seviyesi",body:"Takım ortalama ratingi "+teamRating.toFixed(2)+". "+(top?"Rating lideri "+(top.p.display_name||top.p.username)+" ("+top.rating.toFixed(2)+").":"Yeterli rating verisi yok.")});
+   const weakest=positions.filter(x=>x.avg!==null).sort((a,b)=>a.avg-b.avg)[0];
+   if(weakest)insights.push({tone:weakest.depth<2?"warn":"info",title:weakest.name+" mevki değerlendirmesi",body:weakest.name+" grubu ortalama "+weakest.avg.toFixed(2)+" rating ve "+weakest.depth+" uygun oyuncuyla temsil ediliyor. Alternatif mevki rotasyonunu değerlendir."});
+   return {ms,done,st:qualifiedStats,ps,ratings,teamRating,wins,draws,losses,gf,ga,scorer,assister,cleanSheetLeader,top,mvpLeader,positions,insights};
   };
   const render=()=>{
    const x=evaluate(),name=p=>esc(p.display_name||p.username||"Oyuncu"),username=p=>p.username?'<small class="pm-username">@'+esc(p.username)+'</small>':"";
    const filterHtml=filters.map(([key,label])=>'<button type="button" class="pm-filter '+(selected===key?"active":"")+'" data-pm-filter="'+key+'">'+label+'</button>').join("");
    const rating=x.teamRating===null?"—":x.teamRating.toFixed(2);
-   const topPlayers=x.ps.slice(0,6).map((p,i)=>'<div class="pm-player-row"><span class="pm-rank">'+(i+1)+'</span><div class="pm-player-name"><strong>'+name(p.p)+'</strong>'+username(p.p)+'<small>'+(p.p.first_position||p.p.position||"Mevki belirtilmemiş")+' · '+p.played+' maç</small></div><b class="pm-player-rating">'+(p.rating===null?"—":p.rating.toFixed(2))+'</b><span class="pm-player-contrib">'+p.goals+' G · '+p.assists+' A</span></div>').join("");
+   const topPlayers=x.ps.slice(0,6).map((p,i)=>'<div class="pm-player-row"><span class="pm-rank">'+(i+1)+'</span><div class="pm-player-name"><strong>'+name(p.p)+'</strong>'+username(p.p)+'<small>'+(p.p.first_position||p.p.position||"Mevki belirtilmemiş")+' · '+p.played+' maç</small></div><b class="pm-player-rating">'+(p.rating===null?"—":p.rating.toFixed(2))+'</b><span class="pm-player-contrib">'+p.goals+' G · '+p.assists+' A · '+p.cleanSheets+' CS</span></div>').join("");
    const positions=x.positions.map(g=>'<div class="pm-position-row"><div><strong>'+g.name+'</strong><small>'+g.depth+' uygun oyuncu · min. 3 maç</small></div><div class="pm-position-meter"><i style="width:'+(g.avg===null?0:Math.max(0,Math.min(100,g.avg*10)))+'%"></i></div><b>'+(g.avg===null?"—":g.avg.toFixed(2))+'</b></div>').join("");
    const insights=x.insights.slice(0,5).map(v=>'<article class="pm-insight '+v.tone+'"><b>'+esc(v.title)+'</b><p>'+esc(v.body)+'</p></article>').join("");
    const playerOptions=x.ps.map(p=>'<option value="'+p.p.id+'">'+name(p.p)+(p.p.username?" (@"+esc(p.p.username)+")":"")+'</option>').join("");
+   const orgOptions=d.comps.filter(c=>c.status!=="completed").map(c=>'<option value="'+c.id+'">'+esc(c.title||"Organizasyon")+'</option>').join("");
+   const selectedPlayer=()=>x.ps.find(p=>String(p.p.id)===String(selectedPlayerId))||null;
+   const playerPanel=()=>{const p=selectedPlayer();if(!p)return '<p class="muted small">İstatistiklerini incelemek için oyuncu seç.</p>';return '<div class="pm-player-detail"><div class="pm-player-detail-head"><div><b>'+name(p.p)+'</b>'+username(p.p)+'<small>'+esc(p.p.first_position||p.p.position||"Mevki belirtilmemiş")+' · '+p.played+' maç</small></div><strong>'+(p.rating===null?"—":p.rating.toFixed(2))+'</strong></div><div class="pm-player-detail-grid"><span><b>'+p.goals+'</b>Gol</span><span><b>'+p.assists+'</b>Asist</span><span><b>'+p.cleanSheets+'</b>Clean sheet</span><span><b>'+(x.mvpLeader&&String(x.mvpLeader.p.id)===String(p.p.id)?x.mvpLeader.mvp:0)+'</b>MVP</span></div><button type="button" class="pm-llm-btn" id="pm-player-ai">Oyuncuyu yapay zekâya değerlendir</button><button type="button" class="whatsapp-share-btn" id="pm-player-poster">Oyuncu afişi oluştur</button><div class="pm-llm-result" id="pm-player-ai-result" '+(playerAiComment?'':'hidden')+'>'+esc(playerAiComment)+'</div></div>'};
    const compare=()=>{
     const a=x.ps.find(p=>String(p.p.id)===String(compareA)),b=x.ps.find(p=>String(p.p.id)===String(compareB));
     if(!a||!b||a===b)return '<p class="muted small">İki farklı oyuncu seçerek karşılaştırmayı görüntüle.</p>';
-    const metrics=[["Rating",a.rating||0,b.rating||0,10],["Gol",a.goals,b.goals,Math.max(1,a.goals,b.goals)],["Asist",a.assists,b.assists,Math.max(1,a.assists,b.assists)],["Maç",a.played,b.played,Math.max(1,a.played,b.played)]];
+    const metrics=[["Rating",a.rating||0,b.rating||0,10],["Gol",a.goals,b.goals,Math.max(1,a.goals,b.goals)],["Asist",a.assists,b.assists,Math.max(1,a.assists,b.assists)],["Maç",a.played,b.played,Math.max(1,a.played,b.played)],["Clean sheet",a.cleanSheets,b.cleanSheets,Math.max(1,a.cleanSheets,b.cleanSheets)]];
     return '<div class="pm-compare-result"><div><small>'+name(a.p)+'</small><b>'+(a.rating===null?"—":a.rating.toFixed(2))+'</b><span>'+a.goals+' gol · '+a.assists+' asist · '+a.played+' maç</span></div><strong>VS</strong><div><small>'+name(b.p)+'</small><b>'+(b.rating===null?"—":b.rating.toFixed(2))+'</b><span>'+b.goals+' gol · '+b.assists+' asist · '+b.played+' maç</span></div></div><div class="pm-compare-chart">'+metrics.map(([label,av,bv,max])=>'<div class="pm-chart-row"><small>'+label+'</small><div class="pm-chart-side"><i style="width:'+Math.max(2,av/max*100)+'%"></i><b>'+(label==="Rating"?av.toFixed(2):av)+'</b></div><div class="pm-chart-side right"><i style="width:'+Math.max(2,bv/max*100)+'%"></i><b>'+(label==="Rating"?bv.toFixed(2):bv)+'</b></div></div>').join("")+'</div>';
    };
-   root.innerHTML='<section class="pm-header"><div><p class="eyebrow">VENOM FC · PERFORMANS MERKEZİ</p><h3>Analiz & İstatistikler</h3><p>Ligini seç, takım ve oyuncu değerlendirmesini aynı ekranda incele.</p></div><button type="button" class="whatsapp-share-btn" id="pm-share">Paylaş</button></section>'+
-    '<section class="pm-filter-wrap"><div class="pm-filter-label">ANALİZ KATEGORİSİ</div><div class="pm-filters">'+filterHtml+'</div></section>'+
+   root.innerHTML='<section class="pm-header"><div><p class="eyebrow">VENOM FC · PERFORMANS MERKEZİ</p><h3>Analiz & İstatistikler</h3><p>Organizasyonunu seç; takım ve oyuncu performansını incele.</p></div><button type="button" class="whatsapp-share-btn" id="pm-share">Paylaş</button></section>'+
+    '<section class="pm-filter-wrap"><div class="pm-filter-label">ANALİZ KATEGORİSİ</div><div class="pm-filters">'+filterHtml+'</div><label class="pm-org-filter">TOP LİST ORGANİZASYONU<select id="pm-org-filter"><option value="">Kategori geneli</option>'+orgOptions+'</select></label></section>'+
     '<section class="pm-kpis"><article><small>MAÇ</small><b>'+x.ms.length+'</b><span>'+x.done.length+' skorlu</span></article><article><small>G · B · M</small><b>'+x.wins+' / '+x.draws+' / '+x.losses+'</b><span>Sonuç kaydı</span></article><article><small>GOL</small><b>'+x.gf+' - '+x.ga+'</b><span>Atılan - yenilen</span></article><article><small>ORT. RATING</small><b>'+rating+'</b><span>'+x.ratings.length+' rating kaydı</span></article></section>'+
-    '<details class="pm-detail pm-ai-panel"><summary><span>✦ Yapay zekâ değerlendirmesi</span><small>'+categoryName()+' · aç / kapa</small></summary><div class="pm-detail-body"><p class="pm-ai-caption">Takımın güçlü ve gelişime açık yönlerini, seçili kategorinin verileriyle değerlendir.</p><div class="pm-insights">'+(insights||'<p class="muted">Analiz için yeterli veri bulunamadı.</p>')+'</div><button type="button" class="pm-llm-btn" id="pm-llm-run">✦ Yapay zekâ ile değerlendir</button><div id="pm-llm-result" class="pm-llm-result" hidden></div></div></details>'+
-    '<section class="pm-leaders"><div><small>TOP GOL</small><b>'+(x.scorer?name(x.scorer.p):"—")+'</b><span>'+(x.scorer?x.scorer.goals+" gol":"Yeterli veri yok")+'</span></div><div><small>TOP ASİST</small><b>'+(x.assister?name(x.assister.p):"—")+'</b><span>'+(x.assister?x.assister.assists+" asist":"Yeterli veri yok")+'</span></div><div><small>TOP MVP</small><b>'+(x.top?name(x.top.p):"—")+'</b><span>'+(x.top?x.top.rating.toFixed(2)+" rating":"Yeterli veri yok")+'</span><button type="button" id="pm-share-mvp">MVP paylaş</button></div></section><details class="pm-detail" open><summary><span>Oyuncu performansı</span><small>'+x.ps.length+' oyuncu · min. 3 maç</small></summary><div class="pm-detail-body">'+(topPlayers||'<p class="muted small">Seçilen kategoride en az 3 maç oynayan oyuncu yok.</p>')+'<p class="pm-note">Sıralama yalnızca seçili kategoride en az 3 maç oynayan oyunculardan oluşturulur.</p></div></details>'+
-    '<details class="pm-detail"><summary><span>Mevki dengesi</span><small>Paylaşılabilir</small></summary><div class="pm-detail-body"><div class="pm-position-list">'+positions+'</div><p class="pm-note">Yalnızca seçili kategoride en az 3 maçı olan oyuncular hesaba katılır.</p><button type="button" class="whatsapp-share-btn" id="pm-share-positions">Mevki dengesini paylaş</button></div></details>'+
-    '<details class="pm-detail"><summary><span>Oyuncu karşılaştır</span><small>İsteğe bağlı</small></summary><div class="pm-detail-body"><div class="pm-compare-selects"><label>1. oyuncu<select id="pm-compare-a"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label><label>2. oyuncu<select id="pm-compare-b"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label></div><div id="pm-compare-result">'+compare()+'</div></div></details>'+
-    '<p class="pm-disclaimer">Yapay zekâ değerlendirmesi isteğe bağlıdır ve yalnızca butona bastığında çalışır. Oyuncu sıralaması ve MVP için seçili kategoride en az 3 maç şartı uygulanır.</p>';
+    '<details class="pm-detail pm-ai-panel"><summary><span>✦ Yapay zekâ takım değerlendirmesi</span><small>'+categoryName()+' · aç / kapa</small></summary><div class="pm-detail-body"><p class="pm-ai-caption">Takımın güçlü ve gelişime açık yönleri ile uygulanabilir önerileri.</p><div class="pm-insights">'+(insights||'<p class="muted">Analiz için yeterli veri bulunamadı.</p>')+'</div><button type="button" class="pm-llm-btn" id="pm-llm-run">✦ Takımı yapay zekâya değerlendir</button><div id="pm-llm-result" class="pm-llm-result" hidden></div></div></details>'+
+    '<details class="pm-detail pm-toplist" open><summary><span>Top List</span><small>'+(selectedOrgId?esc(compMap.get(String(selectedOrgId))?.title||"Seçili organizasyon"):categoryName())+'</small></summary><div class="pm-detail-body"><div class="pm-leaders"><div><small>TOP GOL</small><b>'+(x.scorer?name(x.scorer.p):"—")+'</b><span>'+(x.scorer?x.scorer.goals+" gol":"Yeterli veri yok")+'</span></div><div><small>TOP ASİST</small><b>'+(x.assister?name(x.assister.p):"—")+'</b><span>'+(x.assister?x.assister.assists+" asist":"Yeterli veri yok")+'</span></div><div><small>TOP MVP</small><b>'+(x.mvpLeader?name(x.mvpLeader.p):"—")+'</b><span>'+(x.mvpLeader?x.mvpLeader.mvp+" MVP":"Yeterli veri yok")+'</span><button type="button" id="pm-share-mvp">MVP paylaş</button></div><div><small>CLEAN SHEET LİDERİ</small><b>'+(x.cleanSheetLeader?name(x.cleanSheetLeader.p):"—")+'</b><span>'+(x.cleanSheetLeader?x.cleanSheetLeader.cleanSheets+" clean sheet":"Kaleci verisi yok")+'</span></div></div></div></details>'+
+    '<details class="pm-detail" open><summary><span>Oyuncu performansı</span><small>'+x.ps.length+' oyuncu · min. 3 maç</small></summary><div class="pm-detail-body">'+(topPlayers||'<p class="muted small">En az 3 maç oynayan oyuncu yok.</p>')+'<p class="pm-note">Az maçlı oyuncular sıralama ve değerlendirmelere dahil edilmez.</p></div></details>'+
+    '<details class="pm-detail"><summary><span>Mevki dengesi</span><small>Paylaşılabilir</small></summary><div class="pm-detail-body"><div class="pm-position-list">'+positions+'</div><button type="button" class="whatsapp-share-btn" id="pm-share-positions">Mevki dengesini paylaş</button></div></details>'+
+    '<details class="pm-detail"><summary><span>Oyuncu istatistikleri</span><small>Detay · AI · afiş</small></summary><div class="pm-detail-body"><label class="pm-player-select">Oyuncu seç<select id="pm-player-select"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label><div id="pm-player-panel">'+playerPanel()+'</div></div></details>'+
+    '<details class="pm-detail"><summary><span>Oyuncu karşılaştır</span><small>Grafik · AI · afiş</small></summary><div class="pm-detail-body"><div class="pm-compare-selects"><label>1. oyuncu<select id="pm-compare-a"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label><label>2. oyuncu<select id="pm-compare-b"><option value="">Oyuncu seç</option>'+playerOptions+'</select></label></div><div id="pm-compare-result">'+compare()+'</div><div class="pm-compare-actions"><button type="button" class="pm-llm-btn" id="pm-compare-ai">Karşılaştırmayı yapay zekâya yorumlat</button><button type="button" class="whatsapp-share-btn" id="pm-compare-poster">Rekabet afişi oluştur</button></div><div id="pm-compare-ai-result" class="pm-llm-result" '+(compareAiComment?'':'hidden')+'>'+esc(compareAiComment)+'</div></div></details>'+
+    '<p class="pm-disclaimer">Top list, oyuncu istatistikleri ve grafikler seçili organizasyon/kategoriye göre hesaplanır. Oyuncu değerlendirmeleri için minimum 3 maç şartı uygulanır.</p>';
+   const syncOrg=()=>{const el=root.querySelector("#pm-org-filter");if(el)el.value=selectedOrgId};
+   syncOrg();
+   root.querySelectorAll("[data-pm-filter]").forEach(btn=>btn.addEventListener("click",()=>{selected=btn.dataset.pmFilter;selectedOrgId="";compareA="";compareB="";selectedPlayerId="";playerAiComment="";compareAiComment="";render()}));
+   root.querySelector("#pm-org-filter")?.addEventListener("change",e=>{selectedOrgId=e.target.value;compareA="";compareB="";selectedPlayerId="";playerAiComment="";compareAiComment="";render()});
+   root.querySelector("#pm-player-select")?.addEventListener("change",e=>{selectedPlayerId=e.target.value;playerAiComment="";render()});
    root.querySelector("#pm-llm-run")?.addEventListener("click",async()=>{
-    const button=root.querySelector("#pm-llm-run"),box=root.querySelector("#pm-llm-result");
-    if(!button||!box)return;
-    button.disabled=true;button.textContent="Analiz hazırlanıyor…";
-    box.hidden=false;box.className="pm-llm-result loading";box.textContent="Maç ve oyuncu verileri yapay zekâ tarafından değerlendiriliyor. Bu işlem birkaç saniye sürebilir.";
-    try{
-     const {data:{session}}=await db.auth.getSession();
-     if(!session?.access_token)throw new Error("Oturum süren dolmuş. Tekrar giriş yap.");
-     const payload={
-      metrics:{matches:x.ms.length,completed:x.done.length,wins:x.wins,draws:x.draws,losses:x.losses,goalsFor:x.gf,goalsAgainst:x.ga,teamAverageRating:x.teamRating,ratingRecords:x.ratings.length,minimumPlayerMatches:3},
-      automaticObservations:x.insights.map(v=>({title:v.title,detail:v.body})),
-      players:x.ps.slice(0,20).map((p,i)=>({name:p.p.display_name||p.p.username||("Oyuncu "+(i+1)),username:p.p.username||null,position:p.p.first_position||p.p.position||"Belirtilmemiş",matches:p.played,goals:p.goals,assists:p.assists,averageRating:p.rating})),excludedPlayers:d.players.length-x.ps.length,minimumPlayerMatches:3,
-      positions:x.positions.map(g=>({group:g.name,registered:g.members.length,active:g.depth,averageRating:g.avg})),
-      recentResults:x.done.slice(0,8).map(m=>({opponent:m.opponent||"Rakip belirtilmedi",goalsFor:Number(m.goals_for),goalsAgainst:Number(m.goals_against),date:m.match_date||null}))
-     };
-     const response=await fetch("/api/ai-analysis",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({category:categoryName(),data:payload})});
-     const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.error||"Yapay zekâ analizi alınamadı.");
-     box.className="pm-llm-result";box.textContent=result.analysis||"Yapay zekâ boş yanıt döndürdü.";
-    }catch(error){box.className="pm-llm-result error";box.textContent=error.message||"Analiz sırasında hata oluştu."}
-    finally{button.disabled=false;button.textContent="✦ Yeniden analiz et"}
+    const btn=root.querySelector("#pm-llm-run"),box=root.querySelector("#pm-llm-result");btn.disabled=true;box.hidden=false;box.className="pm-llm-result loading";box.textContent="Takımın maç ve oyuncu verileri değerlendiriliyor…";
+    try{const analysis=await requestClubAI(categoryName(),{metrics:{matches:x.ms.length,completed:x.done.length,wins:x.wins,draws:x.draws,losses:x.losses,goalsFor:x.gf,goalsAgainst:x.ga,teamAverageRating:x.teamRating},players:x.ps.map(p=>({name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,cleanSheets:p.cleanSheets,averageRating:p.rating})),positions:x.positions.map(g=>({group:g.name,eligiblePlayers:g.depth,averageRating:g.avg})),observations:x.insights}, "team");box.className="pm-llm-result";box.textContent=analysis}
+    catch(err){box.className="pm-llm-result error";box.textContent=err.message}finally{btn.disabled=false;btn.textContent="✦ Yeniden değerlendir"}
    });
-   root.querySelectorAll("[data-pm-filter]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.pmFilter;compareA="";compareB="";render()}));
+   root.querySelector("#pm-player-ai")?.addEventListener("click",async()=>{
+    const p=selectedPlayer();if(!p)return;const btn=root.querySelector("#pm-player-ai"),box=root.querySelector("#pm-player-ai-result");btn.disabled=true;box.hidden=false;box.className="pm-llm-result loading";box.textContent="Oyuncu performansı analiz ediliyor…";
+    try{playerAiComment=await requestClubAI(categoryName(),{player:{name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,cleanSheets:p.cleanSheets,averageRating:p.rating,mvp:x.mvpLeader&&String(x.mvpLeader.p.id)===String(p.p.id)?x.mvpLeader.mvp:0},teamContext:{matches:x.done.length,teamAverageRating:x.teamRating},minimumMatches:3},"player");box.className="pm-llm-result";box.textContent=playerAiComment}
+    catch(err){box.className="pm-llm-result error";box.textContent=err.message}finally{btn.disabled=false;btn.textContent="Yeniden değerlendir"}
+   });
+   root.querySelector("#pm-player-poster")?.addEventListener("click",async()=>{
+    const p=selectedPlayer();if(!p)return;const btn=root.querySelector("#pm-player-poster");btn.disabled=true;
+    try{const metrics=[{label:"MAÇ",value:p.played},{label:"GOL",value:p.goals,color:"#f5a623"},{label:"ASİST",value:p.assists,color:"#55b8ff"},{label:"CLEAN SHEET",value:p.cleanSheets,color:"#70d6a2"},{label:"ORT. RATING",value:p.rating===null?"—":p.rating.toFixed(2),color:"#a78bfa"},{label:"MVP",value:x.mvpLeader&&String(x.mvpLeader.p.id)===String(p.p.id)?x.mvpLeader.mvp:0}];
+     const blob=await createReportJpeg({title:p.p.display_name||p.p.username,subtitle:(p.p.username?"@"+p.p.username+" · ":"")+(p.p.first_position||p.p.position||"Oyuncu")+" · "+(compMap.get(String(selectedOrgId))?.title||categoryName()),eyebrow:"VENOM FC · OYUNCU PERFORMANS KARTI",heroPlayer:{position:p.p.first_position||p.p.position||"ST"},metrics,charts:[{type:"groupedBar",title:"Oyuncu katkıları",labels:["Gol","Asist","Clean sheet"],series:[{name:p.p.display_name||"Oyuncu",values:[p.goals,p.assists,p.cleanSheets],color:"#a7f36b"}]}],notes:[playerAiComment?"AI DEĞERLENDİRMESİ: "+playerAiComment:"AI yorumu için oyuncu değerlendirmesini çalıştır."]});
+     await shareJpeg(blob,"venom-oyuncu-"+String(p.p.username||p.p.id)+".jpg","VENOM FC oyuncu performans afişi");
+    }catch(err){toast(err.message||"Oyuncu afişi oluşturulamadı")}finally{btn.disabled=false}
+   });
+   root.querySelectorAll("[data-pm-filter]"); 
    const ca=root.querySelector("#pm-compare-a"),cb=root.querySelector("#pm-compare-b");
    ca?.addEventListener("change",()=>{compareA=ca.value;root.querySelector("#pm-compare-result").innerHTML=compare()});
    cb?.addEventListener("change",()=>{compareB=cb.value;root.querySelector("#pm-compare-result").innerHTML=compare()});
-   root.querySelector("#pm-share")?.addEventListener("click",()=>shareWhatsAppText(["VENOM FC · "+categoryName()+" PERFORMANS RAPORU","Maç: "+x.ms.length+" · G/B/M: "+x.wins+"/"+x.draws+"/"+x.losses,"Gol: "+x.gf+"-"+x.ga,"Ortalama rating: "+rating,"Top gol: "+(x.scorer?(x.scorer.p.display_name||x.scorer.p.username)+" · "+x.scorer.goals:"—"),"Top asist: "+(x.assister?(x.assister.p.display_name||x.assister.p.username)+" · "+x.assister.assists:"—"),"Top MVP: "+(x.top?(x.top.p.display_name||x.top.p.username)+" · "+x.top.rating.toFixed(2):"—"),...x.insights.slice(0,4).map(v=>v.title+": "+v.body)].join(String.fromCharCode(10))));
-   root.querySelector("#pm-share-mvp")?.addEventListener("click",()=>shareWhatsAppText("VENOM FC · "+categoryName()+" MVP\n"+(x.top?(x.top.p.display_name||x.top.p.username)+" · "+x.top.rating.toFixed(2)+" rating · "+x.top.played+" maç":"Yeterli maç verisi yok.")));
-   root.querySelector("#pm-share-positions")?.addEventListener("click",()=>shareWhatsAppText(["VENOM FC · "+categoryName()+" MEVKİ DENGESİ","Minimum 3 maç şartı uygulanmıştır.",...x.positions.map(g=>g.name+" · "+(g.avg===null?"Yeterli veri yok":g.avg.toFixed(2)+" rating")+" · "+g.depth+" oyuncu")].join(String.fromCharCode(10))));
+   root.querySelector("#pm-compare-ai")?.addEventListener("click",async()=>{
+    const a=x.ps.find(p=>String(p.p.id)===String(compareA)),b=x.ps.find(p=>String(p.p.id)===String(compareB));if(!a||!b||a===b){toast("İki farklı oyuncu seç.");return}
+    const btn=root.querySelector("#pm-compare-ai"),box=root.querySelector("#pm-compare-ai-result");btn.disabled=true;box.hidden=false;box.className="pm-llm-result loading";box.textContent="Karşılaştırma değerlendiriliyor…";
+    try{compareAiComment=await requestClubAI(categoryName(),{players:[a,b].map(p=>({name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,cleanSheets:p.cleanSheets,averageRating:p.rating})),minimumMatches:3},"comparison");box.className="pm-llm-result";box.textContent=compareAiComment}
+    catch(err){box.className="pm-llm-result error";box.textContent=err.message}finally{btn.disabled=false;btn.textContent="Yeniden yorumla"}
+   });
+   root.querySelector("#pm-compare-poster")?.addEventListener("click",async()=>{
+    const a=x.ps.find(p=>String(p.p.id)===String(compareA)),b=x.ps.find(p=>String(p.p.id)===String(compareB));if(!a||!b||a===b){toast("İki farklı oyuncu seç.");return}
+    const btn=root.querySelector("#pm-compare-poster");btn.disabled=true;
+    try{const labels=["Rating","Gol","Asist","Maç","Clean sheet"],av=[a.rating||0,a.goals,a.assists,a.played,a.cleanSheets],bv=[b.rating||0,b.goals,b.assists,b.played,b.cleanSheets];
+     const blob=await createReportJpeg({title:"BİREBİR REKABET",subtitle:(compMap.get(String(selectedOrgId))?.title||categoryName())+" · iki oyuncunun performans karşılaştırması",eyebrow:"VENOM FC · HEAD TO HEAD",metrics:[{label:a.p.display_name||"OYUNCU 1",value:a.rating===null?"—":a.rating.toFixed(2),color:"#a7f36b"},{label:b.p.display_name||"OYUNCU 2",value:b.rating===null?"—":b.rating.toFixed(2),color:"#a78bfa"},{label:"MAÇ ÖRNEKLEMİ",value:a.played+" / "+b.played}],charts:[{type:"groupedBar",title:"İstatistik karşılaştırması",labels,series:[{name:a.p.display_name||"Oyuncu 1",color:"#a7f36b",values:av},{name:b.p.display_name||"Oyuncu 2",color:"#a78bfa",values:bv}],maxValues:[10,Math.max(1,av[1],bv[1]),Math.max(1,av[2],bv[2]),Math.max(1,av[3],bv[3]),Math.max(1,av[4],bv[4])],digits:1}],notes:[compareAiComment?"AI DEĞERLENDİRMESİ: "+compareAiComment:"AI karşılaştırması henüz çalıştırılmadı."]});
+     await shareJpeg(blob,"venom-karsilastirma.jpg","VENOM FC rekabet afişi");
+    }catch(err){toast(err.message||"Karşılaştırma afişi oluşturulamadı")}finally{btn.disabled=false}
+   });
+   root.querySelector("#pm-share")?.addEventListener("click",()=>shareWhatsAppText(["VENOM FC · "+(compMap.get(String(selectedOrgId))?.title||categoryName())+" PERFORMANS RAPORU","Maç: "+x.ms.length+" · G/B/M: "+x.wins+"/"+x.draws+"/"+x.losses,"Gol: "+x.gf+"-"+x.ga,"Ortalama rating: "+rating,"Top gol: "+(x.scorer?(x.scorer.p.display_name||x.scorer.p.username)+" · "+x.scorer.goals:"—"),"Top asist: "+(x.assister?(x.assister.p.display_name||x.assister.p.username)+" · "+x.assister.assists:"—"),"Top MVP: "+(x.mvpLeader?(x.mvpLeader.p.display_name||x.mvpLeader.p.username)+" · "+x.mvpLeader.mvp:"—"),"Clean sheet lideri: "+(x.cleanSheetLeader?(x.cleanSheetLeader.p.display_name||x.cleanSheetLeader.p.username)+" · "+x.cleanSheetLeader.cleanSheets:"—")].join("\n")));
+   root.querySelector("#pm-share-mvp")?.addEventListener("click",()=>shareWhatsAppText("VENOM FC · "+categoryName()+" MVP\n"+(x.mvpLeader?(x.mvpLeader.p.display_name||x.mvpLeader.p.username)+" · "+x.mvpLeader.mvp+" MVP":"Yeterli veri yok.")));
+   root.querySelector("#pm-share-positions")?.addEventListener("click",()=>shareWhatsAppText(["VENOM FC · "+categoryName()+" MEVKİ DENGESİ",...x.positions.map(g=>g.name+" · "+(g.avg===null?"Yeterli veri yok":g.avg.toFixed(2)+" rating")+" · "+g.depth+" oyuncu")].join("\n")));
   };
   render();
  }catch(e){root.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(e.message||"Performans merkezi açılamadı.")+'</div></div>'}
