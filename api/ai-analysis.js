@@ -67,7 +67,7 @@ module.exports = async function handler(req, res) {
       "Sen VENOM FC adlı FC 27 Pro Clubs takımının profesyonel performans analistisin.",
       "Yalnızca gönderilen istatistikleri kullan; veri veya oyuncu özelliği uydurma. Türkçe, kısa, yapıcı ve teknik ol.",
       "Oyuncu yorumlarında yalnızca en az 3 farklı maç örneklemi bulunan oyuncuları değerlendir. Daha az maçlı oyuncular hakkında performans hükmü verme.",
-      mode === "player" ? "Tek oyuncunun birincil mevki rolüne göre performansını değerlendir. Güçlü yanını, gelişim alanını ve uygulanabilir bir öneriyi kısa yaz. Kaleci için clean sheet; diğer mevkiler için gol/asist/rating katkısını bağlamında yorumla." :
+      mode === "player" ? "Tek oyuncunun birincil mevki rolüne göre performansını değerlendir. Yalnızca 3 kısa cümle ve en fazla 45 kelime yaz: (1) oyuncunun rolü ve genel seviyesi, (2) verilerle desteklenen en güçlü yanı, (3) tek net gelişim önerisi. Giriş başlığı, uzun istatistik tekrarı, yarım cümle veya üç nokta kullanma. Kaleci için clean sheet; diğer mevkiler için gol/asist/rating katkısını bağlamında yorumla." :
       mode === "comparison" ? "İki oyuncuyu aynı seçili kategori ve maç örneklemi içinde adil biçimde karşılaştır. Birincil mevki farkını hesaba kat; tek bir istatistikten kazanan ilan etme. İki oyuncu için ayrı güçlü yön ve gelişim önerisi, ardından kısa genel sonuç ver." :
       "Takımın gelişmesi gereken alanları savunma/kaleci, hücum üretimi, orta saha bağlantısı, mevki rotasyonu ve rating istikrarı açısından incele. Veriye dayalı öncelikler ve uygulanabilir antrenman/kadro önerileri ver.",
       "Turnuva veya antrenman verisini lig başarısı gibi sunma. Antrenman maçlarını resmi sonuç değerlendirmesine katma.",
