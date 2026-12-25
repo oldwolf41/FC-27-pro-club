@@ -385,7 +385,7 @@ async function createVenomPlayerPerformancePoster({title,subtitle,metrics=[],her
  const impact=[
   {label:"HÜCUM KATKISI / 10 MAÇ",display:perTen(goals+assists).toFixed(2),detail:goals+" gol  ·  "+assists+" asist",ratio:Math.min(1,perTen(goals+assists)/5),icon:"⚽"},
   isGK
-   ?{label:"MVP / 10 MAÇ",display:perTen(mvp).toFixed(2),detail:mvp+" MVP ödülü",ratio:Math.min(1,perTen(mvp)/3),icon:"★"}
+   ?{label:"ORTALAMA RATING",display:Number.isFinite(rating)?rating.toFixed(2):"—",detail:"Sezon genel performans puanı",ratio:Number.isFinite(rating)?Math.min(1,rating/10):0,icon:"✦"}
    :{label:"CLEAN SHEET ORANI",display:Math.round(pct(cleanSheets))+"%",detail:cleanSheets+" maçta gol yemeden",ratio:Math.min(1,pct(cleanSheets)/100),icon:"◈"},
   {label:"MVP / 10 MAÇ",display:perTen(mvp).toFixed(2),detail:mvp+" MVP  ·  "+played+" maç",ratio:Math.min(1,perTen(mvp)/3),icon:"★"},
   {label:"TAKIM RATING FARKI",display:Number.isFinite(rating)&&Number.isFinite(teamRating)?((rating-teamRating>0?"+":"")+(rating-teamRating).toFixed(2)):"—",detail:"Oyuncu "+(Number.isFinite(rating)?rating.toFixed(2):"—")+"  ·  Takım "+(Number.isFinite(teamRating)?teamRating.toFixed(2):"—"),ratio:Number.isFinite(rating)&&Number.isFinite(teamRating)?Math.min(1,Math.abs(rating-teamRating)):.0,diff:Number.isFinite(rating)&&Number.isFinite(teamRating)?rating-teamRating:null,icon:"✦"}
