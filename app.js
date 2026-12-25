@@ -596,14 +596,27 @@ async function renderAnalyticsCenter(){
   };
   const renderTeam=()=>{
    const groups=[["Kaleci",["GK"]],["Defans",["CB","LB","RB"]],["Orta saha",["CDM","CM","CAM","LM","RM"]],["Forvet",["LW","RW","ST"]]];
-   const cards=groups.map(g=>{
+   const stat=scopedStats(),teamRatings=stat.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)),teamAvg=avg(teamRatings),recommendations=[];
+   const playerLabel=p=>esc(p.display_name||p.username||"Oyuncu")+(p.username?' <small class="position-username">@'+esc(p.username)+'</small>':"");
+   const data=groups.map(g=>{
     const ps=d.players.filter(p=>g[1].includes(p.first_position||p.position||""));
-    const vals=ps.flatMap(p=>scopedStats().filter(r=>r.player_id===p.id&&r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating)));
-    const scoredRows=ps.flatMap(p=>scopedStats().filter(r=>r.player_id===p.id));
-    const r=avg(vals),top=ps.map(p=>({p,ratings:scopedStats().filter(x=>x.player_id===p.id&&x.rating!==null).map(x=>Number(x.rating))})).filter(x=>x.ratings.length).sort((a,b)=>avg(b.ratings)-avg(a.ratings))[0];
-    return '<article class="strength-card"><div class="row-between"><h4>'+g[0]+'</h4><b>'+(r===null?"—":r.toFixed(2)+'/10')+'</b></div><div class="strength-track"><i style="width:'+(r===null?0:Math.max(0,Math.min(100,r*10)))+'%"></i></div><div class="strength-meta"><span>'+ps.length+' oyuncu</span><span>⚽ '+scoredRows.reduce((n,x)=>n+(Number(x.goals)||0),0)+' · 🎯 '+scoredRows.reduce((n,x)=>n+(Number(x.assists)||0),0)+'</span></div><small>'+(top?'En yüksek ortalama: '+esc(top.p.display_name||top.p.username||"Oyuncu")+' · '+avg(top.ratings).toFixed(2):"Yeterli rating verisi yok")+'</small></article>';
-   }).join("");
-   return '<div class="panel analytics-section"><p class="eyebrow">MEVKİ BAZLI KADRO</p><h3>Takım performansı</h3><div class="strength-grid">'+cards+'</div><p class="muted small">Mevki ortalamaları yalnızca seçili kapsamdaki kaydedilmiş oyuncu ratinglerinden hesaplanır. Mevkisi olmayan oyuncular ayrı bir güç grubuna dahil edilmez.</p></div>';
+    const rows=ps.flatMap(p=>stat.filter(r=>String(r.player_id)===String(p.id)));
+    const vals=rows.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
+    const r=avg(vals),ratedPlayers=ps.map(p=>{const pr=stat.filter(x=>String(x.player_id)===String(p.id)),ratings=pr.filter(x=>x.rating!==null&&Number.isFinite(Number(x.rating))).map(x=>Number(x.rating));return {p,played:new Set(pr.map(x=>String(x.match_id))).size,rating:avg(ratings)};}).filter(x=>x.played);
+    const top=ratedPlayers.filter(x=>x.rating!==null&&x.played>=2).sort((a,b)=>b.rating-a.rating)[0];
+    const depth=ps.filter(p=>{const pr=stat.filter(x=>String(x.player_id)===String(p.id));return new Set(pr.map(x=>String(x.match_id))).size>=2}).length;
+    if(!ps.length)recommendations.push({type:"warn",title:g[0]+" rotasyonu boş",body:"Bu ana mevkide kayıtlı oyuncu görünmüyor. Kadro kurarken alternatif mevki tercihlerine dikkat et."});
+    else if(depth<2)recommendations.push({type:"warn",title:g[0]+" rotasyonu dar",body:ps.length+" oyuncu kayıtlı; en az 2 maç verisi bulunan oyuncu sayısı "+depth+". Yedek planı için alternatif oyuncu veya ikinci mevki kullan."});
+    else if(r!==null&&teamAvg!==null&&r<teamAvg-.45)recommendations.push({type:"info",title:g[0]+" gelişim alanı",body:g[0]+" rating ortalaması "+r.toFixed(2)+", takım ortalamasının "+(teamAvg-r).toFixed(2)+" puan altında. Aynı mevkideki oyuncuları son 5 maç formuna göre karşılaştır."});
+    return {g,ps,rows,r,top,depth,goals:rows.reduce((n,x)=>n+(Number(x.goals)||0),0),assists:rows.reduce((n,x)=>n+(Number(x.assists)||0),0)};
+   });
+   const cards=data.map(x=>'<article class="strength-card"><div class="row-between"><h4>'+x.g[0]+'</h4><b>'+(x.r===null?"—":x.r.toFixed(2)+'/10')+'</b></div><div class="strength-track"><i style="width:'+(x.r===null?0:Math.max(0,Math.min(100,x.r*10)))+'%"></i></div><div class="strength-meta"><span>'+x.ps.length+' oyuncu · '+x.depth+' rotasyon</span><span>⚽ '+x.goals+' · 🎯 '+x.assists+'</span></div><small>'+(x.top?'Öne çıkan: '+playerLabel(x.top.p)+' · '+x.top.rating.toFixed(2):"Yeterli rating / maç verisi yok")+'</small></article>').join("");
+   const primaryCovered=data.filter(x=>x.ps.length).length,flexible=d.players.filter(p=>[p.second_position,p.third_position].filter(Boolean).length).length;
+   if(primaryCovered===4&&flexible)recommendations.push({type:"good",title:"Mevki esnekliği",body:flexible+" oyuncunun birden fazla mevki tercihi var. Eksik kalan bölgelerde bu oyuncuları alternatif olarak değerlendir."});
+   if(!recommendations.length)recommendations.push({type:"good",title:"Kadro dengesi",body:"Dört ana mevki grubunda da oyuncu bulunuyor. İlk 11 kararında genel ortalama yerine son 5 maç ratingi ve rakip eşleşmesini birlikte değerlendir."});
+   const best=data.filter(x=>x.r!==null).sort((a,b)=>b.r-a.r)[0],weak=data.filter(x=>x.r!==null).sort((a,b)=>a.r-b.r)[0];
+   const balance=best&&weak?Math.max(0,100-(best.r-weak.r)*18):null;
+   return '<div class="panel analytics-section"><p class="eyebrow">MEVKİ BAZLI KADRO</p><h3>Takım gücü ve mevki uyumu</h3><div class="position-balance-head"><div><small>MEVKİ DENGESİ</small><strong>'+(balance===null?"—":Math.round(balance)+'/100')+'</strong></div><p>'+(primaryCovered)+'/4 ana mevki dolu · '+flexible+' çok yönlü oyuncu</p></div><div class="strength-grid">'+cards+'</div><div class="position-advice"><div class="smart-insights-head"><div><p class="eyebrow">KADRO KARAR DESTEĞİ</p><h3>Mevki bazlı öneriler</h3></div><span>✦</span></div><div class="smart-insight-grid">'+recommendations.slice(0,4).map(x=>'<article class="smart-insight '+x.type+'"><small>'+x.title+'</small><p>'+x.body+'</p></article>').join("")+'</div></div><p class="muted small">Mevki dengesi; ana mevkilerdeki rating farkına ve oyuncu derinliğine göre hesaplanan yardımcı bir göstergedir, gerçek maç kimyasının ölçümü değildir. Ratingler seçili organizasyon filtresinden alınır.</p></div>';
   };
   const renderOrgs=()=>{
    const done=scored();
