@@ -1061,3 +1061,28 @@ input,select,textarea{background:#120e1b;border-color:#3b304d;color:var(--text)}
 .pm-chart-side.right{flex-direction:row-reverse}
 .pm-chart-side.right i{background:linear-gradient(90deg,#9870d4,#c4a5f2)}
 @media(max-width:560px){.pm-leaders{grid-template-columns:1fr}.pm-leaders>div{grid-template-columns:1fr auto;align-items:center}.pm-leaders small,.pm-leaders b,.pm-leaders span{grid-column:1}.pm-leaders button{grid-column:2;grid-row:1/4}}
+
+
+/* Analytics leaderboards, player detail cards and poster actions */
+.pm-org-filter,.pm-player-select{display:grid;gap:6px;margin-top:12px;color:var(--muted);font-size:10px;font-weight:750}
+.pm-org-filter select,.pm-player-select select{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#111a22;color:var(--text);font-size:12px}
+.pm-toplist .pm-leaders{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding-top:12px}
+.pm-player-detail{display:grid;gap:12px;padding:13px 0}
+.pm-player-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pm-player-detail-head>div{display:grid;gap:3px;min-width:0}
+.pm-player-detail-head b{font-size:15px;overflow-wrap:anywhere}
+.pm-player-detail-head small{font-size:10px;color:var(--muted)}
+.pm-player-detail-head>strong{font:800 25px 'Space Grotesk';color:#a7f36b}
+.pm-player-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.pm-player-detail-grid span{display:grid;gap:5px;padding:11px 8px;border:1px solid var(--line);border-radius:10px;background:#111a22;color:var(--muted);font-size:10px;text-align:center}
+.pm-player-detail-grid b{font:800 18px 'Space Grotesk';color:var(--text)}
+.pm-player-detail .pm-llm-btn,.pm-compare-actions .pm-llm-btn{margin:0}
+.pm-player-detail .whatsapp-share-btn,.pm-compare-actions .whatsapp-share-btn{width:100%;min-height:38px}
+.pm-compare-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pm-toplist .pm-detail-body{padding-top:4px}
+@media(max-width:760px){
+ .pm-toplist .pm-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pm-player-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pm-compare-actions{grid-template-columns:1fr}
+}
+@media(max-width:420px){.pm-toplist .pm-leaders{grid-template-columns:1fr}}
