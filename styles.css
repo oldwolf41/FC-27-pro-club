@@ -1022,3 +1022,20 @@ input,select,textarea{background:#120e1b;border-color:#3b304d;color:var(--text)}
 .pm-llm-result.loading{color:#c9b7e7}
 .pm-llm-result.error{border-color:rgba(231,166,91,.45);color:#f0c18e}
 @media(max-width:700px){.pm-ai-heading{flex-wrap:wrap}.pm-llm-btn{margin-left:44px;order:3}.pm-live{margin-left:auto}}
+
+/* Simplified VENOM FC navigation */
+.sidebar{padding:22px 14px}
+.nav-simple-group{display:grid;gap:5px;margin:14px 0 22px}
+.nav-simple-label{padding:0 13px;color:#81788f;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.sidebar .nav-item{margin:0;padding:12px 13px;border-radius:10px;gap:12px}
+.sidebar .nav-item.active{background:rgba(181,140,255,.13);color:#d9c5ff}
+.simple-tools-list{display:grid;gap:7px;padding:4px 0 14px}
+.simple-tools-list .more-menu-link{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px;color:var(--text);font-weight:700}
+.simple-tools-list .more-menu-link>span:nth-child(2){flex:1}
+.simple-tools-list .more-menu-link-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:#c9aaff}
+@media(max-width:620px){
+ .mobile-more-menu{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ .mobile-more-content{padding:12px 16px 22px}
+ .simple-tools-list{gap:8px}
+ .simple-tools-list .more-menu-link{min-height:52px}
+}
