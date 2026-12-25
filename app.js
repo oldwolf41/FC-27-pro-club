@@ -292,11 +292,11 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
   const first=metrics.slice(0,4);first.forEach((m,i)=>{const xx=pad+(i%2)*460,yy=410+Math.floor(i/2)*120;c.fillStyle="#d8c9e8";c.font="700 18px Arial";c.fillText(String(m.label||"").toUpperCase(),xx,yy);c.fillStyle=purple;c.font="900 46px Arial";c.fillText(String(m.value??"—"),xx,yy+48);});
  }
  // Lower information area: pitch map and concise technical review side by side.
- let top=750;const gap=22,leftW=390,rightX=pad+390+gap,rightW=W-pad-rightX,boxH=390;
+ let top=750;const gap=22,leftW=390,rightX=pad+390+gap,rightW=W-pad-rightX,boxH=350;
  const round=(xx,yy,ww,hh,r,fill,stroke)=>{roundRect(c,xx,yy,ww,hh,r,fill,stroke)};
  round(pad,top,leftW,boxH,24,"#100d1d",edge);round(rightX,top,rightW,boxH,24,"#100d1d",edge);
  c.fillStyle=purple;c.font="900 23px Arial";c.fillText("MEVKİ YOĞUNLUĞU",pad+24,top+42);
- const fx=pad+22,fy=top+65,fw=leftW-44,fh=260;
+ const fx=pad+22,fy=top+65,fw=leftW-44,fh=225;
  round(fx,fy,fw,fh,12,"#092d29","#45a98c");
  c.strokeStyle="#a8e8d266";c.lineWidth=2;c.strokeRect(fx+10,fy+10,fw-20,fh-20);
  c.beginPath();c.moveTo(fx+10,fy+fh/2);c.lineTo(fx+fw-10,fy+fh/2);c.stroke();
@@ -304,7 +304,7 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
  c.strokeRect(fx+fw*.28,fy+10,fw*.44,fh*.19);c.strokeRect(fx+fw*.28,fy+fh*.81,fw*.44,fh*.19);
  const dots={"GK":[.5,.9],"CB":[.38,.75],"LCB":[.32,.75],"RCB":[.66,.75],"LB":[.13,.69],"RB":[.87,.69],"LWB":[.12,.59],"RWB":[.88,.59],"CDM":[.5,.59],"DM":[.5,.59],"CM":[.5,.48],"LCM":[.34,.48],"RCM":[.66,.48],"LM":[.14,.43],"RM":[.86,.43],"CAM":[.5,.34],"LW":[.16,.2],"RW":[.84,.2],"ST":[.5,.12],"CF":[.5,.23],"LF":[.32,.2],"RF":[.68,.2]};
  (heroPlayer?.positions||[]).forEach((it,i)=>{const code=String(it.code||"").toUpperCase(),pt=dots[code];if(!pt)return;const xx=fx+pt[0]*fw,yy=fy+pt[1]*fh;c.globalAlpha=[1,.7,.45][i]||.4;c.fillStyle=purple;c.shadowColor=purple;c.shadowBlur=i?10:22;c.beginPath();c.arc(xx,yy,[17,13,10][i]||9,0,Math.PI*2);c.fill();c.shadowBlur=0;c.globalAlpha=1;c.fillStyle="#160b22";c.font="900 11px Arial";c.textAlign="center";c.fillText(code,xx,yy+4);});
- c.textAlign="left";c.fillStyle="#d8c9e8";c.font="600 15px Arial";c.fillText((heroPlayer?.positions||[]).map(v=>v.code).join("  /  ")||pos||"Mevki verisi yok",pad+24,top+356);
+ c.textAlign="left";c.fillStyle="#d8c9e8";c.font="600 15px Arial";c.fillText((heroPlayer?.positions||[]).map(v=>v.code).join("  /  ")||pos||"Mevki verisi yok",pad+24,top+326);
  c.fillStyle=purple;c.font="900 24px Arial";c.fillText("TEKNİK DEĞERLENDİRME",rightX+26,top+46);
  const review=String(heroPlayer?.technicalReview||notes[0]||"Yapay zekâ değerlendirmesi henüz oluşturulmadı.").replace(/\*\*/g,"").replace(/\s+/g," ").trim();
  c.fillStyle="#f0eafa";c.font="600 22px Arial";
@@ -312,12 +312,21 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
  for(const word of words){const test=line?line+" "+word:word;if(c.measureText(test).width>rightW-52&&line){c.fillText(line,rightX+26,yy);line=word;yy+=34;lines++;if(lines>=6)break;}else line=test;}
  if(line&&lines<7)c.fillText(fitCanvasText(c,line,rightW-52),rightX+26,yy);
  // Contribution bars / comparison graph.
- let chartY=1180;
+ const generalY=top+boxH+24,generalH=142;
+ round(pad,generalY,W-pad*2,generalH,22,"#160d25",edge);
+ c.fillStyle=purple;c.font="900 23px Arial";c.fillText("GENEL DEĞERLENDİRME",pad+26,generalY+39);
+ const metricValue=(label)=>metrics.find(m=>String(m.label||"").toUpperCase()===label)?.value??"—";
+ const summary=heroPlayer ? "Seçili kategoride "+metricValue("MAÇ")+" maçta "+metricValue("GOL")+" gol, "+metricValue("ASİST")+" asist ve "+metricValue("MVP")+" MVP katkısı. Ortalama rating: "+metricValue("ORT. RATING")+"." : (notes[1]||notes[0]||"Seçili kategori performans özeti.");
+ c.fillStyle="#eee5f7";c.font="600 20px Arial";
+ const summaryWords=String(summary).split(" ");let summaryLine="",summaryY=generalY+78,summaryLines=0;
+ for(const word of summaryWords){const test=summaryLine?summaryLine+" "+word:word;if(c.measureText(test).width>W-pad*2-52&&summaryLine){c.fillText(summaryLine,pad+26,summaryY);summaryLine=word;summaryY+=29;summaryLines++;if(summaryLines>=2)break;}else summaryLine=test;}
+ if(summaryLine&&summaryLines<3)c.fillText(fitCanvasText(c,summaryLine,W-pad*2-52),pad+26,summaryY);
+ let chartY=generalY+generalH+36;
  c.fillStyle="#fff";c.font="900 27px Arial";c.fillText(heroPlayer?"OYUNCU KATKILARI":"İSTATİSTİK KARŞILAŞTIRMASI",pad,chartY);chartY+=42;
  const chart=charts[0],series=chart?.series||[];
  if(series.length){
   const labels=chart.labels||[],barColors=series.map((s,i)=>s.color||([purple,"#4dc8e9"][i]||purple));
-  labels.forEach((label,i)=>{c.fillStyle="#e3d8ef";c.font="700 19px Arial";c.fillText(label,pad,chartY+20);const max=Number(chart.maxValues?.[i])||Math.max(1,...series.map(s=>Number(s.values?.[i])||0));series.forEach((s,si)=>{const val=Math.max(0,Number(s.values?.[i])||0),yy=chartY+32+si*31,barW=val?Math.max(5,650*val/max):0;round(pad,yy,650,17,8,"#2a2038","#2a2038");if(barW)round(pad,yy,barW,17,8,barColors[si],barColors[si]);c.fillStyle="#fff";c.font="700 16px Arial";c.textAlign="right";c.fillText((series.length>1?(s.name||"Oyuncu")+" · ":"")+String(val),W-pad,yy+14);});chartY+=series.length>1?100:76;});
+  labels.forEach((label,i)=>{c.fillStyle="#e3d8ef";c.font="700 19px Arial";c.fillText(label,pad,chartY+20);const max=Number(chart.maxValues?.[i])||Math.max(5,...series.map(s=>Number(s.values?.[i])||0))*1.2;series.forEach((s,si)=>{const val=Math.max(0,Number(s.values?.[i])||0),yy=chartY+32+si*31,barW=val?Math.max(5,580*val/max):0;round(pad,yy,650,17,8,"#2a2038","#2a2038");if(barW)round(pad,yy,barW,17,8,barColors[si],barColors[si]);c.fillStyle="#fff";c.font="700 16px Arial";c.textAlign="right";c.fillText((series.length>1?(s.name||"Oyuncu")+" · ":"")+String(val),W-pad,yy+14);});chartY+=series.length>1?82:68;});
  }else{
   const show=metrics.slice(0,4);show.forEach((m,i)=>{const xx=pad+(i%2)*470,yy=chartY+Math.floor(i/2)*110;c.fillStyle="#d9c9ed";c.font="700 18px Arial";c.fillText(String(m.label||""),xx,yy);c.fillStyle=purple;c.font="900 34px Arial";c.fillText(String(m.value??"—"),xx,yy+43);});chartY+=230;
  }
