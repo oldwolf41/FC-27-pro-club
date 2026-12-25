@@ -975,3 +975,10 @@ input,select,textarea{background:#120e1b;border-color:#3b304d;color:var(--text)}
 .smart-insight.info{border-left:3px solid #8d83c9}
 @media(max-width:760px){.simple-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.simple-dash-bottom{grid-template-columns:1fr}}
 @media(max-width:480px){.simple-dashboard-head h3{font-size:22px}.simple-dash-card{padding:13px;gap:6px}.simple-dash-card>strong{font-size:19px}.smart-insight-grid{grid-template-columns:1fr}.smart-insights{padding:14px}.analytics-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.analytics-shortcuts button{padding:8px 5px;font-size:10px}}
+
+
+/* Mevki bazlı kadro dengesi ve karar desteği */
+.position-balance-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #49395f;border-radius:13px;background:linear-gradient(110deg,#2b203d,#1a1524)}
+.position-balance-head>div{display:grid;gap:3px}.position-balance-head small{font-size:9px;letter-spacing:1px;color:#bba0d8;font-weight:900}.position-balance-head strong{font:800 27px 'Space Grotesk';color:#d5bcff}.position-balance-head p{margin:0;color:#c3b9d0;font-size:11px;text-align:right}
+.position-advice{margin-top:17px;padding-top:15px;border-top:1px solid #3b304d}.position-username{display:inline-block;margin-left:4px;color:#a99bb9;font-size:10px;font-weight:600}
+@media(max-width:600px){.position-balance-head{align-items:flex-start;flex-direction:column}.position-balance-head p{text-align:left}}
