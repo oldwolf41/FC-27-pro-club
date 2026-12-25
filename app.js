@@ -290,12 +290,39 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
   const maxContribution=Math.max(1,...contributionItems.map(m=>Number(m.value)||0));
   contributionItems.slice(0,4).forEach((m,i)=>{const x=42+(i%2)*475,y=1150+Math.floor(i/2)*112,w=455;drawPanel(x,y,w,92);txt(String(m.label).toLocaleUpperCase("tr-TR"),x+20,y+29,"800 15px Arial",muted);txt(m.value,x+w-20,y+58,"900 31px Arial",purple,"right");round(x+20,y+70,w-40,7,4,"#33213f","#33213f");round(x+20,y+70,Math.max(5,(Number(m.value)||0)/maxContribution*(w-40)),7,4,purple,purple);});
  }else{
-  txt(title||"OYUNCU KARŞILAŞTIRMASI",48,205,"900 48px Arial");txt(subtitle||"",50,248,"600 21px Arial","#f1e8ff");
-  const chart=charts[0]||{},series=chart.series||[],labels=chart.labels||[],cardsY=315,cardH=390,cardW=445;
-  const drawPlayerCard=(x,s,index)=>{const accent=index===0?purple:"#53c5e5";drawPanel(x,cardsY,cardW,cardH);round(x+14,cardsY+14,cardW-28,cardH-28,16,"#10091dcc",accent);txt(s.name||("OYUNCU "+(index+1)),x+34,cardsY+58,"900 27px Arial");txt("PERFORMANS ÖZETİ",x+34,cardsY+88,"700 14px Arial",accent);labels.slice(0,6).forEach((lab,i)=>{const yy=cardsY+132+i*43;txt(lab,x+34,yy,"600 17px Arial",muted);txt(s.values?.[i]??"—",x+cardW-36,yy,"900 19px Arial","#fff","right");if(i<5){c.strokeStyle="#ffffff20";c.beginPath();c.moveTo(x+34,yy+13);c.lineTo(x+cardW-34,yy+13);c.stroke();}});const rating=Number(s.values?.[0]);txt("ORTALAMA RATING",x+34,cardsY+354,"700 14px Arial",accent);txt(Number.isFinite(rating)?rating.toFixed(2):"—",x+cardW-36,cardsY+359,"900 27px Arial",accent,"right");};
-  drawPlayerCard(42,series[0]||{},0);drawPlayerCard(537,series[1]||{},1);txt("VS",512,cardsY+210,"900 31px Arial",purple,"center");
+  const chart=charts[0]||{},series=chart.series||[],labels=chart.labels||[];
+  txt(title||"OYUNCU KARŞILAŞTIRMASI",48,205,"900 48px Arial");
+  txt(subtitle||"",50,248,"600 21px Arial","#f1e8ff");
+  const cardsY=315,cardH=390,cardW=445;
+  const drawPlayerCard=(x,s,index)=>{
+   const accent=index===0?purple:"#55c9e8";
+   drawPanel(x,cardsY,cardW,cardH);
+   round(x+12,cardsY+12,cardW-24,cardH-24,18,"#10091de8",accent);
+   txt(s.name||("OYUNCU "+(index+1)),x+28,cardsY+52,"900 27px Arial");
+   txt(s.position||"PERFORMANS ÖZETİ",x+28,cardsY+80,"700 15px Arial",accent);
+   labels.slice(0,6).forEach((lab,i)=>{
+    const yy=cardsY+126+i*43;txt(lab,x+28,yy,"600 17px Arial",muted);
+    const val=s.values?.[i]??"—";
+    txt(typeof val==="number"&&String(lab).toLowerCase().includes("rating")?val.toFixed(2):val,x+cardW-30,yy,"900 19px Arial","#fff","right");
+    if(i<5){c.strokeStyle="#ffffff20";c.beginPath();c.moveTo(x+28,yy+13);c.lineTo(x+cardW-28,yy+13);c.stroke();}
+   });
+   const rating=Number(s.values?.[0]);txt("ORTALAMA RATING",x+28,cardsY+354,"800 14px Arial",accent);
+   txt(Number.isFinite(rating)?rating.toFixed(2):"—",x+cardW-30,cardsY+359,"900 27px Arial",accent,"right");
+   round(x+22,cardsY+370,cardW-44,6,3,"#30203e","#30203e");
+   round(x+22,cardsY+370,Math.max(5,Math.min(cardW-44,(Number.isFinite(rating)?rating:0)/10*(cardW-44))),6,3,accent,accent);
+  };
+  drawPlayerCard(42,series[0]||{},0);drawPlayerCard(537,series[1]||{},1);
+  txt("VS",512,cardsY+210,"italic 900 42px Arial",purple,"center");
   const graphY=745;txt("İSTATİSTİK KARŞILAŞTIRMASI",42,graphY,"900 24px Arial");
-  labels.slice(0,6).forEach((lab,i)=>{const yy=graphY+42+i*92;txt(lab,42,yy+5,"800 16px Arial",muted);const max=Number(chart.maxValues?.[i])||Math.max(1,...series.map(s=>Number(s.values?.[i])||0))*1.08;series.slice(0,2).forEach((s,j)=>{const x=245,y=yy+j*30,w=520,val=Math.max(0,Number(s.values?.[i])||0),bar=Math.max(val>0?4:0,Math.min(w,val/max*w)),col=j===0?purple:"#53c5e5";round(x,y,w,15,8,"#2c2038","#2c2038");if(bar)round(x,y,bar,15,8,col,col);txt(String(s.values?.[i]??"—"),x+w+28,y+13,"800 15px Arial");});});
+  labels.slice(0,6).forEach((lab,i)=>{
+   const yy=graphY+48+i*91;txt(lab,42,yy+5,"800 16px Arial",muted);
+   const max=Number(chart.maxValues?.[i])||Math.max(1,...series.map(z=>Number(z.values?.[i])||0))*1.08;
+   series.slice(0,2).forEach((sr,j)=>{
+    const x=245,y=yy+j*30,w=520,val=Math.max(0,Number(sr.values?.[i])||0),bar=Math.max(val>0?4:0,Math.min(w,val/max*w)),col=j===0?purple:"#55c9e8";
+    round(x,y,w,15,8,"#2c2038","#2c2038");if(bar)round(x,y,bar,15,8,col,col);
+    txt(String(sr.values?.[i]??"—"),x+w+28,y+13,"800 15px Arial",col);
+   });
+  });
   if(notes.length){drawPanel(42,1375,W-84,112);txt("TEKNİK DEĞERLENDİRME",64,1410,"900 18px Arial",purple);wrap(notes[0],64,1444,W-128,22,2,"600 16px Arial","#f1eafa");}
  }
  txt((teamBrand.name||"VENOM FC").toUpperCase()+"  ·  FC 27 MANAGER",W/2,H-28,"700 16px Arial","#c6b0dd","center");
