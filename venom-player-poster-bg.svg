@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 590">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#05020d"/><stop offset=".55" stop-color="#16072b"/><stop offset="1" stop-color="#03030a"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#a52cff" stop-opacity=".8"/><stop offset="1" stop-color="#5b16a8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="kit" x2="1" y2="1"><stop stop-color="#160b29"/><stop offset=".4" stop-color="#05050d"/><stop offset=".72" stop-color="#35115a"/><stop offset="1" stop-color="#090611"/></linearGradient>
+ <linearGradient id="skin" x2="1" y2="1"><stop stop-color="#d1a0e9"/><stop offset=".35" stop-color="#70428c"/><stop offset=".7" stop-color="#251632"/><stop offset="1" stop-color="#b77ad6"/></linearGradient>
+ <linearGradient id="shoe" x2="0" y2="1"><stop stop-color="#e8d9f4"/><stop offset=".55" stop-color="#8e62ac"/><stop offset="1" stop-color="#17101f"/></linearGradient>
+ <radialGradient id="ball"><stop stop-color="#b9a9c8"/><stop offset=".55" stop-color="#51445f"/><stop offset="1" stop-color="#080711"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+ <filter id="shine"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1024" height="590" fill="url(#bg)"/>
+<ellipse cx="740" cy="270" rx="440" ry="260" fill="url(#glow)" opacity=".72"/>
+<g opacity=".6" fill="none" stroke="#9f4dff"><path d="M400 30L1024 0M360 75L1024 25M325 120L1024 55" stroke-width="3" opacity=".4"/><path d="M490 0L1024 210M420 0L950 250M600 0L1024 145" stroke-width="2" opacity=".25"/></g>
+<g fill="#f2d5ff" filter="url(#shine)" opacity=".95"><path d="M420 70l12-6 5 12-12 6zM470 48l12-6 5 12-12 6zM520 29l12-6 5 12-12 6zM570 18l12-6 5 12-12 6zM620 8l12-6 5 12-12 6zM670 4l12-6 5 12-12 6z"/></g>
+<g fill="#f6dfff"><circle cx="425" cy="70" r="4"/><circle cx="477" cy="48" r="4"/><circle cx="527" cy="29" r="4"/><circle cx="577" cy="18" r="4"/><circle cx="627" cy="8" r="4"/><circle cx="677" cy="4" r="4"/></g>
+<path d="M0 410Q180 350 350 410T700 390T1024 400V590H0Z" fill="#090611"/>
+<path d="M0 460Q220 410 430 455T1024 445" fill="none" stroke="#7f35b4" stroke-width="34" opacity=".22" filter="url(#blur)"/>
+<g opacity=".38" fill="#b77bdf"><path d="M0 350l30-38 22 38 30-52 22 52 25-30 30 30v45H0z"/><path d="M640 340l22-34 22 34 25-48 25 48 28-29 28 29v55H640z"/><path d="M850 345l22-38 22 38 25-49 25 49 28-28 28 28v50H850z"/></g>
+<!-- anonymous footballer, cropped above shoulders -->
+<path d="M720 -55Q835 -65 930 8L1008 165 930 270 755 245 655 120Z" fill="url(#kit)" stroke="#6e35a0" stroke-width="5"/>
+<path d="M730 15Q785 82 820 155L760 260 635 280 605 190 650 90Z" fill="#080611"/>
+<path d="M755 205Q810 240 855 300L790 400 700 445 645 390 670 290Z" fill="url(#skin)" stroke="#9b60c3" stroke-width="4"/>
+<path d="M850 205Q900 250 930 320L895 435 820 470 770 420 800 310Z" fill="url(#skin)" stroke="#9b60c3" stroke-width="4"/>
+<path d="M700 270Q760 300 795 380L770 470 710 505 665 455 665 360Z" fill="#090711" opacity=".9"/>
+<path d="M830 315Q885 345 910 410L885 495 825 525 785 475 795 400Z" fill="#080711" opacity=".9"/>
+<path d="M705 450L780 435 760 520 690 550 620 548 605 520Z" fill="#120c1b" stroke="#a56ac8" stroke-width="4"/>
+<path d="M845 468L912 450 920 520 875 555 800 550 795 520Z" fill="#120c1b" stroke="#a56ac8" stroke-width="4"/>
+<path d="M615 520Q660 500 720 520L742 552Q700 572 620 560L585 548Z" fill="url(#shoe)" stroke="#e2c8f7" stroke-width="5"/>
+<path d="M800 520Q860 500 925 520L958 550Q930 572 840 565L790 548Z" fill="url(#shoe)" stroke="#e2c8f7" stroke-width="5"/>
+<path d="M600 550l125 0M805 550l140 0" stroke="#fff" stroke-width="5" opacity=".6"/>
+<!-- ball -->
+<circle cx="875" cy="500" r="92" fill="url(#ball)" stroke="#c5a6dc" stroke-width="5"/>
+<circle cx="875" cy="500" r="78" fill="none" stroke="#1a1125" stroke-width="8"/>
+<path d="M875 425l27 19-10 32h-34l-10-32zM815 478l32-4 18 29-18 29-34-7-10-30zM911 475l31 8 7 32-28 22-27-22 8-30zM853 542l24-15 28 16-5 31-35 7-20-19z" fill="#171020" stroke="#a48bb5" stroke-width="4"/>
+<path d="M0 574H1024" stroke="#bd65ff" stroke-width="5" opacity=".65"/>
+</svg>
