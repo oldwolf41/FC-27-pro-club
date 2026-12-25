@@ -1,4 +1,4 @@
-// Authenticated VENOM FC performance analysis through Vercel AI Gateway.
+// Authenticated VENOM FC performance analysis through Google Gemini API.
 const recentRequests = new Map();
 
 module.exports = async function handler(req, res) {
@@ -57,9 +57,9 @@ module.exports = async function handler(req, res) {
       return res.status(413).json({ error: "Analiz verisi çok büyük. Daha az oyuncu verisiyle tekrar dene." });
     }
 
-    const gatewayCredential = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"];
-    if (!gatewayCredential) {
-      return res.status(503).json({ error: "Vercel AI Gateway kimliği bulunamadı. Üretim dağıtımında OIDC etkin olmalı." });
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY;
+    if (!geminiApiKey) {
+      return res.status(503).json({ error: "Gemini API anahtarı henüz eklenmemiş. Vercel ortam değişkenlerine GEMINI_API_KEY eklenmeli." });
     }
 
     const mode = ["team","player","comparison"].includes(body.mode) ? body.mode : "team";
@@ -74,37 +74,54 @@ module.exports = async function handler(req, res) {
       "En fazla 220 kelime kullan. Sayıları doğru aktar."
     ].join("\n");
 
-    const upstream = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + gatewayCredential,
+        "x-goog-api-key": geminiApiKey,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "openai/gpt-6-astra",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: "Analiz türü: " + mode + "\nSeçili kategori: " + body.category + "\nGönderilen veriler (JSON):\n" + safePayload }
-        ],
-        max_completion_tokens: 700
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{
+          role: "user",
+          parts: [{ text: "Analiz türü: " + mode + "\nSeçili kategori: " + body.category + "\nGönderilen veriler (JSON):\n" + safePayload }]
+        }],
+        generationConfig: {
+          maxOutputTokens: 700,
+          temperature: 0.35
+        }
       }),
       signal: AbortSignal.timeout(45000)
     });
 
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("AI Gateway error:", upstream.status, result?.error?.message || "unknown");
-      return res.status(502).json({
-        error: upstream.status === 402 || upstream.status === 403
-          ? "Vercel AI Gateway kullanımı için hesapta faturalandırma etkinleştirilmeli ve ödeme yöntemi eklenmeli."
-          : "Yapay zekâ servisi şu anda yanıt veremedi. Biraz sonra tekrar dene."
+      const providerMessage = result?.error?.message || "unknown";
+      console.error("Gemini API error:", upstream.status, providerMessage);
+      const status = upstream.status === 429 ? 429 : upstream.status === 400 ? 400 : 502;
+      return res.status(status).json({
+        error: upstream.status === 429
+          ? "Gemini ücretsiz kullanım kotası dolmuş olabilir. Biraz sonra tekrar dene."
+          : upstream.status === 400
+            ? "Gemini isteği kabul etmedi. Analiz verilerini kontrol edip tekrar dene."
+            : upstream.status === 403 || upstream.status === 401
+              ? "Gemini API anahtarı geçersiz veya API erişimi etkin değil. Google AI Studio anahtarını kontrol et."
+              : "Gemini yapay zekâ servisi şu anda yanıt veremedi. Biraz sonra tekrar dene."
       });
     }
-    const analysis = result?.choices?.[0]?.message?.content;
+    const analysis = result?.candidates?.[0]?.content?.parts
+      ?.map(part => typeof part.text === "string" ? part.text : "")
+      .filter(Boolean)
+      .join("\n");
     if (typeof analysis !== "string" || !analysis.trim()) {
-      return res.status(502).json({ error: "Yapay zekâ boş yanıt döndürdü. Tekrar deneyebilirsin." });
+      const blocked = result?.promptFeedback?.blockReason;
+      return res.status(502).json({
+        error: blocked
+          ? "Gemini bu isteği güvenlik filtresine takıldığı için yanıtlayamadı."
+          : "Gemini boş yanıt döndürdü. Tekrar deneyebilirsin."
+      });
     }
-    return res.status(200).json({ analysis: analysis.trim(), model: "openai/gpt-6-astra" });
+    return res.status(200).json({ analysis: analysis.trim(), model: "gemini-2.5-flash" });
   } catch (error) {
     console.error("ai-analysis failed:", error?.message || error);
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
