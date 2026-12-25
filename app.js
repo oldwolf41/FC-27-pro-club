@@ -557,6 +557,26 @@ async function renderAnalyticsCenter(){
   const scopedStats=()=>{const ids=new Set(scopedMatches().map(m=>String(m.id)));return d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false)};
   const avg=arr=>arr.length?arr.reduce((n,v)=>n+v,0)/arr.length:null;
   const ratingRows=()=>scopedStats().filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));
+  const renderSmartInsights=()=>{
+   const ms=scored(),stat=scopedStats(),ratings=ratingRows(),overall=avg(ratings),insights=[];
+   const wins=ms.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length;
+   const gf=ms.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=ms.reduce((n,m)=>n+Number(m.goals_against||0),0);
+   if(ms.length<3)insights.push({type:"info",title:"Veri setini büyüt",body:"Daha isabetli öneriler için en az 3 tamamlanmış maç ve oyuncu ratingleri gerekli. Tracker kayıtlarını düzenli aktar."});
+   else{
+    if(ga>gf)insights.push({type:"warn",title:"Savunma önceliği",body:"Takım maç başına "+(ga/ms.length).toFixed(1)+" gol yiyor; attığı gol ortalaması "+(gf/ms.length).toFixed(1)+". Defans ve kaleci ratinglerini birlikte incele."});
+    else if(wins/ms.length<.5)insights.push({type:"warn",title:"Maçları bitirme verimliliği",body:"Galibiyet oranı %"+Math.round(wins/ms.length*100)+". Sonuç alınan maçlardaki ilk 11 ile puan kaybedilen maçların kadrolarını karşılaştır."});
+    else insights.push({type:"good",title:"Takım sonucu pozitif",body:"Galibiyet oranı %"+Math.round(wins/ms.length*100)+". Başarılı maçlarda kullanılan formasyon ve oyuncu eşleşmelerini koru."});
+    if(overall!==null&&overall<7)insights.push({type:"warn",title:"Rating seviyesi",body:"Takım rating ortalaması "+overall.toFixed(2)+". Son 5 maçta ratingi 6.5 altında kalan oyuncuların mevki bazlı alternatiflerini dene."});
+    else if(overall!==null)insights.push({type:"good",title:"Rating istikrarı",body:"Takım rating ortalaması "+overall.toFixed(2)+". Yüksek puanlı oyuncuların birlikte oynadığı kadroları test et."});
+   }
+   const rows=d.players.map(p=>{const pr=stat.filter(r=>String(r.player_id)===String(p.id)),rs=pr.filter(r=>r.rating!==null&&Number.isFinite(Number(r.rating))).map(r=>Number(r.rating));return {p,played:new Set(pr.map(r=>String(r.match_id))).size,rating:avg(rs),goals:pr.reduce((n,r)=>n+(Number(r.goals)||0),0)}}).filter(x=>x.played);
+   const label=x=>(x.p.display_name||x.p.username||"Oyuncu")+(x.p.username?" (@"+x.p.username+")":"");
+   const scorer=rows.slice().sort((a,b)=>b.goals-a.goals)[0],top=rows.filter(x=>x.rating!==null&&x.played>=2).sort((a,b)=>b.rating-a.rating)[0],low=rows.filter(x=>x.rating!==null&&x.played>=3).sort((a,b)=>a.rating-b.rating)[0];
+   if(scorer&&scorer.goals>0)insights.push({type:"good",title:"Hücum lideri",body:label(scorer)+" "+scorer.goals+" golle takımın en skorer oyuncusu. Hücum planında bitiriciliğinden yararlan."});
+   if(top)insights.push({type:"good",title:"En istikrarlı rating",body:label(top)+" "+top.rating.toFixed(2)+" ortalama rating ile öne çıkıyor. İlk 11 seçimlerinde formunu değerlendir."});
+   if(low&&low.played>=3&&(!top||String(low.p.id)!==String(top.p.id)))insights.push({type:"warn",title:"Gelişim alanı",body:label(low)+" "+low.played+" maçta "+low.rating.toFixed(2)+" ortalama rating aldı. Mevki alternatifiyle karşılaştır; tek başına bu veriyle oyuncuyu yedek bırakma."});
+   return '<section class="smart-insights"><div class="smart-insights-head"><div><p class="eyebrow">VERİ TEMELLİ ÖNERİLER</p><h3>Akıllı performans asistanı</h3></div><span>✦</span></div><p class="smart-insights-note">Yorumlar seçili organizasyon filtresindeki maç, oyuncu ve rating kayıtlarından üretilir. Veri azsa kesin hüküm vermez.</p><div class="smart-insight-grid">'+insights.slice(0,4).map(x=>'<article class="smart-insight '+x.type+'"><small>'+x.title+'</small><p>'+esc(x.body)+'</p></article>').join("")+'</div></section>';
+  };
   const renderOverview=()=>{
    const ms=scored(),wins=ms.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=ms.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=ms.length-wins-draws;
    const gf=ms.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=ms.reduce((n,m)=>n+Number(m.goals_against||0),0),ratings=ratingRows(),rs=avg(ratings);
@@ -601,7 +621,9 @@ async function renderAnalyticsCenter(){
   };
   const render=()=>{
    const view=activeTab==="overview"?renderOverview():activeTab==="players"?renderPlayers():activeTab==="team"?renderTeam():renderOrgs();
-   root.innerHTML='<div class="panel analytics-toolbar"><div class="row-between"><div><p class="eyebrow">VENOM FC · PERFORMANS</p><h3>Analiz Merkezi</h3></div><label class="analytics-filter-label">Organizasyon<select id="analytics-org-filter">'+categoryOptions.map(c=>'<option value="'+c[0]+'">'+c[1]+'</option>').join("")+'</select></label></div><div class="analytics-share-row"><button type="button" class="whatsapp-share-btn" id="analytics-whatsapp-share">WhatsApp afişini paylaş</button></div><div class="profile-category-tabs analytics-tabs">'+tabs.map(t=>'<button type="button" class="profile-category-tab '+(activeTab===t[0]?"active":"")+'" data-analytics-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div></div><div id="analytics-view">'+view+'</div>';
+   root.innerHTML='<div class="panel analytics-toolbar"><div class="row-between"><div><p class="eyebrow">VENOM FC · PERFORMANS</p><h3>Analiz & İstatistikler</h3><p class="muted small">Takım ve oyuncu performansı, tek merkezde.</p></div><label class="analytics-filter-label">Organizasyon<select id="analytics-org-filter">'+categoryOptions.map(c=>'<option value="'+c[0]+'">'+c[1]+'</option>').join("")+'</select></label></div><div class="analytics-shortcuts"><button type="button" data-page="development">Oyuncu gelişimi</button><button type="button" data-page="compare">Karşılaştırma</button><button type="button" data-page="rivalAnalysis">Rakip analizi</button></div><div class="analytics-share-row"><button type="button" class="whatsapp-share-btn" id="analytics-whatsapp-share">WhatsApp afişini paylaş</button></div><div class="profile-category-tabs analytics-tabs">'+tabs.map(t=>'<button type="button" class="profile-category-tab '+(activeTab===t[0]?"active":"")+'" data-analytics-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div></div><div id="analytics-view">'+view+'</div>';
+   root.querySelector("#analytics-view").insertAdjacentHTML("beforeend",renderSmartInsights());
+   root.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>renderPage(b.dataset.page)));
    root.querySelector("#analytics-org-filter").value=selectedOrg;
 
    root.querySelector("#analytics-whatsapp-share").addEventListener("click",async()=>{
