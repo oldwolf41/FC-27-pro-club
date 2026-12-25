@@ -161,8 +161,7 @@ $("quick-app-update")?.addEventListener("click",updateAppFromTopbar);
 function timeUntil(date){const ms=new Date(date)-new Date();if(ms<=0)return "Başladı";const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return d?`${d} gün ${h} sa`:h?`${h} sa ${mi} dk`:`${mi} dk`}
 function leaderRows(rows,fmt=v=>v){const max=rows.length?rows[0].v:0;return rows.length?rows.map((r,i)=>`<div class="leader-row"><span class="leader-rank">${i+1}</span><div class="leader-main"><div class="leader-top"><b>${escapeHtml(r.name)}</b><span>${fmt(r.v)}</span></div><div class="leader-bar"><i style="width:${max?Math.max(6,r.v/max*100):0}%"></i></div></div></div>`).join(""):'<div class="empty">Henüz veri yok.</div>'}
 async function renderOverview(){
- const root=$("page-content");
- root.innerHTML='<div class="empty">Kulüp özeti hazırlanıyor…</div>';
+ const root=$("page-content");root.innerHTML='<div class="empty">Kulüp özeti hazırlanıyor…</div>';
  try{
   const [playersRes,matchesRes,statsRes,orgRes]=await Promise.all([
    db.from("profiles").select("id,display_name,username").eq("status","approved"),
@@ -176,17 +175,18 @@ async function renderOverview(){
   const wins=completed.filter(m=>Number(m.goals_for)>Number(m.goals_against)).length,draws=completed.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length,losses=completed.length-wins-draws;
   const rated=stats.filter(x=>x.played!==false&&x.rating!==null&&Number.isFinite(Number(x.rating)));
   const rating=rated.length?rated.reduce((n,x)=>n+Number(x.rating),0)/rated.length:null;
-  const next=matches.filter(m=>m.goals_for===null||m.goals_against===null).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date))[0];
-  const last=completed[0]||null,upcomingOrg=orgs.find(o=>new Date(o.starts_at||0)>=new Date())||orgs[0]||null;
-  const goalTotal=completed.reduce((n,m)=>n+Number(m.goals_for||0),0),conceded=completed.reduce((n,m)=>n+Number(m.goals_against||0),0);
-  const insight=!completed.length?"İlk maç sonuçları aktarıldığında takımın güçlü ve gelişime açık yönlerini analiz edeceğim.":rating!==null&&rating<6.8?"Son maçlardaki ortalama rating düşük. Son 3 maçın oyuncu puanlarını inceleyip kadro dengesini gözden geçir.":conceded>goalTotal?"Yenilen gol sayısı atılan golden fazla. Önce savunma ve kaleci performansını kontrol et.":wins/Math.max(1,completed.length)<.45?"Galibiyet oranı gelişime açık. En istikrarlı rating alan oyuncuların birlikte oynadığı kadroları dene.":"Takım formu dengeli görünüyor. Son maçlarda yüksek rating alan oyuncu kombinasyonlarını koru."; 
-  const card=(label,value,note,icon,page)=>'<button class="simple-dash-card" data-open-page="'+page+'"><span class="simple-dash-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><span>'+note+'</span></button>';
-  root.innerHTML='<section class="simple-dashboard"><div class="simple-dashboard-head"><div><p class="eyebrow">VENOM FC · KULÜP ÖZETİ</p><h3>Takımın durumu</h3><p>Gereken bilgiler, tek ekranda.</p></div><span class="simple-live-dot">GÜNCEL</span></div><div class="simple-dash-grid">'+
-   card("OYUNCU KADROSU",players.length+" oyuncu","Onaylı takım üyeleri","♙","players")+
-   card("MAÇ PERFORMANSI",completed.length+" maç",wins+"G · "+draws+"B · "+losses+"M","⚽","analytics")+
-   card("TAKIM ORT. RATING",rating===null?"—":rating.toFixed(2)+"/10",rated.length+" rating kaydı","★","analytics")+
-   card("SON MAÇ",last?last.goals_for+" – "+last.goals_against:"Henüz yok",last?last.opponent||"Rakip":"Tracker\'dan maç aktar","◉","matchAnalysis")+
-  '</div><div class="simple-dash-bottom"><article class="simple-next-card"><p class="eyebrow">SIRADAKİ MAÇ / ORGANİZASYON</p><h3>'+escapeHtml(next?.opponent||upcomingOrg?.title||"Planlanmış maç yok")+'</h3><p>'+(next?.match_date?displayDateTime(next.match_date):upcomingOrg?.starts_at?displayDateTime(upcomingOrg.starts_at):"Fikstür veya organizasyon eklediğinde burada görünecek.")+'</p><button class="action-btn" data-open-page="matches">Maç merkezine git ↗</button></article><article class="simple-ai-card"><div class="simple-ai-title"><span>✦</span><div><small>VENOM INTELLIGENCE</small><h3>Akıllı takım önerisi</h3></div></div><p>'+escapeHtml(insight)+'</p><small>Öneri, kayıtlı maç ve rating verilerinden otomatik oluşturuldu.</small><button class="action-btn" data-open-page="analytics">Detaylı analizi gör ↗</button></article></div></section>';
+  const last=completed[0]||null,next=matches.filter(m=>m.goals_for===null||m.goals_against===null).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date))[0];
+  const nextOrg=orgs.find(o=>new Date(o.starts_at||0)>=new Date())||orgs[0]||null;
+  const nextTitle=next?.opponent||nextOrg?.title||"Planlanmadı";
+  const nextDate=next?.match_date?displayDateTime(next.match_date):nextOrg?.starts_at?displayDateTime(nextOrg.starts_at):"Fikstür bekleniyor";
+  const insight=!completed.length?"İlk maç sonuçları aktarıldığında takımın güçlü ve gelişime açık yönlerini analiz edeceğim.":rating!==null&&rating<6.8?"Son maçlardaki ortalama rating düşük. Son 3 maçın oyuncu puanlarını inceleyip kadro dengesini gözden geçir.":completed.reduce((n,m)=>n+Number(m.goals_against||0),0)>completed.reduce((n,m)=>n+Number(m.goals_for||0),0)?"Yenilen gol sayısı atılan golden fazla. Önce savunma ve kaleci performansını kontrol et.":wins/Math.max(1,completed.length)<.45?"Galibiyet oranı gelişime açık. En istikrarlı rating alan oyuncuların birlikte oynadığı kadroları dene.":"Takım formu dengeli görünüyor. Son maçlarda yüksek rating alan oyuncu kombinasyonlarını koru."; 
+  const card=(label,value,note,icon,page,extra="")=>'<button class="simple-dash-card" data-open-page="'+page+'"><span class="simple-dash-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><span>'+note+'</span>'+(extra?'<em>'+extra+'</em>':'')+'</button>';
+  root.innerHTML='<section class="simple-dashboard"><div class="simple-dashboard-head"><div><p class="eyebrow">VENOM FC · KULÜP ÖZETİ</p><h3>Takımın durumu</h3><p>Maç, performans ve öneriler tek ekranda.</p></div><span class="simple-live-dot">GÜNCEL</span></div><div class="simple-dash-grid">'+
+   card("SIRADAKİ ORGANİZASYON",nextTitle,nextDate,"◷","matches")+
+   card("TAKIM PERFORMANSI",rating===null?"—":rating.toFixed(2)+"/10",wins+"G · "+draws+"B · "+losses+"M","★","analytics",completed.length+" tamamlanan maç")+
+   card("SON MAÇ",last?last.goals_for+" – "+last.goals_against:"Henüz yok",last?last.opponent||"Rakip":"Tracker’dan maç aktar","⚽","matchAnalysis",last?.match_date?new Date(last.match_date).toLocaleDateString("tr-TR"):"")+
+   card("AKILLI ASİSTAN",insight,"Kayıtlı takım verilerinden öneri","✦","analytics")+
+  '</div></section>';
   root.querySelectorAll("[data-open-page]").forEach(el=>el.addEventListener("click",()=>renderPage(el.dataset.openPage)));
  }catch(e){root.innerHTML='<div class="empty">'+escapeHtml(e.message||"Dashboard yüklenemedi.")+'</div>'}
 }
