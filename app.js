@@ -639,7 +639,7 @@ async function renderAnalyticsCenter(){
    });
    root.querySelector("#pm-player-ai")?.addEventListener("click",async()=>{
     const p=selectedPlayer();if(!p)return;const btn=root.querySelector("#pm-player-ai"),box=root.querySelector("#pm-player-ai-result");btn.disabled=true;box.hidden=false;box.className="pm-llm-result loading";box.textContent="Oyuncu performansı analiz ediliyor…";
-    try{playerAiComment=await requestClubAI(categoryName(),{player:{name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,cleanSheets:p.cleanSheets,averageRating:p.rating,mvp:p.mvp},teamContext:{matches:x.done.length,teamAverageRating:x.teamRating},minimumMatches:3},"player");box.className="pm-llm-result";box.textContent=playerAiComment}
+    try{playerAiComment=await requestClubAI(categoryName(),{player:{name:p.p.display_name||p.p.username,position:p.p.first_position||p.p.position,matches:p.played,goals:p.goals,assists:p.assists,averageRating:p.rating,mvp:p.mvp},teamContext:{matches:x.done.length,teamAverageRating:x.teamRating},minimumMatches:3},"player");box.className="pm-llm-result";box.textContent=playerAiComment}
     catch(err){box.className="pm-llm-result error";box.textContent=err.message}finally{btn.disabled=false;btn.textContent="Yeniden değerlendir"}
    });
    root.querySelector("#pm-player-poster")?.addEventListener("click",async()=>{
