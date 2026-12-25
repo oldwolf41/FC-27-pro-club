@@ -60,12 +60,25 @@
         <div id="mobile-menu-backdrop" class="mobile-menu-backdrop"></div>
         <aside class="sidebar">
           <div class="sidebar-brand"><span class="sidebar-brand-mark">V</span><div><strong>VENOM FC</strong><small>KULÜP MERKEZİ</small></div></div>
-          <details class="nav-accordion" open><summary><span class="nav-section-icon">⌂</span><span>GENEL</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item active" data-page="overview">⌂ <span>Dashboard</span></button></div></details>
-          <details class="nav-accordion"><summary><span class="nav-section-icon">♙</span><span>TAKIM</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item" data-page="players">♙ <span>Oyuncu Kadrosu</span></button></div></details>
-          <details class="nav-accordion"><summary><span class="nav-section-icon">⚽</span><span>MAÇ MERKEZİ</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item" data-page="matches">⚽ <span>Organizasyonlar & Fikstür</span></button><button class="nav-item" data-page="league">▤ <span>NEX & EML Ligleri</span></button></div></details>
-          <details class="nav-accordion"><summary><span class="nav-section-icon">▥</span><span>PERFORMANS</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item" data-page="analytics">▥ <span>Analiz & İstatistikler</span></button></div></details>
-          <details class="nav-accordion"><summary><span class="nav-section-icon">✦</span><span>DİĞER</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item" data-page="daySquad">◈ <span>Kadro Hazırla</span></button><button class="nav-item" data-page="tacticsBoard">⌗ <span>Taktik Tahtası</span></button><button class="nav-item" data-page="mediaCenter">▧ <span>Medya Merkezi</span></button><button class="nav-item" data-page="calendar">◷ <span>Takvim</span></button><button class="nav-item" data-page="matchAnalysis">◉ <span>Maç Raporları</span></button></div></details>
-          <details class="nav-accordion admin-only hidden"><summary><span class="nav-section-icon">⚙</span><span>YÖNETİM</span><span class="nav-chevron">⌄</span></summary><div class="nav-submenu"><button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button><button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Ayarları</span></button></div></details>
+          <div class="nav-simple-group">
+            <button class="nav-item active" data-page="overview">⌂ <span>Ana Sayfa</span></button>
+            <button class="nav-item" data-page="players">♙ <span>Takım</span></button>
+            <button class="nav-item" data-page="matches">🏆 <span>Organizasyonlar</span></button>
+            <button class="nav-item" data-page="analytics">▥ <span>Performans Merkezi</span></button>
+          </div>
+          <div class="nav-simple-label">TAKIM ARAÇLARI</div>
+          <div class="nav-simple-group">
+            <button class="nav-item" data-page="daySquad">◈ <span>Kadro Hazırla</span></button>
+            <button class="nav-item" data-page="matchAnalysis">◉ <span>Maç Raporları</span></button>
+            <button class="nav-item" data-page="tacticsBoard">⌗ <span>Taktik Tahtası</span></button>
+            <button class="nav-item" data-page="mediaCenter">▧ <span>Medya Merkezi</span></button>
+            <button class="nav-item" data-page="league">▤ <span>NEX & EML Ligleri</span></button>
+          </div>
+          <div class="nav-simple-label admin-only hidden">YÖNETİM</div>
+          <div class="nav-simple-group admin-only hidden">
+            <button class="nav-item admin-only hidden" data-page="approvals">✓ <span>Üye Onayları <b id="pending-count">0</b></span></button>
+            <button class="nav-item admin-only hidden" data-page="tracker">↻ <span>Tracker Ayarları</span></button>
+          </div>
         </aside>
         <section class="content">
           <div class="welcome-row"><div><p class="eyebrow">TAKIM MERKEZİ</p><h2 id="page-title">Genel Bakış</h2><p class="muted" id="welcome-text">Takımının güncel durumu.</p></div><div class="date-chip" id="today"></div></div>
@@ -77,7 +90,7 @@
         <button type="button" data-mobile-nav="players"><span>♙</span><small>Takım</small></button>
         <button type="button" data-mobile-nav="matches"><span>🏆</span><small>Maçlar</small></button>
         <button type="button" data-mobile-nav="analytics"><span>▥</span><small>Analiz</small></button>
-        <button type="button" data-mobile-menu><span>☰</span><small>Menü</small></button>
+        <button type="button" data-mobile-menu><span>☰</span><small>Araçlar</small></button>
       </nav>
       <section id="mobile-more-menu" class="mobile-more-menu" aria-label="Diğer menüler" aria-modal="true" role="dialog">
         <div class="mobile-more-head"><div><p class="eyebrow">VENOM FC</p><strong>Menü</strong></div><button id="mobile-more-close" type="button" aria-label="Menüyü kapat">✕</button></div>
@@ -109,8 +122,8 @@
       }, true);
     })();
   </script>
-  <script src="app.js?v=llm-analysis-20261225"></script>
-  <script src="development.js?v=llm-analysis-20261225"></script>
+  <script src="app.js?v=simple-menu-hexfix-20261225"></script>
+  <script src="development.js?v=simple-menu-hexfix-20261225"></script>
 
   <script>
     // Mobilde masaüstüyle aynı açılır kulüp menüsünü kullan.
