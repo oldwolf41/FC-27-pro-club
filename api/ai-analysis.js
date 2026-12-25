@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "Supabase sunucu ayarları eksik." });
   }
 
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return res.status(401).json({ error: "Önce VENOM FC hesabına giriş yapmalısın." });
 
   try {
@@ -62,16 +62,16 @@ module.exports = async function handler(req, res) {
       return res.status(503).json({ error: "Vercel AI Gateway kimliği bulunamadı. Üretim dağıtımında OIDC etkin olmalı." });
     }
 
+    const mode = ["team","player","comparison"].includes(body.mode) ? body.mode : "team";
     const systemPrompt = [
       "Sen VENOM FC adlı FC 27 Pro Clubs takımının profesyonel performans analistisin.",
-      "Yalnızca gönderilen istatistikleri kullan. Olmayan veriyi, oyuncu özelliğini, maç olayını veya taktiği uydurma.",
-      "Veri azsa bunu açıkça belirt; küçük örneklemden kesin sonuç çıkarma. Oyuncu değerlendirmesinde yalnızca en az 3 farklı maçta oynamış oyuncuları dikkate al; diğerlerini sıralama ve MVP yorumlarına katma.",
-      "Türkçe, net, yapıcı ve teknik olarak anlaşılır yaz. Boş motivasyon cümleleri kurma.",
-      "Takımın gelişmesi gereken alanları önceliklendir: savunma/kaleci, hücum üretimi, orta saha bağlantısı, mevki rotasyonu ve rating istikrarı. Sadece veriyle desteklenen alanları seç; her gelişim alanı için uygulanabilir, kısa bir antrenman veya kadro önerisi ver. Veri yetersizse bunu söyle.",
-      "Yanıtı kısa başlıklarla üret: GENEL DURUM, GÜÇLÜ YÖNLER, GELİŞİM ÖNCELİKLERİ, UYGULANABİLİR ÖNERİLER.",
-      "Oyuncu isimleri gönderildiyse yalnızca veriye dayalı, saygılı yorum yap. Tek bir rating üzerinden oyuncuyu suçlama.",
-      "Turnuva veya antrenman kategorisinde lig performansı gibi yorum yapma. Antrenman maçlarını resmi galibiyet/mağlubiyet başarısı olarak sunma.",
-      "En fazla 350 kelime kullan. Sayıları ve oranları doğru aktar."
+      "Yalnızca gönderilen istatistikleri kullan; veri veya oyuncu özelliği uydurma. Türkçe, kısa, yapıcı ve teknik ol.",
+      "Oyuncu yorumlarında yalnızca en az 3 farklı maç örneklemi bulunan oyuncuları değerlendir. Daha az maçlı oyuncular hakkında performans hükmü verme.",
+      mode === "player" ? "Tek oyuncunun birincil mevki rolüne göre performansını değerlendir. Güçlü yanını, gelişim alanını ve uygulanabilir bir öneriyi kısa yaz. Kaleci için clean sheet; diğer mevkiler için gol/asist/rating katkısını bağlamında yorumla." :
+      mode === "comparison" ? "İki oyuncuyu aynı seçili kategori ve maç örneklemi içinde adil biçimde karşılaştır. Birincil mevki farkını hesaba kat; tek bir istatistikten kazanan ilan etme. İki oyuncu için ayrı güçlü yön ve gelişim önerisi, ardından kısa genel sonuç ver." :
+      "Takımın gelişmesi gereken alanları savunma/kaleci, hücum üretimi, orta saha bağlantısı, mevki rotasyonu ve rating istikrarı açısından incele. Veriye dayalı öncelikler ve uygulanabilir antrenman/kadro önerileri ver.",
+      "Turnuva veya antrenman verisini lig başarısı gibi sunma. Antrenman maçlarını resmi sonuç değerlendirmesine katma.",
+      "En fazla 220 kelime kullan. Sayıları doğru aktar."
     ].join("\n");
 
     const upstream = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
@@ -84,7 +84,7 @@ module.exports = async function handler(req, res) {
         model: "openai/gpt-6-astra",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: "Seçili kategori: " + body.category + "\nTakım verileri (JSON):\n" + safePayload }
+          { role: "user", content: "Analiz türü: " + mode + "\nSeçili kategori: " + body.category + "\nGönderilen veriler (JSON):\n" + safePayload }
         ],
         max_completion_tokens: 700
       }),
