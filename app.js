@@ -243,6 +243,17 @@ function drawPositionFootballer(ctx,cx,cy,position,accent){
  ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(0,-116,28,35,-.08,0,Math.PI*2);ctx.fill();ctx.fillStyle="#172535";ctx.beginPath();ctx.ellipse(-3,-139,27,13,-.1,Math.PI,Math.PI*2);ctx.fill();
  const ball=g?[-149,2]:d?[130,32]:m?[132,77]:[-145,101];ctx.fillStyle="#f4f6f7";ctx.beginPath();ctx.arc(ball[0],ball[1],17,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#263645";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#263645";ctx.beginPath();ctx.arc(ball[0],ball[1],6,0,Math.PI*2);ctx.fill();ctx.restore();
 }
+function drawPositionPhoto(ctx,img,x,y,w,h,position){
+ if(!img)return;
+ const p=String(position||"").toUpperCase();
+ const index=p==="GK"?0:/^(CB|LB|RB|LWB|RWB|SW|DEF)$/.test(p)?1:/^(CDM|DM|CM|CAM|LM|RM|MID)$/.test(p)?2:3;
+ const sx=(index%2)*128,sy=Math.floor(index/2)*140;
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,18);ctx.clip();
+ ctx.drawImage(img,sx,sy,128,140,x,y,w,h);
+ const shade=ctx.createLinearGradient(x,y,x+w,y+h);shade.addColorStop(0,"#100b20aa");shade.addColorStop(.45,"#160d26aa");shade.addColorStop(1,"#080814dd");ctx.fillStyle=shade;ctx.fillRect(x,y,w,h);
+ const glow=ctx.createRadialGradient(x+w*.55,y+h*.35,8,x+w*.55,y+h*.35,w*.7);glow.addColorStop(0,"#bd8aff44");glow.addColorStop(1,"#9a4fff00");ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
+ ctx.restore();
+}
 async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],notes=[],heroPlayer=null,eyebrow="VENOM FC · PERFORMANS RAPORU"}){
  const W=1080,H=1920,pad=64,cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d"),purple="#b58cff",panel="#17172b",line="#51416c";
@@ -250,13 +261,14 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#080a18");bg.addColorStop(.48,"#19132b");bg.addColorStop(1,"#090d1b");x.fillStyle=bg;x.fillRect(0,0,W,H);
  const glow=x.createRadialGradient(W*.78,180,20,W*.78,180,720);glow.addColorStop(0,role+"66");glow.addColorStop(1,role+"00");x.fillStyle=glow;x.fillRect(0,0,W,760);x.fillStyle=purple;x.fillRect(0,0,W,14);
  for(let k=0;k<6;k++){x.strokeStyle="#b58cff12";x.lineWidth=3;x.beginPath();x.moveTo(650+k*100,0);x.lineTo(280+k*130,610);x.stroke();}
+ const positionSprite=heroPlayer?await loadImage("/venom-position-sprite.webp").catch(()=>null):null;
  const logo=teamBrand.logo?await loadImage(teamBrand.logo):null;if(logo){x.save();x.beginPath();x.arc(112,105,48,0,Math.PI*2);x.clip();x.drawImage(logo,64,57,96,96);x.restore();}
  x.textAlign="left";x.fillStyle="#fff";x.font="800 38px Arial";x.fillText(fitCanvasText(x,(teamBrand.name||"VENOM FC").toUpperCase(),760),184,96);
  x.fillStyle="#c4b6df";x.font="700 19px Arial";x.fillText(fitCanvasText(x,eyebrow,790),184,132);
  x.fillStyle="#fff";x.font="900 54px Arial";x.fillText(fitCanvasText(x,title,950),pad,244);
  x.fillStyle="#c2b8d5";x.font="600 22px Arial";x.fillText(fitCanvasText(x,subtitle||"",950),pad,286);
  let y=334;
- if(heroPlayer){roundRect(x,pad,y,W-pad*2,240,24,"#211936",role+"88");x.fillStyle=purple;x.font="900 22px Arial";x.fillText("OYUNCU PROFİLİ",pad+28,y+42);x.fillStyle="#fff";x.font="800 48px Arial";x.fillText(pos||"OYUNCU",pad+28,y+112);x.fillStyle="#d8cde9";x.font="600 20px Arial";x.fillText("VENOM FC · MEVKİ ODAKLI PERFORMANS",pad+28,y+154);x.save();x.translate(W-205,y+128);drawPositionFootballer(x,0,0,pos,role);x.restore();y+=266;}
+ if(heroPlayer){roundRect(x,pad,y,W-pad*2,240,24,"#211936",role+"88");x.fillStyle=purple;x.font="900 22px Arial";x.fillText("OYUNCU PROFİLİ",pad+28,y+42);x.fillStyle="#fff";x.font="800 48px Arial";x.fillText(pos||"OYUNCU",pad+28,y+112);x.fillStyle="#d8cde9";x.font="600 20px Arial";x.fillText("VENOM FC · MEVKİ ODAKLI PERFORMANS",pad+28,y+154);drawPositionPhoto(x,positionSprite,W-440,y+12,360,216,pos);y+=266;}
  if(metrics.length){x.fillStyle="#f5efff";x.font="800 25px Arial";x.textAlign="left";x.fillText("GENEL PERFORMANS",pad,y+2);y+=24;const cols=2,gap=14,cw=(W-pad*2-gap)/2,ch=112;metrics.forEach((m,i)=>{const xx=pad+(i%cols)*(cw+gap),yy=y+Math.floor(i/cols)*(ch+12);roundRect(x,xx,yy,cw,ch,18,panel,line);x.fillStyle="#bdb0d1";x.font="700 17px Arial";x.fillText(String(m.label||"").toUpperCase(),xx+20,yy+36);x.fillStyle=m.color||purple;x.font="900 38px Arial";x.fillText(fitCanvasText(x,String(m.value??"—"),cw-40),xx+20,yy+83);});y+=Math.ceil(metrics.length/2)*(ch+12)+28;}
  if(heroPlayer){const fh=250;roundRect(x,pad,y,W-pad*2,fh,22,"#101e2a","#7657a5");x.fillStyle=purple;x.font="800 22px Arial";x.fillText("MEVKİ YOĞUNLUĞU",pad+24,y+36);const fx=pad+24,fy=y+54,fw=W-pad*2-48,fhh=160;roundRect(x,fx,fy,fw,fhh,12,"#123c35","#45a98c");x.strokeStyle="#b9f0db66";x.lineWidth=2;x.strokeRect(fx+9,fy+9,fw-18,fhh-18);x.beginPath();x.moveTo(fx+9,fy+fhh/2);x.lineTo(fx+fw-9,fy+fhh/2);x.stroke();x.beginPath();x.arc(fx+fw/2,fy+fhh/2,25,0,Math.PI*2);x.stroke();x.strokeRect(fx+fw*.28,fy+9,fw*.44,fhh*.2);x.strokeRect(fx+fw*.28,fy+fhh*.8,fw*.44,fhh*.2);
   const dots={"GK":[.5,.91],"CB":[.38,.76],"LCB":[.34,.76],"RCB":[.66,.76],"LB":[.14,.7],"RB":[.86,.7],"LWB":[.12,.6],"RWB":[.88,.6],"CDM":[.5,.59],"DM":[.5,.59],"CM":[.5,.48],"LCM":[.34,.48],"RCM":[.66,.48],"LM":[.14,.43],"RM":[.86,.43],"CAM":[.5,.34],"LW":[.16,.19],"RW":[.84,.19],"ST":[.5,.12],"CF":[.5,.23],"LF":[.32,.19],"RF":[.68,.19]};
