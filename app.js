@@ -283,9 +283,26 @@ async function createPortraitReportJpeg({title,subtitle,metrics=[],charts=[],not
   const dots={"GK":[.5,.9],"CB":[.38,.75],"LCB":[.32,.75],"RCB":[.66,.75],"LB":[.13,.69],"RB":[.87,.69],"LWB":[.12,.59],"RWB":[.88,.59],"CDM":[.5,.59],"DM":[.5,.59],"CM":[.5,.48],"LCM":[.34,.48],"RCM":[.66,.48],"LM":[.14,.43],"RM":[.86,.43],"CAM":[.5,.34],"LW":[.16,.2],"RW":[.84,.2],"ST":[.5,.12],"CF":[.5,.23],"LF":[.32,.2],"RF":[.68,.2]};
   (heroPlayer.positions||[]).forEach((it,i)=>{const code=String(it.code||"").toUpperCase(),pt=dots[code];if(!pt)return;const xx=fx+pt[0]*fw,yy=fy+pt[1]*fh,rad=[17,13,10][i]||8;c.save();c.globalAlpha=[1,.78,.58][i]||.4;c.fillStyle=purple;c.shadowColor=purple;c.shadowBlur=i?12:25;c.beginPath();c.arc(xx,yy,rad,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#160b22";c.font="900 10px Arial";c.textAlign="center";c.fillText(code,xx,yy+4);c.restore();});
   txt("✦  TEKNİK DEĞERLENDİRME",rightX+26,infoY+44,"900 23px Arial",purple);c.strokeStyle="#9b56d8aa";c.lineWidth=2;c.beginPath();c.moveTo(rightX+26,infoY+62);c.lineTo(rightX+rightW-26,infoY+62);c.stroke();wrap(heroPlayer.technicalReview||"Bu oyuncu için henüz yapay zekâ değerlendirmesi oluşturulmadı.",rightX+28,infoY+105,rightW-56,31,7,"600 20px Arial","#f1eafa");
-  const contributionItems=[{label:"Gol",value:Number(value("GOL"))||0,max:Number(heroPlayer.contributionMax?.goals)||1,icon:"⚽"},{label:"Asist",value:Number(value("ASİST"))||0,max:Number(heroPlayer.contributionMax?.assists)||1,icon:"👟"},{label:"Clean Sheet",value:Number(value("CLEAN SHEET"))||0,max:Number(heroPlayer.contributionMax?.cleanSheets)||1,icon:"◈"},{label:"MVP",value:Number(value("MVP"))||0,max:Number(heroPlayer.contributionMax?.mvp)||1,icon:"★"}];
-  const contribY=1032,contribH=292;drawPanel(42,contribY,W-84,contribH);txt("OYUNCU KATKILARI",82,contribY+48,"900 25px Arial","#f5eaff");
-  contributionItems.forEach((it,i)=>{const yy=contribY+94+i*48,barX=310,barW=595;txt(it.icon,78,yy+21,"900 27px Arial",purple);txt(it.label,142,yy+21,"600 22px Arial","#f1eafa");round(barX,yy,barW,18,9,"#2b1d3b","#2b1d3b");const fill=it.value>0?Math.max(5,Math.min(barW,it.value/Math.max(1,it.max)*barW)):0;if(fill)round(barX,yy,fill,18,9,purple,purple);txt(String(it.value),948,yy+20,"900 24px Arial","#fff","right");});
+  const contribY=1032,contribH=292;drawPanel(42,contribY,W-84,contribH);txt("PERFORMANS ÖZETİ",82,contribY+48,"900 25px Arial","#f5eaff");
+  const played=Math.max(0,Number(value("MAÇ"))||Number(heroPlayer.played)||0);
+  const goals=Math.max(0,Number(value("GOL"))||0),assists=Math.max(0,Number(value("ASİST"))||0),cleanSheets=Math.max(0,Number(value("CLEAN SHEET"))||0),mvp=Math.max(0,Number(value("MVP"))||0);
+  const attack=goals+assists,csRate=played?cleanSheets/played*100:0,mvpRate=played?mvp/played*100:0,attackRate=played?attack/played:0;
+  const summaryCards=[
+   {label:"HÜCUM KATKISI",main:String(attack),detail:goals+" gol  •  "+assists+" asist",hint:attackRate.toFixed(2)+" katkı / maç",progress:Math.min(1,attackRate/.5)},
+   {label:"CLEAN SHEET ORANI",main:Math.round(csRate)+"%",detail:cleanSheets+" temiz maç / "+played,hint:"Savunma başarısı",progress:Math.min(1,csRate/100)},
+   {label:"MVP ORANI",main:Math.round(mvpRate)+"%",detail:mvp+" MVP / "+played+" maç",hint:"Maç başına ödül etkisi",progress:Math.min(1,mvpRate/100)}
+  ];
+  summaryCards.forEach((it,i)=>{
+   const x=71+i*314,y=contribY+72,w=294,h=190;
+   round(x,y,w,h,20,"#10091bea","#7540a0");
+   c.save();c.strokeStyle="#39234d";c.lineWidth=10;c.beginPath();c.arc(x+w-54,y+62,27,-Math.PI/2,Math.PI*1.5);c.stroke();
+   c.strokeStyle=purple;c.lineWidth=10;c.lineCap="round";c.beginPath();c.arc(x+w-54,y+62,27,-Math.PI/2,-Math.PI/2+Math.PI*2*it.progress);c.stroke();c.restore();
+   txt(it.label,x+18,y+30,"800 15px Arial",muted);
+   txt(it.main,x+18,y+94,"900 43px Arial","#fff");
+   txt(it.detail,x+18,y+129,"600 16px Arial","#e4d5f1");
+   c.strokeStyle="#7540a077";c.beginPath();c.moveTo(x+18,y+150);c.lineTo(x+w-18,y+150);c.stroke();
+   txt(it.hint,x+18,y+174,"700 13px Arial",purple);
+  });
   const footerY=1360;c.strokeStyle="#8c4bc2aa";c.lineWidth=2;c.beginPath();c.moveTo(0,footerY);c.lineTo(W,footerY);c.stroke();const team=heroPlayer.teamSummary||{};
   txt("W - D - L",205,footerY+48,"800 18px Arial",muted,"center");txt([team.wins??0,team.draws??0,team.losses??0].join(" - "),205,footerY+91,"900 31px Arial","#fff","center");
   c.strokeStyle="#b58cff88";c.beginPath();c.moveTo(360,footerY+20);c.lineTo(360,footerY+130);c.stroke();txt("TAKIM ORT. RATING",512,footerY+48,"700 19px Arial",muted,"center");txt(team.teamRating===null||team.teamRating===undefined?"—":Number(team.teamRating).toFixed(2),512,footerY+96,"900 44px Arial",purple,"center");
