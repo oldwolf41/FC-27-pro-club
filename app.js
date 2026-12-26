@@ -1382,20 +1382,21 @@ function drawFormation(formation,players,lineup,editable){
 }function roundRect(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function fitCanvasText(ctx,text,maxWidth){let value=String(text||"");while(value.length&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-1);return value===text?value:value.slice(0,Math.max(0,value.length-1))+"…"}
 function lineupShareText(formation,players,lineup,squadDate){const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id]));const counts={};return [`FC 27 PRO CLUB — KADRO ${formation}`,squadDate?`Kadro günü: ${displayDateTime(squadDate)}`:"Kadro günü belirtilmedi",...FORMATIONS[formation].flatMap(row=>row.map(pos=>{counts[pos]=(counts[pos]||0)+1;const player=players.find(p=>p.id===saved[`${pos}-${counts[pos]}`]);return `${pos}: ${player?.display_name||player?.username||"Boş"}`}))].join("\n")}
-function paintSquadCard(ctx,{player,pos,rating,details={},width=138,height=190,accent="#c026ff"}){
+function paintSquadCard(ctx,{player,pos,rating,details={},width=150,height=178,accent="#c026ff"}){
  const w=width,h=height,p=player||{},r=rating!=null&&Number.isFinite(Number(rating))?Number(rating):null;
  ctx.save();
- const shape=()=>{ctx.beginPath();ctx.moveTo(-w/2,-h/2+9);ctx.lineTo(0,-h/2);ctx.lineTo(w/2,-h/2+9);ctx.lineTo(w/2,h/2-13);ctx.lineTo(0,h/2);ctx.lineTo(-w/2,h/2-13);ctx.closePath()};
- const grad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);grad.addColorStop(0,"#30203e");grad.addColorStop(.48,"#100d1b");grad.addColorStop(1,"#21132e");
- shape();ctx.shadowColor=accent;ctx.shadowBlur=16;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#bd8bea";ctx.lineWidth=2;ctx.stroke();
- // Small club-shirt silhouette gives the player card the FC-style kit treatment.
- ctx.save();ctx.translate(0,-h*.36);ctx.globalAlpha=.9;ctx.fillStyle="#170d25";ctx.strokeStyle=accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-w*.10,-h*.07);ctx.lineTo(-w*.25,-h*.015);ctx.lineTo(-w*.31,h*.07);ctx.lineTo(-w*.22,h*.13);ctx.lineTo(-w*.16,h*.09);ctx.lineTo(-w*.16,h*.23);ctx.lineTo(w*.16,h*.23);ctx.lineTo(w*.16,h*.09);ctx.lineTo(w*.22,h*.13);ctx.lineTo(w*.31,h*.07);ctx.lineTo(w*.25,-h*.015);ctx.lineTo(w*.10,-h*.07);ctx.lineTo(w*.045,-h*.025);ctx.lineTo(-w*.045,-h*.025);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#d8b2ff";ctx.font="900 "+Math.max(8,w*.075)+"px Arial";ctx.textAlign="center";ctx.fillText("V",0,h*.14);ctx.restore();
- const txt=(value,y,size,color="#fff",weight=800)=>{ctx.font=weight+" "+size+"px Arial";ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(fitCanvasText(ctx,String(value||"—"),w-12),0,y)};
- const line=y=>{ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-w*.39,y);ctx.lineTo(w*.39,y);ctx.stroke()};
- txt(p.username||p.display_name||"Oyuncu",-h*.15,w*.13);
- line(-h*.09);txt(r==null?"—":r.toFixed(1),h*.075,w*.19,"#f4efff",900);
- line(h*.17);txt(p.shirt_number!=null&&p.shirt_number!==""?"#"+p.shirt_number:"—",h*.32,w*.15,"#e0c8ff",800);
- const bw=w*.66,bh=h*.17,by=h/2+3;ctx.beginPath();ctx.ellipse(0,by+bh/2,bw/2,bh/2,0,0,Math.PI*2);ctx.fillStyle="#241338";ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();txt(pos,by+bh*.69,w*.13,"#d8c4ff",900);
+ const path=()=>{ctx.beginPath();ctx.moveTo(-w/2,-h/2+12);ctx.lineTo(0,-h/2);ctx.lineTo(w/2,-h/2+12);ctx.lineTo(w/2,h/2-15);ctx.lineTo(0,h/2);ctx.lineTo(-w/2,h/2-15);ctx.closePath()};
+ const grad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);grad.addColorStop(0,"#352143");grad.addColorStop(.5,"#100d1b");grad.addColorStop(1,"#241431");
+ path();ctx.shadowColor=accent;ctx.shadowBlur=18;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#bd8bea";ctx.lineWidth=2.2;ctx.stroke();
+ // A clean player-card hierarchy: name, overall rating, shirt number, then position badge.
+ const fit=(value,maxWidth)=>fitCanvasText(ctx,String(value||"—"),maxWidth);
+ ctx.textAlign="center";ctx.font="800 "+Math.max(11,w*.105)+"px Arial";ctx.fillStyle="#fff";ctx.fillText(fit(p.username||p.display_name||"Oyuncu",w-14),0,-h*.23);
+ ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-w*.38,-h*.13);ctx.lineTo(w*.38,-h*.13);ctx.stroke();
+ ctx.font="900 "+Math.max(23,w*.22)+"px Arial";ctx.fillStyle=r==null?"#d9cce5":r>=8?"#f4d27b":"#f8f6ff";ctx.fillText(r==null?"—":r.toFixed(1),0,h*.09);
+ ctx.strokeStyle="#ffffff38";ctx.beginPath();ctx.moveTo(-w*.38,h*.19);ctx.lineTo(w*.38,h*.19);ctx.stroke();
+ ctx.font="800 "+Math.max(14,w*.14)+"px Arial";ctx.fillStyle="#e0c8ff";ctx.fillText(p.shirt_number!=null&&p.shirt_number!==""?"#"+p.shirt_number:"—",0,h*.37);
+ const bw=w*.68,bh=Math.max(22,h*.16),by=h/2+2;ctx.beginPath();ctx.ellipse(0,by+bh/2,bw/2,bh/2,0,0,Math.PI*2);ctx.fillStyle="#241338";ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();
+ ctx.font="900 "+Math.max(12,w*.12)+"px Arial";ctx.fillStyle="#e5d2ff";ctx.fillText(pos,0,by+bh*.69);
  ctx.restore();
 }
 async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null,organizationType="",record=null){
@@ -1410,20 +1411,15 @@ async function createLineupPng(formation,players,lineup,squadDate,match=null,sub
  roundRect(ctx,38,205,1004,150,26,"#10091b","#7432a0");ctx.textAlign="left";ctx.fillStyle="#d18aff";ctx.font="900 19px Arial";ctx.fillText("ORGANİZASYON  •  "+typeLabel,78,249);ctx.fillStyle=white;ctx.font="900 43px Arial";ctx.fillText(fitCanvasText(ctx,title,900),78,305);
  const rawDate=squadDate||match?.match_date||match?.starts_at||null,dateObj=rawDate?new Date(rawDate):null,dateLabel=dateObj&&!Number.isNaN(dateObj.getTime())?dateObj.toLocaleString("tr-TR",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Tarih belirtilmedi";
  ctx.fillStyle=muted;ctx.font="700 19px Arial";ctx.fillText(dateLabel,78,337);roundRect(ctx,38,378,1004,72,18,"#241035","#8e37c4");ctx.fillStyle="#e2b7ff";ctx.font="900 23px Arial";ctx.fillText("İLK 11",76,424);ctx.textAlign="right";ctx.fillStyle=white;ctx.font="900 26px Arial";ctx.fillText("FORMASYON  •  "+formation,1000,424);
- const fx=38,fy=475,fw=1004,fh=900;roundRect(ctx,fx,fy,fw,fh,28,"#090e18","#873ab3");ctx.save();ctx.beginPath();ctx.roundRect(fx+12,fy+12,fw-24,fh-24,22);ctx.clip();
+ const fx=38,fy=475,fw=1004,fh=1325;roundRect(ctx,fx,fy,fw,fh,28,"#090e18","#873ab3");ctx.save();ctx.beginPath();ctx.roundRect(fx+12,fy+12,fw-24,fh-24,22);ctx.clip();
  const turf=ctx.createLinearGradient(fx,fy,fx+fw,fy+fh);turf.addColorStop(0,"#10182a");turf.addColorStop(.5,"#0d1722");turf.addColorStop(1,"#11102a");ctx.fillStyle=turf;ctx.fillRect(fx,fy,fw,fh);ctx.strokeStyle="#d7a7f455";ctx.lineWidth=3;ctx.strokeRect(fx+24,fy+24,fw-48,fh-48);ctx.beginPath();ctx.moveTo(fx+24,fy+fh/2);ctx.lineTo(fx+fw-24,fy+fh/2);ctx.stroke();ctx.beginPath();ctx.arc(W/2,fy+fh/2,92,0,Math.PI*2);ctx.stroke();ctx.strokeRect(W*.31,fy+24,W*.38,fh*.16);ctx.strokeRect(W*.39,fy+24,W*.22,fh*.07);ctx.strokeRect(W*.31,fy+fh*.80,W*.38,fh*.16);ctx.strokeRect(W*.39,fy+fh*.89,W*.22,fh*.07);ctx.restore();
  const saved=Object.fromEntries((lineup||[]).map(x=>[x.slot_id,x.player_id])),counts={},rows=FORMATIONS[formation]||FORMATIONS["4-3-3"];
- rows.forEach((row,ri)=>{const y=fy+fh*(rows.length===1?.5:.12+(ri/(rows.length-1))*.76),cw=Math.min(154,(fw-88-(row.length-1)*12)/row.length),ch=166,gap=12,total=row.length*cw+(row.length-1)*gap,x0=(W-total)/2;
+ rows.forEach((row,ri)=>{const y=fy+fh*(rows.length===1?.5:.12+(ri/(rows.length-1))*.76),cw=Math.min(166,(fw-88-(row.length-1)*12)/row.length),ch=180,gap=12,total=row.length*cw+(row.length-1)*gap,x0=(W-total)/2;
   row.forEach((pos,i)=>{counts[pos]=(counts[pos]||0)+1;const slotId=pos+"-"+counts[pos],player=players.find(p=>String(p.id)===String(saved[slotId])),rating=player&&averageRatings?.[player.id]!=null&&Number.isFinite(Number(averageRatings[player.id]))?Number(averageRatings[player.id]):NaN,slot=(lineup||[]).find(x=>x.slot_id===slotId);ctx.save();ctx.translate(x0+i*(cw+gap)+cw/2,y);paintSquadCard(ctx,{player,pos,rating,details:slot?.card_details||{},width:cw,height:ch-18,accent:purple});ctx.restore()});
  });
- const ids=[...new Set((lineup||[]).map(x=>x.player_id).filter(Boolean))],rated=ids.map(id=>averageRatings?.[id]).filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number),xiAvg=rated.length?rated.reduce((a,b)=>a+b,0)/rated.length:null;
- const w=Number(record?.w)||0,d=Number(record?.d)||0,l=Number(record?.l)||0,matches=Number(record?.matches)||0,gf=Number(record?.goalsFor)||0,ga=Number(record?.goalsAgainst)||0;
- const panel=(x,y,pw,ph,heading)=>{roundRect(ctx,x,y,pw,ph,22,"#0a0713","#63318a");ctx.textAlign="left";ctx.fillStyle="#d18aff";ctx.font="900 20px Arial";ctx.fillText(heading,x+26,y+38)};
- panel(38,1400,493,205,"TAKIM İSTATİSTİKLERİ");ctx.textAlign="left";ctx.fillStyle=white;ctx.font="900 54px Arial";ctx.fillText(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(1):"—",66,1512);ctx.fillStyle=muted;ctx.font="800 17px Arial";ctx.fillText("TAKIM RATINGİ",66,1545);ctx.fillStyle=white;ctx.font="800 21px Arial";ctx.fillText(matches+" MAÇ",260,1483);ctx.fillText(gf+" GOL",260,1519);ctx.fillText(ga+" YENEN GOL",260,1555);
- panel(549,1400,493,205,"ORGANİZASYON PERFORMANSI");ctx.fillStyle=white;ctx.font="900 39px Arial";ctx.fillText(w+" - "+d+" - "+l,578,1505);ctx.fillStyle=muted;ctx.font="800 17px Arial";ctx.fillText("GALİBİYET  •  BERABERLİK  •  MAĞLUBİYET",578,1537);ctx.fillStyle="#d18aff";ctx.fillText(typeLabel+" VERİLERİ",578,1570);
- panel(38,1625,493,190,"İLK 11 PERFORMANSI");ctx.fillStyle=white;ctx.font="900 48px Arial";ctx.fillText(xiAvg==null?"—":xiAvg.toFixed(1),66,1737);ctx.fillStyle=muted;ctx.font="800 17px Arial";ctx.fillText("GENEL RATING ORTALAMASI",66,1770);ctx.fillStyle="#d18aff";ctx.fillText(rated.length+" / 11 OYUNCUNUN RATINGİ VAR",66,1799);
- panel(549,1625,493,190,"DİZİLİŞ ANALİZİ");const pc={def:0,mid:0,att:0};rows.flat().forEach(pos=>{if(/^(GK|CB|LB|RB|LWB|RWB|SW)$/.test(pos))pc.def++;else if(/^(ST|CF|LW|RW|LF|RF)$/.test(pos))pc.att++;else pc.mid++});ctx.fillStyle=white;ctx.font="900 27px Arial";ctx.fillText(pc.def+" DEFANS  •  "+pc.mid+" ORTA SAHA  •  "+pc.att+" FORVET",578,1720);ctx.fillStyle=muted;ctx.font="700 17px Arial";ctx.fillText("Formasyon yerleşiminden hesaplandı.",578,1759);
- ctx.textAlign="center";ctx.fillStyle="#c18be8";ctx.font="italic 900 29px Arial";ctx.fillText("STRONGER TOGETHER",W/2,1870);ctx.textAlign="left";ctx.fillStyle="#d18aff";ctx.font="900 18px Arial";ctx.fillText("VENOM FC  •  FC 27 PRO CLUB",42,1908);ctx.textAlign="right";ctx.fillStyle=muted;ctx.fillText("#VENOMFC",1038,1908);
+ ctx.textAlign="center";ctx.fillStyle="#d6a1ff";ctx.font="italic 900 34px Arial";ctx.fillText("STRONGER TOGETHER",W/2,1870);
+ ctx.textAlign="left";ctx.fillStyle="#d18aff";ctx.font="900 18px Arial";ctx.fillText("VENOM FC  •  FC 27 PRO CLUB",42,1908);
+ ctx.textAlign="right";ctx.fillStyle=muted;ctx.fillText("#VENOMFC",1038,1908);
  return new Promise((resolve,reject)=>cv.toBlob(blob=>blob?resolve(blob):reject(new Error("Kadro posteri oluşturulamadı.")),"image/png"));
 }
 async function createLineupVideo({formation,players,lineup,title,eventType,notes,date,ratings,teamRating,record}){
@@ -1503,10 +1499,10 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
         label(title,360,145,18,"#c7b3d8",700);
         pitch(shown,t);
         if(shown===groups.length){
-          const panels=[{x:24,title:"TAKIM RATINGİ",value:teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(1):"—",sub:(record?.matches??0)+" MAÇ"},{x:255,title:"W  •  D  •  L",value:String(record?.w??0)+"  -  "+String(record?.d??0)+"  -  "+String(record?.l??0),sub:"ORGANİZASYON FORMU"},{x:486,title:"GOL İSTATİSTİĞİ",value:String(record?.goalsFor??0)+"  :  "+String(record?.goalsAgainst??0),sub:"ATILAN  :  YENEN"}];
-          panels.forEach(p=>{rounded(p.x,1070,210,150,18,"#100b19",accent);label(p.title,p.x+105,1107,15,accent,900,190);label(p.value,p.x+105,1165,p.value.length>10?25:39,"#fff",900,190);label(p.sub,p.x+105,1198,12,"#bba8ca",800,190)});
-          const xiRatings=groups.map(g=>g.p&&ratings?.[g.p.id]!=null?Number(ratings[g.p.id]):NaN).filter(Number.isFinite),xiAvg=xiRatings.length?xiRatings.reduce((a,b)=>a+b,0)/xiRatings.length:null;
-          label("İLK 11 GENEL RATING ORTALAMASI  "+(xiAvg==null?"—":xiAvg.toFixed(1))+"     •     "+rows.length+" HATLI DİZİLİŞ",360,1250,15,"#d8b5f4",900,660);
+          c.globalAlpha=Math.min(1,(elapsed-groups.length*step+700)/650);
+          rounded(90,1100,540,92,22,"#10091b",accent);
+          label(team.toUpperCase()+"  •  STRONGER TOGETHER",360,1157,25,"#e2b7ff",900,500);
+          c.globalAlpha=1;
         }
       }
       if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
