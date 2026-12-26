@@ -559,16 +559,15 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   roundRect(x,64,535,952,190,22,"#100e17","#735687");
   x.textAlign="left";x.fillStyle=accent2;x.font="800 18px Arial";x.fillText("VENOM FC  ·  TURNUVA ÖZETİ",96,575);
   const summaryCols=[
-    {label:"OYNANAN MAÇ",value:String(played.length),sub:"/"+" "+allMatches.length+" TOPLAM MAÇ"},
-    {label:"ATILAN GOL",value:String(gf),sub:"YENEN GOL  "+String(ga)},
-    {label:"TURNUVA MVP",value:mvp?(mvp.display_name||mvp.username||"Oyuncu"):"—",sub:mvpRank&&Number.isFinite(Number(mvpRank.avg))?"ORT. RATING  "+Number(mvpRank.avg).toFixed(2):"MVP VERİSİ YOK"}
+    {label:"OYNANAN MAÇ",value:String(played.length),sub:allMatches.length+" TOPLAM MAÇ"},
+    {label:"ATILAN GOL",value:String(gf),sub:"YENEN GOL  "+String(ga)}
   ];
   summaryCols.forEach((item,i)=>{
-    const left=88+i*316,cx=left+145;
-    if(i>0){x.strokeStyle="#ffffff20";x.lineWidth=1;x.beginPath();x.moveTo(left-14,594);x.lineTo(left-14,704);x.stroke()}
-    x.textAlign="center";x.fillStyle=accent;x.font="800 15px Arial";x.fillText(item.label,cx,620);
-    x.fillStyle="#fff";x.font=i===2?"900 25px Arial":"900 43px Arial";x.fillText(fitCanvasText(x,item.value,270),cx,674);
-    x.fillStyle="#b9aabe";x.font="700 13px Arial";x.fillText(item.sub,cx,704);
+    const cx=i===0?310:770;
+    if(i>0){x.strokeStyle="#ffffff20";x.lineWidth=1;x.beginPath();x.moveTo(540,594);x.lineTo(540,704);x.stroke()}
+    x.textAlign="center";x.fillStyle=accent;x.font="800 16px Arial";x.fillText(item.label,cx,620);
+    x.fillStyle="#fff";x.font="900 46px Arial";x.fillText(item.value,cx,676);
+    x.fillStyle="#b9aabe";x.font="700 14px Arial";x.fillText(item.sub,cx,706);
   });
   x.textAlign="left";x.fillStyle=accent2;x.font="900 21px Arial";x.fillText("TURNUVA MAÇLARI",72,760);
   x.textAlign="right";x.fillStyle="#9f94a8";x.font="700 14px Arial";x.fillText(allMatches.length+" MAÇIN TAMAMI",1008,760);
