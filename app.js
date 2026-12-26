@@ -2381,8 +2381,9 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const {data:comp,error:ce}=await db.from("team_competitions").select("id,title,event_type").eq("id",competitionId).single();
   if(ce)throw new Error("Organizasyon bilgisi alınamadı: "+ce.message);
   // The selected organization identifies the league (NEX or EML), not a single match week.
-  const leagueKey=/\bNEX\b/i.test(comp.title||"")?"NEX":/\bEML\b/i.test(comp.title||"")?"EML":null;
-  if(!leagueKey)throw new Error("Seçilen organizasyonun NEX/EML ligi belirlenemedi.");
+  const isLeague=comp.event_type==="league";
+  const leagueKey=isLeague?(/\bNEX\b/i.test(comp.title||"")?"NEX":/\bEML\b/i.test(comp.title||"")?"EML":null):null;
+  if(isLeague&&!leagueKey)throw new Error("Seçilen lig organizasyonunun NEX/EML bilgisi belirlenemedi.");
   const {data:allComps,error:compsError}=await db.from("team_competitions").select("id,title,event_type");
   if(compsError)throw new Error("Lig organizasyonları alınamadı: "+compsError.message);
   const leagueComps=(allComps||[]).filter(c=>c.event_type==="league"&&new RegExp("\\b"+leagueKey+"\\b","i").test(c.title||""));
@@ -2393,7 +2394,7 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const fields="id,competition_id,competition,raw_payload,tracker_team_id,goals_for,goals_against,match_type";
   if(leagueIds.length){
     const {data,error}=await db.from("matches").select(fields).eq("source","tracker").in("competition_id",leagueIds);
-    if(error)throw new Error(leagueKey+" aktarılan maçları alınamadı: "+error.message);
+    if(error)throw new Error(comp.title+" maçları alınamadı: "+error.message);
     addRows(data);
   }
   // Include old Tracker imports that predate competition_id linking, but only if their saved league title matches.
@@ -2403,7 +2404,7 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   const selected=new Set(selectedIds.map(String)),totals=new Map(),ratedMatchPlayers=new Set(),ids=matches.map(m=>m.id);
   for(let i=0;i<ids.length;i+=100){
     const {data,error}=await db.from("player_stats").select("player_id,match_id,rating,played").in("match_id",ids.slice(i,i+100));
-    if(error)throw new Error(leagueKey+" maçlarının oyuncu ratingleri alınamadı: "+error.message);
+    if(error)throw new Error(comp.title+" maçlarının oyuncu ratingleri alınamadı: "+error.message);
     for(const row of data||[]){
       if(row.played===false||row.rating==null||String(row.rating).trim()===""||!Number.isFinite(Number(row.rating)))continue;
       const id=String(row.player_id);ratedMatchPlayers.add(String(row.match_id)+"|"+id);
