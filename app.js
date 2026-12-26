@@ -556,7 +556,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   const dateText=startDate?(fmtDate(startDate)+(endDate&&fmtDate(endDate)!==fmtDate(startDate)?"  —  "+fmtDate(endDate):"")):"TARİH BELİRLENMEDİ";
   roundRect(x,455,330,560,48,16,"#ffffff12",accent+"77");x.fillStyle="#eadcf4";x.font="800 19px Arial";x.fillText("◷  "+dateText,540,486);
   // Compact tournament summary: matches, goals and MVP. Keep the top header clear.
-  roundRect(x,535,64,952,190,22,"#100e17","#735687");
+  roundRect(x,64,535,952,190,22,"#100e17","#735687");
   x.textAlign="left";x.fillStyle=accent2;x.font="800 18px Arial";x.fillText("VENOM FC  ·  TURNUVA ÖZETİ",96,575);
   const summaryCols=[
     {label:"OYNANAN MAÇ",value:String(played.length),sub:"/"+" "+allMatches.length+" TOPLAM MAÇ"},
