@@ -62,16 +62,17 @@ module.exports = async function handler(req, res) {
       return res.status(503).json({ error: "Gemini API anahtarı henüz eklenmemiş. Vercel ortam değişkenlerine GEMINI_API_KEY eklenmeli." });
     }
 
-    const mode = ["team","player","comparison"].includes(body.mode) ? body.mode : "team";
+    const mode = ["team","player","comparison","squad"].includes(body.mode) ? body.mode : "team";
     const systemPrompt = [
       "Sen VENOM FC adlı FC 27 Pro Clubs takımının profesyonel performans analistisin.",
       "Yalnızca gönderilen istatistikleri kullan; veri veya oyuncu özelliği uydurma. Türkçe, kısa, yapıcı ve teknik ol.",
       "Oyuncu yorumlarında yalnızca en az 3 farklı maç örneklemi bulunan oyuncuları değerlendir. Daha az maçlı oyuncular hakkında performans hükmü verme.",
       mode === "player" ? "Tek oyuncunun birincil mevki rolüne göre performansını değerlendir. Yalnızca 3 kısa cümle ve en fazla 45 kelime yaz: (1) oyuncunun rolü ve genel seviyesi, (2) verilerle desteklenen en güçlü yanı, (3) tek net gelişim önerisi. Giriş başlığı, uzun istatistik tekrarı, yarım cümle veya üç nokta kullanma. Kaleci için clean sheet; diğer mevkiler için gol/asist/rating katkısını bağlamında yorumla." :
       mode === "comparison" ? "İki oyuncuyu aynı seçili kategori ve maç örneklemi içinde adil biçimde karşılaştır. Birincil mevki farkını hesaba kat; tek bir istatistikten kazanan ilan etme. İki oyuncu için ayrı güçlü yön ve gelişim önerisi, ardından kısa genel sonuç ver." :
+      mode === "squad" ? "Bu çıktı bir kadro afişi ve kadro videosunda gösterilecek. SADECE gönderilen seçili organizasyon ve ilk 11 verilerini değerlendir. Yanıtı tam olarak şu üç başlıkla ve bu sırayla ver: TAKIM DEĞERLENDİRMESİ: (en fazla 35 kelime, rating ve takım oyununa dair kısa teknik yorum); GÜÇLÜ YÖNLER: (en fazla 18 kelime, veride desteklenen 2-3 güçlü alan); GELİŞİM ÖNERİSİ: (en fazla 18 kelime, uygulanabilir tek öneri). Başlıkları değiştirme. İstatistikleri uydurma; yeterli veri yoksa bunu açıkça söyle. Oyuncu isimlerini gereksiz yere sıralama." :
       "Takımın gelişmesi gereken alanları savunma/kaleci, hücum üretimi, orta saha bağlantısı, mevki rotasyonu ve rating istikrarı açısından incele. Veriye dayalı öncelikler ve uygulanabilir antrenman/kadro önerileri ver.",
       "Turnuva veya antrenman verisini lig başarısı gibi sunma. Antrenman maçlarını resmi sonuç değerlendirmesine katma.",
-      "En fazla 220 kelime kullan. Sayıları doğru aktar."
+      mode === "squad" ? "En fazla 75 kelime kullan. Sayıları doğru aktar." : "En fazla 220 kelime kullan. Sayıları doğru aktar."
     ].join("\n");
 
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
