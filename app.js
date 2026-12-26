@@ -555,12 +555,21 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   const fmtDate=d=>d&&Number.isFinite(d.getTime())?d.toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"}):"";
   const dateText=startDate?(fmtDate(startDate)+(endDate&&fmtDate(endDate)!==fmtDate(startDate)?"  —  "+fmtDate(endDate):"")):"TARİH BELİRLENMEDİ";
   roundRect(x,455,330,560,48,16,"#ffffff12",accent+"77");x.fillStyle="#eadcf4";x.font="800 19px Arial";x.fillText("◷  "+dateText,540,486);
+  // Compact tournament summary: matches, goals and MVP. Keep the top header clear.
   roundRect(x,535,64,952,190,22,"#100e17","#735687");
   x.textAlign="left";x.fillStyle=accent2;x.font="800 18px Arial";x.fillText("VENOM FC  ·  TURNUVA ÖZETİ",96,575);
-  const cols=[["O",played.length],["G",wins],["B",draws],["M",losses],["AV",gd>0?"+"+gd:String(gd)],["P",pts]];
-  cols.forEach(([label,value],i)=>{const cx=360+i*106;x.textAlign="center";x.fillStyle=accent;x.font="800 18px Arial";x.fillText(label,cx,630);x.fillStyle="#fff";x.font="900 34px Arial";x.fillText(String(value),cx,682)});
-  x.textAlign="left";x.fillStyle="#a99daf";x.font="700 14px Arial";x.fillText("OYNANAN "+played.length+"  ·  BEKLEYEN "+(allMatches.length-played.length),96,710);
-  x.textAlign="right";x.fillStyle="#d8cddd";x.font="800 17px Arial";x.fillText("ATILAN "+gf+"   /   YENEN "+ga,984,710);
+  const summaryCols=[
+    {label:"OYNANAN MAÇ",value:String(played.length),sub:"/"+" "+allMatches.length+" TOPLAM MAÇ"},
+    {label:"ATILAN GOL",value:String(gf),sub:"YENEN GOL  "+String(ga)},
+    {label:"TURNUVA MVP",value:mvp?(mvp.display_name||mvp.username||"Oyuncu"):"—",sub:mvpRank&&Number.isFinite(Number(mvpRank.avg))?"ORT. RATING  "+Number(mvpRank.avg).toFixed(2):"MVP VERİSİ YOK"}
+  ];
+  summaryCols.forEach((item,i)=>{
+    const left=88+i*316,cx=left+145;
+    if(i>0){x.strokeStyle="#ffffff20";x.lineWidth=1;x.beginPath();x.moveTo(left-14,594);x.lineTo(left-14,704);x.stroke()}
+    x.textAlign="center";x.fillStyle=accent;x.font="800 15px Arial";x.fillText(item.label,cx,620);
+    x.fillStyle="#fff";x.font=i===2?"900 25px Arial":"900 43px Arial";x.fillText(fitCanvasText(x,item.value,270),cx,674);
+    x.fillStyle="#b9aabe";x.font="700 13px Arial";x.fillText(item.sub,cx,704);
+  });
   x.textAlign="left";x.fillStyle=accent2;x.font="900 21px Arial";x.fillText("TURNUVA MAÇLARI",72,760);
   x.textAlign="right";x.fillStyle="#9f94a8";x.font="700 14px Arial";x.fillText(allMatches.length+" MAÇIN TAMAMI",1008,760);
   if(!allMatches.length){roundRect(x,64,matchTop,952,66,12,"#ffffff08","#ffffff1c");x.textAlign="center";x.fillStyle="#c7b5d4";x.font="700 20px Arial";x.fillText("Bu organizasyona henüz maç eklenmemiş.",540,matchTop+42)}
