@@ -2386,7 +2386,11 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   if(isLeague&&!leagueKey)throw new Error("Seçilen lig organizasyonunun NEX/EML bilgisi belirlenemedi.");
   const {data:allComps,error:compsError}=await db.from("team_competitions").select("id,title,event_type");
   if(compsError)throw new Error("Lig organizasyonları alınamadı: "+compsError.message);
-  const leagueComps=(allComps||[]).filter(c=>c.event_type==="league"&&new RegExp("\\b"+leagueKey+"\\b","i").test(c.title||""));
+  // League selections aggregate all weeks in the same NEX/EML league.
+  // Tournament and training selections use only that exact organization.
+  const leagueComps=isLeague
+    ?(allComps||[]).filter(c=>c.event_type==="league"&&new RegExp("\\b"+leagueKey+"\\b","i").test(c.title||""))
+    :[comp];
   if(!leagueComps.some(c=>String(c.id)===String(competitionId)))leagueComps.push(comp);
   const leagueIds=[...new Set(leagueComps.map(c=>c.id))];
   const matches=[],seen=new Set();
@@ -2400,7 +2404,9 @@ async function fetchOrganizationVideoRatings(competitionId, selectedIds=[]){
   // Include old Tracker imports that predate competition_id linking, but only if their saved league title matches.
   const {data:legacy,error:legacyError}=await db.from("matches").select(fields).eq("source","tracker").is("competition_id",null);
   if(legacyError)throw new Error("Eski Tracker maçları alınamadı: "+legacyError.message);
-  addRows((legacy||[]).filter(m=>new RegExp("\\b"+leagueKey+"\\b","i").test(m.competition||"")));
+  addRows((legacy||[]).filter(m=>isLeague
+    ?new RegExp("\\b"+leagueKey+"\\b","i").test(m.competition||"")
+    :String(m.competition||"").trim().toLowerCase()===String(comp.title||"").trim().toLowerCase()));
   const selected=new Set(selectedIds.map(String)),totals=new Map(),ratedMatchPlayers=new Set(),ids=matches.map(m=>m.id);
   for(let i=0;i<ids.length;i+=100){
     const {data,error}=await db.from("player_stats").select("player_id,match_id,rating,played").in("match_id",ids.slice(i,i+100));
