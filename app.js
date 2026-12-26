@@ -1386,15 +1386,16 @@ function paintSquadCard(ctx,{player,pos,rating,details={},width=138,height=190,a
  const w=width,h=height,p=player||{},r=rating!=null&&Number.isFinite(Number(rating))?Number(rating):null;
  ctx.save();
  const shape=()=>{ctx.beginPath();ctx.moveTo(-w/2,-h/2+9);ctx.lineTo(0,-h/2);ctx.lineTo(w/2,-h/2+9);ctx.lineTo(w/2,h/2-13);ctx.lineTo(0,h/2);ctx.lineTo(-w/2,h/2-13);ctx.closePath()};
- const grad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);grad.addColorStop(0,"#655c70");grad.addColorStop(.45,"#393342");grad.addColorStop(1,"#201b2b");
- shape();ctx.shadowColor=accent;ctx.shadowBlur=14;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#a18bb8";ctx.lineWidth=2;ctx.stroke();
+ const grad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);grad.addColorStop(0,"#30203e");grad.addColorStop(.48,"#100d1b");grad.addColorStop(1,"#21132e");
+ shape();ctx.shadowColor=accent;ctx.shadowBlur=16;ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#bd8bea";ctx.lineWidth=2;ctx.stroke();
+ // Small club-shirt silhouette gives the player card the FC-style kit treatment.
+ ctx.save();ctx.translate(0,-h*.36);ctx.globalAlpha=.9;ctx.fillStyle="#170d25";ctx.strokeStyle=accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-w*.10,-h*.07);ctx.lineTo(-w*.25,-h*.015);ctx.lineTo(-w*.31,h*.07);ctx.lineTo(-w*.22,h*.13);ctx.lineTo(-w*.16,h*.09);ctx.lineTo(-w*.16,h*.23);ctx.lineTo(w*.16,h*.23);ctx.lineTo(w*.16,h*.09);ctx.lineTo(w*.22,h*.13);ctx.lineTo(w*.31,h*.07);ctx.lineTo(w*.25,-h*.015);ctx.lineTo(w*.10,-h*.07);ctx.lineTo(w*.045,-h*.025);ctx.lineTo(-w*.045,-h*.025);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#d8b2ff";ctx.font="900 "+Math.max(8,w*.075)+"px Arial";ctx.textAlign="center";ctx.fillText("V",0,h*.14);ctx.restore();
  const txt=(value,y,size,color="#fff",weight=800)=>{ctx.font=weight+" "+size+"px Arial";ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(fitCanvasText(ctx,String(value||"—"),w-12),0,y)};
  const line=y=>{ctx.strokeStyle="#ffffff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-w*.39,y);ctx.lineTo(w*.39,y);ctx.stroke()};
- txt(p.username||p.display_name||"Oyuncu",-h*.25,w*.135);
- line(-h*.19);txt(r==null?"—":r.toFixed(1),-h*.01,w*.19,"#f0e9f8",900);
- line(h*.10);txt(p.shirt_number!=null&&p.shirt_number!==""?"#"+p.shirt_number:"—",h*.27,w*.15,"#e0c8ff",800);
- const bw=w*.66,bh=h*.17,by=h/2+3;
- ctx.beginPath();ctx.ellipse(0,by+bh/2,bw/2,bh/2,0,0,Math.PI*2);ctx.fillStyle="#30204b";ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();txt(pos,by+bh*.69,w*.13,"#bde7ff",900);
+ txt(p.username||p.display_name||"Oyuncu",-h*.15,w*.13);
+ line(-h*.09);txt(r==null?"—":r.toFixed(1),h*.075,w*.19,"#f4efff",900);
+ line(h*.17);txt(p.shirt_number!=null&&p.shirt_number!==""?"#"+p.shirt_number:"—",h*.32,w*.15,"#e0c8ff",800);
+ const bw=w*.66,bh=h*.17,by=h/2+3;ctx.beginPath();ctx.ellipse(0,by+bh/2,bw/2,bh/2,0,0,Math.PI*2);ctx.fillStyle="#241338";ctx.fill();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.stroke();txt(pos,by+bh*.69,w*.13,"#d8c4ff",900);
  ctx.restore();
 }
 async function createLineupPng(formation,players,lineup,squadDate,match=null,substitutes=[],organizationTitle="",averageRatings={},logoData=teamBrand?.logo||"",teamRating=null,organizationType="",record=null){
