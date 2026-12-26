@@ -1502,15 +1502,10 @@ async function createLineupVideo({formation,players,lineup,title,eventType,notes
         label(title,360,145,18,"#c7b3d8",700);
         pitch(shown,t);
         if(shown===groups.length){
-          // Show both league form and XI average as soon as the full lineup is on screen.
-          rounded(28,1080,252,150,20,"#100b19",accent);
-          label(league+"  •  W-D-L",154,1118,16,accent,900,220);
-          label(String(record?.w??0)+" - "+String(record?.d??0)+" - "+String(record?.l??0),154,1172,40,"#fff",900,220);
-          label((record?.matches??0)+" MAÇ",154,1208,13,"#bba8ca",800,220);
-          rounded(438,1080,252,150,20,"#180c27",accent);
-          label("TAKIM ORTALAMA",564,1118,15,accent,900,220);
-          label("RATING",564,1140,15,accent,900,220);
-          label(teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(2):"—",564,1200,48,"#fff",900,220);
+          const panels=[{x:24,title:"TAKIM RATINGİ",value:teamRating!=null&&Number.isFinite(Number(teamRating))?Number(teamRating).toFixed(1):"—",sub:(record?.matches??0)+" MAÇ"},{x:255,title:"W  •  D  •  L",value:String(record?.w??0)+"  -  "+String(record?.d??0)+"  -  "+String(record?.l??0),sub:"ORGANİZASYON FORMU"},{x:486,title:"GOL İSTATİSTİĞİ",value:String(record?.goalsFor??0)+"  :  "+String(record?.goalsAgainst??0),sub:"ATILAN  :  YENEN"}];
+          panels.forEach(p=>{rounded(p.x,1070,210,150,18,"#100b19",accent);label(p.title,p.x+105,1107,15,accent,900,190);label(p.value,p.x+105,1165,p.value.length>10?25:39,"#fff",900,190);label(p.sub,p.x+105,1198,12,"#bba8ca",800,190)});
+          const xiRatings=groups.map(g=>g.p&&ratings?.[g.p.id]!=null?Number(ratings[g.p.id]):NaN).filter(Number.isFinite),xiAvg=xiRatings.length?xiRatings.reduce((a,b)=>a+b,0)/xiRatings.length:null;
+          label("İLK 11 GENEL RATING ORTALAMASI  "+(xiAvg==null?"—":xiAvg.toFixed(1))+"     •     "+rows.length+" HATLI DİZİLİŞ",360,1250,15,"#d8b5f4",900,660);
         }
       }
       if(t<duration)frame=requestAnimationFrame(draw);else if(rec.state==="recording")rec.stop();
@@ -1680,7 +1675,7 @@ async function renderDaySquad(){
     try{
       const [orgRatings,overallStats]=await Promise.all([fetchOrganizationVideoRatings(activeComp.id,getLineup().map(x=>x.player_id).filter(Boolean)),fetchOverallPlayerStats()]);
       if(!orgRatings.ratedPlayers)toast("Bu organizasyonda seçili oyuncuların kayıtlı ratingi bulunamadı.");
-      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:overallStats.averages,teamRating:orgRatings.teamRating,record:{...orgRatings.record,matches:orgRatings.recordMatches}});
+      const video=await createLineupVideo({formation:activeFormation,players,lineup:getLineup(),title:activeComp.title,eventType:activeComp.event_type,notes:videoNotes,date:activeComp.starts_at,ratings:overallStats.averages,teamRating:orgRatings.teamRating,record:{...orgRatings.record,matches:orgRatings.recordMatches,goalsFor:orgRatings.goalsFor,goalsAgainst:orgRatings.goalsAgainst}});
       const ext=video.type.includes("mp4")?"mp4":"webm",file=new File([video],"kadro-bildirimi."+ext,{type:ext==="mp4"?"video/mp4":"video/webm"});
       const panel=document.createElement("div");panel.className="day-squad-actions";
       const share=document.createElement("button");share.className="action-btn green";share.textContent="Videoyu paylaş";
