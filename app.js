@@ -536,7 +536,7 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   const draws=played.filter(m=>Number(m.goals_for)===Number(m.goals_against)).length;
   const losses=played.length-wins-draws;
   const gf=played.reduce((n,m)=>n+Number(m.goals_for||0),0),ga=played.reduce((n,m)=>n+Number(m.goals_against||0),0),gd=gf-ga,pts=wins*3+draws;
-  const W=1080,rowH=116,matchTop=790,footerTop=matchTop+Math.max(1,allMatches.length)*rowH+34,H=footerTop+220;
+  const W=1080,rowH=150,matchTop=790,footerTop=matchTop+Math.max(1,allMatches.length)*rowH+34,H=footerTop+220;
   const playerLabel=id=>{const p=(roster||[]).find(r=>String(r.id)===String(id));return p?(p.display_name||p.username||"Oyuncu"):"Oyuncu"};
   const statsForMatch=m=>(statRows||[]).filter(st=>String(st.match_id)===String(m.id));
   const matchMvp=m=>statsForMatch(m).filter(st=>st.rating!==null&&st.rating!==undefined).sort((a,b)=>Number(b.rating)-Number(a.rating))[0]||null;
@@ -558,19 +558,15 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   const fmtDate=d=>d&&Number.isFinite(d.getTime())?d.toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"}):"";
   const dateText=startDate?(fmtDate(startDate)+(endDate&&fmtDate(endDate)!==fmtDate(startDate)?"  —  "+fmtDate(endDate):"")):"TARİH BELİRLENMEDİ";
   roundRect(x,455,330,560,48,16,"#ffffff12",accent+"77");x.fillStyle="#eadcf4";x.font="800 19px Arial";x.fillText("◷  "+dateText,540,486);
-  // Compact tournament summary: matches, goals and MVP. Keep the top header clear.
+  // Classic tournament table: played, wins, draws, losses.
   roundRect(x,64,535,952,190,22,"#100e17","#735687");
-  x.textAlign="left";x.fillStyle=accent2;x.font="800 18px Arial";x.fillText("VENOM FC  ·  TURNUVA ÖZETİ",96,575);
-  const summaryCols=[
-    {label:"OYNANAN MAÇ",value:String(played.length),sub:allMatches.length+" TOPLAM MAÇ"},
-    {label:"ATILAN GOL",value:String(gf),sub:"YENEN GOL  "+String(ga)}
-  ];
-  summaryCols.forEach((item,i)=>{
-    const cx=i===0?310:770;
-    if(i>0){x.strokeStyle="#ffffff20";x.lineWidth=1;x.beginPath();x.moveTo(540,594);x.lineTo(540,704);x.stroke()}
-    x.textAlign="center";x.fillStyle=accent;x.font="800 16px Arial";x.fillText(item.label,cx,620);
-    x.fillStyle="#fff";x.font="900 46px Arial";x.fillText(item.value,cx,676);
-    x.fillStyle="#b9aabe";x.font="700 14px Arial";x.fillText(item.sub,cx,706);
+  x.textAlign="left";x.fillStyle=accent2;x.font="800 20px Arial";x.fillText("VENOM FC  ·  TURNUVA ÖZETİ",96,575);
+  const summaryCols=[["O",played.length],["G",wins],["B",draws],["M",losses]];
+  summaryCols.forEach(([label,value],i)=>{
+    const cx=205+i*223;
+    if(i>0){x.strokeStyle="#ffffff20";x.lineWidth=1;x.beginPath();x.moveTo(94+i*223,600);x.lineTo(94+i*223,704);x.stroke()}
+    x.textAlign="center";x.fillStyle=accent;x.font="900 23px Arial";x.fillText(label,cx,632);
+    x.fillStyle="#fff";x.font="900 54px Arial";x.fillText(String(value),cx,696);
   });
   x.textAlign="left";x.fillStyle=accent2;x.font="900 21px Arial";x.fillText("TURNUVA MAÇLARI",72,760);
   x.textAlign="right";x.fillStyle="#9f94a8";x.font="700 14px Arial";x.fillText(allMatches.length+" MAÇIN TAMAMI",1008,760);
@@ -578,15 +574,15 @@ async function createCompetitionPosterPng(comp,matches,roster,statRows,mvp,mvpRa
   allMatches.forEach((m,i)=>{
     const y=matchTop+i*rowH,hasScore=m.goals_for!==null&&m.goals_for!==undefined&&m.goals_against!==null&&m.goals_against!==undefined;
     const rows=statsForMatch(m),scorers=rows.filter(st=>Number(st.goals||0)>0).sort((a,b)=>Number(b.goals||0)-Number(a.goals||0)),assisters=rows.filter(st=>Number(st.assists||0)>0).sort((a,b)=>Number(b.assists||0)-Number(a.assists||0)),best=matchMvp(m);
-    roundRect(x,64,y,952,104,12,i%2?"#ffffff08":"#ffffff0d","#ffffff1c");
-    x.textAlign="left";x.fillStyle=accent;x.font="800 13px Arial";x.fillText("MAÇ "+String(i+1).padStart(2,"0"),88,y+22);
-    x.fillStyle="#f8f5fb";x.font="800 20px Arial";x.fillText(fitCanvasText(x,m.opponent||"Rakip belirtilmedi",455),88,y+48);
-    x.fillStyle="#9f94a8";x.font="700 12px Arial";const d=m.match_date?new Date(m.match_date):null;x.fillText(d&&Number.isFinite(d.getTime())?d.toLocaleDateString("tr-TR",{day:"2-digit",month:"short",year:"numeric"}):"Tarih yok",590,y+22);
-    x.textAlign="right";x.fillStyle=hasScore?"#fff":"#bca8ca";x.font="900 24px Arial";x.fillText(hasScore?String(m.goals_for)+" – "+String(m.goals_against):"VS",984,y+47);
-    const names=list=>list.length?list.map(st=>playerLabel(st.player_id)+(list===scorers?" "+Number(st.goals)+"G":" "+Number(st.assists)+"A")).join(", "):"—";
-    x.textAlign="left";x.font="700 12px Arial";x.fillStyle="#d8c4e8";x.fillText("GOL: "+fitCanvasText(x,names(scorers),365),88,y+77);
-    x.fillStyle="#bbaac8";x.fillText("ASİST: "+fitCanvasText(x,names(assisters),365),470,y+77);
-    x.textAlign="right";x.fillStyle=accent2;x.fillText("MVP: "+fitCanvasText(x,best?playerLabel(best.player_id)+" · "+Number(best.rating).toFixed(1):"—",250),984,y+77);
+    roundRect(x,64,y,952,138,14,i%2?"#ffffff08":"#ffffff0d","#ffffff28");
+    x.textAlign="left";x.fillStyle=accent;x.font="900 16px Arial";x.fillText("MAÇ "+String(i+1).padStart(2,"0"),88,y+27);
+    x.fillStyle="#f8f5fb";x.font="900 25px Arial";x.fillText(fitCanvasText(x,m.opponent||"Rakip belirtilmedi",455),88,y+59);
+    x.fillStyle="#bfb2c9";x.font="700 16px Arial";const d=m.match_date?new Date(m.match_date):null;x.fillText(d&&Number.isFinite(d.getTime())?d.toLocaleDateString("tr-TR",{day:"2-digit",month:"short",year:"numeric"}):"Tarih yok",590,y+27);
+    x.textAlign="right";x.fillStyle=hasScore?"#fff":"#bca8ca";x.font="900 32px Arial";x.fillText(hasScore?String(m.goals_for)+" – "+String(m.goals_against):"VS",984,y+59);
+    const names=(list,kind)=>list.length?list.map(st=>playerLabel(st.player_id)+" "+Number(st[kind]||0)+(kind==="goals"?"G":"A")).join(", "):"—";
+    x.textAlign="left";x.font="800 16px Arial";x.fillStyle="#e2cef2";x.fillText("GOL: "+fitCanvasText(x,names(scorers,"goals"),890),88,y+91);
+    x.fillStyle="#cbb8dc";x.fillText("ASİST: "+fitCanvasText(x,names(assisters,"assists"),890),88,y+116);
+    x.textAlign="right";x.fillStyle=accent2;x.font="900 16px Arial";x.fillText("MVP: "+fitCanvasText(x,best?playerLabel(best.player_id)+" · "+Number(best.rating).toFixed(1):"—",890),984,y+116);
   });
   roundRect(x,64,footerTop,952,140,18,"#171020",accent+"88");
   x.textAlign="left";x.fillStyle=accent2;x.font="800 17px Arial";x.fillText("🏆 TURNUVA MVP",92,footerTop+39);
