@@ -892,7 +892,7 @@ async function renderAnalyticsCenter(){
  }catch(e){root.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(e.message||"Performans merkezi açılamadı.")+'</div></div>'}
 }
 async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,totalRating,matchCount,periodLabel,awardType="weekly",matches=[]}){
- const W=832,rowH=48,listTop=1125,H=Math.max(1420,listTop+Math.max(1,matches.length)*rowH+72),cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const W=832,rowH=48,listTop=1190,H=Math.max(1480,listTop+Math.max(1,matches.length)*rowH+72),cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  const monthly=awardType==="monthly",accent=monthly?"#d9b36b":"#b77aff";
  const p=String(position||"").trim().toLocaleUpperCase("tr-TR");
@@ -908,7 +908,7 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,tota
  const photo=await loadImage(new URL("./media/"+config.file,document.baseURI).href);
  if(!photo||!photo.naturalWidth)throw new Error("Oyuncu fotoğrafı yüklenemedi.");
  // Use only the real stadium/action photograph, excluding baked-in title, name and rating from old posters.
- const sourceTop=Math.round(photo.naturalHeight*.13),sourceBottom=Math.round(photo.naturalHeight*.86),sourceHeight=sourceBottom-sourceTop;
+ const sourceTop=Math.round(photo.naturalHeight*(group==="midfield"||group==="forward"?.25:group==="goalkeeper"?.07:.11)),sourceBottom=Math.round(photo.naturalHeight*.84),sourceHeight=sourceBottom-sourceTop;
  const photoHeight=770,scale=Math.max(W/photo.naturalWidth,photoHeight/sourceHeight),sw=W/scale,sh=photoHeight/scale;
  const sx=(photo.naturalWidth-sw)/2,sy=sourceTop+(sourceHeight-sh)/2;
  x.fillStyle="#070711";x.fillRect(0,0,W,H);
@@ -950,7 +950,7 @@ async function renderMediaCenter(){
  const root=$("page-content");root.innerHTML='<div class="empty">Oyuncu ödülleri hazırlanıyor…</div>';
  try{
   const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
-  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">Yalnızca NEX, EML ve Turnuva maçlarının rating verileri kullanılır.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
+  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">NEX, EML ve Turnuva maçları kullanılır. Haftanın/Ayın oyuncusu, ortalama değil toplam maç ratingine göre belirlenir.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
   const kind=$("award-kind"),period=$("award-period"),label=$("award-period-label"),hint=$("media-period-hint"),btn=$("media-generate");
   const localDate=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const setDefault=()=>{const m=kind.value!=="weekly";period.type=kind.value==="season"?"number":m?"month":"date";label.firstChild.textContent=kind.value==="season"?"Sezon başlangıç yılı":m?"Ay seç":"Hafta için bir tarih seç";period.value=kind.value==="season"?String(new Date().getFullYear()):m?new Date().toISOString().slice(0,7):localDate(new Date());updateHint()};
