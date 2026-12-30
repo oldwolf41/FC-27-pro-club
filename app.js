@@ -891,50 +891,59 @@ async function renderAnalyticsCenter(){
   render();
  }catch(e){root.innerHTML='<div class="panel"><div class="empty">'+escapeHtml(e.message||"Performans merkezi açılamadı.")+'</div></div>'}
 }
-async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,rating,periodLabel,awardType="weekly"}){
- const W=832,H=1200,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,totalRating,matchCount,periodLabel,awardType="weekly",matches=[]}){
+ const W=832,rowH=48,listTop=1125,H=Math.max(1420,listTop+Math.max(1,matches.length)*rowH+72),cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
- const monthly=awardType==="monthly",accent=monthly?"#e8c477":"#70c5ff";
+ const monthly=awardType==="monthly",accent=monthly?"#d9b36b":"#b77aff";
  const p=String(position||"").trim().toLocaleUpperCase("tr-TR");
  const group=["GK","GK1","KALECI","KALECİ","GOALKEEPER"].includes(p)?"goalkeeper":
  ["CB","LB","RB","LCB","RCB","LWB","RWB","DEF","DEFANS","DEFENDER","STOPER","BEK"].includes(p)?"defender":
  ["CDM","CM","CAM","LM","RM","MID","ORTA SAHA","MIDFIELD"].includes(p)?"midfield":"forward";
  const config={
- defender:{file:"1797772311461.jpg",crop:[280,745,390,265],number:[330,386,72,100],texture:[264,393,55,94]},
- goalkeeper:{file:"1797772361839.jpg",crop:[575,115,240,245],number:[409,337,72,85],texture:[352,333,53,82]},
- midfield:{file:"1797772612631.jpg",crop:[210,790,350,220],number:[400,590,58,87],texture:[349,597,47,80]},
- forward:{file:"1797772695661.jpg",crop:[385,755,285,260],number:[475,588,57,84],texture:[424,594,47,78]}
+  defender:{file:"1797772311461.jpg"},
+  goalkeeper:{file:"1797772361839.jpg"},
+  midfield:{file:"1797772612631.jpg"},
+  forward:{file:"1797772695661.jpg"}
  }[group];
  const photo=await loadImage(new URL("./media/"+config.file,document.baseURI).href);
  if(!photo||!photo.naturalWidth)throw new Error("Oyuncu fotoğrafı yüklenemedi.");
- // Kaynak görseller 832x1248: yalnızca forma ve aksiyon bölgesi, yüz ve eski yazılar kadraj dışında.
- const scale=photo.naturalWidth/832, [cx,cy,cw,ch]=config.crop;
- const photoCanvas=document.createElement("canvas");photoCanvas.width=832;photoCanvas.height=1248;
- const px=photoCanvas.getContext("2d");px.drawImage(photo,0,0,832,1248);
- // Eski sabit numarayı yakın kumaş dokusuyla ört; güncel numara bilgi alanında gösterilir.
- const [nx,ny,nw,nh]=config.number,[tx,ty,tw,th]=config.texture;
- if(false){px.save();px.beginPath();px.ellipse(nx+nw/2,ny+nh/2,nw*.57,nh*.57,0,0,Math.PI*2);px.clip();
- px.drawImage(photoCanvas,tx,ty,tw,th,nx-4,ny-4,nw+8,nh+8);px.restore();}
- x.fillStyle="#080b14";x.fillRect(0,0,W,H);
- const top=145,photoH=720,ratio=Math.max(W/cw,photoH/ch),sw=W/ratio,sh=photoH/ratio;
- const sx=cx+(cw-sw)/2,sy=cy+(ch-sh)/2;
- x.drawImage(photoCanvas,sx,sy,sw,sh,0,top,W,photoH);
- const fade=x.createLinearGradient(0,top+photoH-130,0,top+photoH+15);
- fade.addColorStop(0,"rgba(8,11,20,0)");fade.addColorStop(1,"rgba(8,11,20,1)");
- x.fillStyle=fade;x.fillRect(0,top+photoH-130,W,145);
- x.fillStyle="#080b14";x.fillRect(0,0,W,top);
- x.fillStyle=accent;x.fillRect(56,39,58,4);
- x.textAlign="left";x.fillStyle="#c9cbd3";x.font="700 20px Arial";x.fillText("VENOM FC  /  MEDYA MERKEZİ",56,75);
- x.fillStyle="#ffffff";x.font="900 44px Arial";x.fillText(awardType==="season"?"SEZONUN OYUNCUSU":monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",56,126);
- const name=String(playerName||"OYUNCU").toLocaleUpperCase("tr-TR");
- const pos=group==="goalkeeper"?"KALECİ":group==="defender"?"DEFANS":group==="midfield"?"ORTA SAHA":"FORVET";
- x.fillStyle=accent;x.font="700 25px Arial";x.fillText(pos,56,910);
- x.fillStyle="#fff";x.font="900 64px Arial";x.fillText(fitCanvasText(x,name,710),56,986);
- x.fillStyle="#aeb4c2";x.font="700 22px Arial";x.fillText("FORMA NO",56,1050);
- x.fillStyle="#fff";x.font="900 48px Arial";x.fillText(shirtNumber==null||shirtNumber===""?"—":"#"+shirtNumber,56,1105);
- x.textAlign="right";x.fillStyle="#aeb4c2";x.font="700 22px Arial";x.fillText("ORT. RATING",W-56,1050);
- x.fillStyle=accent;x.font="900 58px Arial";x.fillText(Number(rating).toFixed(2),W-56,1108);
- x.textAlign="left";x.fillStyle="#aeb4c2";x.font="500 20px Arial";x.fillText(fitCanvasText(x,String(periodLabel||""),720),56,1160);
+ // Use only the real stadium/action photograph, excluding baked-in title, name and rating from old posters.
+ const sourceTop=Math.round(photo.naturalHeight*.13),sourceBottom=Math.round(photo.naturalHeight*.86),sourceHeight=sourceBottom-sourceTop;
+ const photoHeight=770,scale=Math.max(W/photo.naturalWidth,photoHeight/sourceHeight),sw=W/scale,sh=photoHeight/scale;
+ const sx=(photo.naturalWidth-sw)/2,sy=sourceTop+(sourceHeight-sh)/2;
+ x.fillStyle="#070711";x.fillRect(0,0,W,H);
+ x.drawImage(photo,sx,sy,sw,sh,0,0,W,photoHeight);
+ const shade=x.createLinearGradient(0,photoHeight-190,0,photoHeight+20);shade.addColorStop(0,"rgba(7,7,17,0)");shade.addColorStop(1,"rgba(7,7,17,1)");
+ x.fillStyle=shade;x.fillRect(0,photoHeight-190,W,210);
+ const header=x.createLinearGradient(0,0,W,0);header.addColorStop(0,"rgba(9,7,19,.96)");header.addColorStop(1,"rgba(20,8,36,.78)");
+ x.fillStyle=header;x.fillRect(0,0,W,148);
+ x.fillStyle=accent;x.fillRect(48,38,64,5);
+ x.textAlign="left";x.fillStyle="#e4d7f0";x.font="700 18px Arial";x.fillText("VENOM FC  /  MEDYA MERKEZİ",48,78);
+ x.fillStyle="#fff";x.font="900 42px Arial";x.fillText(monthly?"AYIN OYUNCUSU":"HAFTANIN OYUNCUSU",48,128);
+ // Player identity and total rating panel
+ const infoY=790;
+ x.fillStyle="rgba(8,7,18,.96)";x.fillRect(0,infoY,W,320);
+ x.fillStyle=accent;x.font="800 22px Arial";x.fillText(group==="goalkeeper"?"KALECİ":group==="defender"?"DEFANS":group==="midfield"?"ORTA SAHA":"FORVET",48,838);
+ x.fillStyle="#fff";x.font="900 56px Arial";x.fillText(fitCanvasText(x,String(playerName||"OYUNCU").toLocaleUpperCase("tr-TR"),720),48,910);
+ x.fillStyle="#bcb2ca";x.font="700 18px Arial";x.fillText("FORMA NO",48,970);
+ x.fillStyle="#fff";x.font="900 38px Arial";x.fillText(shirtNumber==null||shirtNumber===""?"—":"#"+shirtNumber,48,1016);
+ x.textAlign="right";x.fillStyle="#bcb2ca";x.font="700 18px Arial";x.fillText("TOPLAM RATING",W-48,970);
+ x.fillStyle=accent;x.font="900 48px Arial";x.fillText(Number(totalRating||0).toFixed(1),W-48,1018);
+ x.fillStyle="#d8cde2";x.font="700 18px Arial";x.textAlign="left";x.fillText(String(matchCount||matches.length)+" MAÇTA KATKI",48,1070);
+ x.textAlign="right";x.fillStyle="#aaa0b5";x.font="600 17px Arial";x.fillText(String(periodLabel||""),W-48,1070);
+ // Match-by-match evidence: opponent, date, player's rating and goal/assist contribution.
+ x.fillStyle="#0d0a18";x.fillRect(0,1110,W,H-1110);
+ x.textAlign="left";x.fillStyle=accent;x.font="900 21px Arial";x.fillText("OYUNCUNUN YER ALDIĞI MAÇLAR",48,1150);
+ const list=Array.isArray(matches)?matches:[];
+ list.forEach((m,i)=>{
+  const y=listTop+i*rowH;
+  x.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(255,255,255,.075)";x.fillRect(40,y-24,W-80,40);
+  x.textAlign="left";x.fillStyle="#fff";x.font="800 17px Arial";x.fillText(fitCanvasText(x,String(m.opponent||"Rakip belirtilmedi"),365),56,y+2);
+  x.fillStyle="#aaa0b5";x.font="600 13px Arial";x.fillText(String(m.date||""),56,y+17);
+  x.textAlign="right";x.fillStyle=accent;x.font="800 17px Arial";
+  const contribution="R "+(m.rating==null?"—":Number(m.rating).toFixed(1))+"   G "+Number(m.goals||0)+"   A "+Number(m.assists||0);
+  x.fillText(contribution,W-56,y+2);
+ });
  return jpegBlobOf(cv);
 }
 async function renderMediaCenter(){
