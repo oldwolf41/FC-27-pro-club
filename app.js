@@ -939,7 +939,7 @@ async function createPlayerAwardPosterJpeg({playerName,shirtNumber,position,tota
   const y=listTop+i*rowH;
   x.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(255,255,255,.075)";x.fillRect(40,y-24,W-80,40);
   x.textAlign="left";x.fillStyle="#fff";x.font="800 17px Arial";x.fillText(fitCanvasText(x,String(m.opponent||"Rakip belirtilmedi"),365),56,y+2);
-  x.fillStyle="#aaa0b5";x.font="600 13px Arial";x.fillText(String(m.date||""),56,y+17);
+  x.fillStyle="#aaa0b5";x.font="600 13px Arial";x.fillText(fitCanvasText(x,String(m.date||"")+(m.competition?" · "+m.competition:""),520),56,y+17);
   x.textAlign="right";x.fillStyle=accent;x.font="800 17px Arial";
   const contribution="R "+(m.rating==null?"—":Number(m.rating).toFixed(1))+"   G "+Number(m.goals||0)+"   A "+Number(m.assists||0);
   x.fillText(contribution,W-56,y+2);
@@ -960,10 +960,25 @@ async function renderMediaCenter(){
   btn.addEventListener("click",async()=>{
    btn.disabled=true;btn.textContent="Poster hazırlanıyor…";
    try{
-    const range=getRange(),eligible=d.matches.filter(m=>{const dt=new Date(m.match_date);return Number.isFinite(dt.getTime())&&dt>=range.start&&dt<=range.end&&m.goals_for!==null&&m.goals_against!==null&&["next","eml","tournament"].includes(matchCategory(m,cm.get(String(m.competition_id))))});
+    const range=getRange(),eligible=d.matches.filter(m=>{
+     const dt=new Date(m.match_date),hasScore=m.goals_for!==null&&m.goals_for!==undefined&&m.goals_against!==null&&m.goals_against!==undefined;
+     return Number.isFinite(dt.getTime())&&dt>=range.start&&dt<=range.end&&hasScore&&["next","eml","tournament"].includes(matchCategory(m,cm.get(String(m.competition_id))));
+    });
     const ids=new Set(eligible.map(m=>String(m.id))),ratings=d.stats.filter(r=>ids.has(String(r.match_id))&&r.played!==false&&r.rating!==null&&Number.isFinite(Number(r.rating)));
-    const totals=new Map();ratings.forEach(r=>{const t=totals.get(String(r.player_id))||{values:[],matches:new Set()};t.values.push(Number(r.rating));t.matches.add(String(r.match_id));totals.set(String(r.player_id),t)});
-    const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),avg:t.values.reduce((a,b)=>a+b,0)/t.values.length,matches:t.matches.size})).filter(x=>x.player).sort((a,b)=>b.avg-a.avg||b.matches-a.matches);
+    const totals=new Map();
+    ratings.forEach(r=>{
+     const t=totals.get(String(r.player_id))||{total:0,matches:new Map()};
+     t.total+=Number(r.rating);
+     t.matches.set(String(r.match_id),r);
+     totals.set(String(r.player_id),t);
+    });
+    // Rank by the sum of match ratings, not by the average.
+    const ranked=[...totals].map(([id,t])=>({
+     player:d.players.find(p=>String(p.id)===id),total:t.total,matches:[...t.matches.entries()].map(([matchId,st])=>{
+      const match=eligible.find(m=>String(m.id)===matchId),comp=match?cm.get(String(match.competition_id)):null,dt=match?.match_date?new Date(match.match_date):null;
+      return {opponent:match?.opponent||"Rakip belirtilmedi",date:dt&&Number.isFinite(dt.getTime())?dt.toLocaleDateString("tr-TR",{day:"2-digit",month:"short"}):"",competition:comp?.title||match?.competition||"",rating:Number(st.rating),goals:Number(st.goals||0),assists:Number(st.assists||0),sortDate:dt?.getTime()||0};
+     }).sort((a,b)=>a.sortDate-b.sortDate)
+    })).filter(x=>x.player).sort((a,b)=>b.total-a.total||b.matches.length-a.matches.length);
     const winner=ranked[0];if(!winner)throw new Error("Bu dönemde NEX, EML veya Turnuva kategorisinde rating girilmiş tamamlanmış maç bulunamadı.");
     const p=winner.player;
     // Ödül oluşturulurken forma numarasını güncel profilden yeniden oku.
@@ -975,7 +990,7 @@ async function renderMediaCenter(){
     const position=latestProfile.first_position||latestProfile.position||latestProfile.second_position||latestProfile.third_position||p.first_position||p.position||"—";
     const shirtNumber=latestProfile.shirt_number;
     if(shirtNumber===null||shirtNumber===undefined||shirtNumber==="")throw new Error((latestProfile.display_name||latestProfile.username||"Kazanan oyuncu")+" için forma numarası kayıtlı görünmüyor. Oyuncu listesinden tekrar kaydet.");
-    const blob=await createPlayerAwardPosterJpeg({playerName:latestProfile.display_name||latestProfile.username||p.display_name||p.username||"Oyuncu",shirtNumber,position,rating:winner.avg,periodLabel:range.label,awardType:kind.value});
+    const blob=await createPlayerAwardPosterJpeg({playerName:latestProfile.display_name||latestProfile.username||p.display_name||p.username||"Oyuncu",shirtNumber,position,totalRating:winner.total,matchCount:winner.matches.length,matches:winner.matches,periodLabel:range.label,awardType:kind.value});
     const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Venom FC oyuncu ödülü posteri">';
     await shareJpeg(blob,"venom-fc-"+(kind.value==="weekly"?"haftanin":"ayin")+"-oyuncusu.jpg","Venom FC · "+(kind.value==="weekly"?"Haftanın":"Ayın")+" Oyuncusu");
    }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Posteri oluştur ve paylaş"}
