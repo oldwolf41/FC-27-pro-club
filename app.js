@@ -929,7 +929,7 @@ async function renderMediaCenter(){
  const root=$("page-content");root.innerHTML='<div class="empty">Oyuncu ödülleri hazırlanıyor…</div>';
  try{
   const d=await loadClubAnalytics(),cm=new Map(d.comps.map(x=>[String(x.id),x]));
-  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">NEX, EML ve Turnuva maçları kullanılır. Haftanın/Ayın oyuncusu, ortalama değil toplam maç ratingine göre belirlenir.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
+  root.innerHTML='<div class="panel media-studio weekly-award-studio"><p class="eyebrow">VENOM FC · MEDYA MERKEZİ</p><h3>Oyuncu ödülleri</h3><p class="muted small">NEX, EML ve Turnuva maçları kullanılır. Haftalık ödülde en az 2, aylık ödülde en az 5 maç şartı vardır; sıralama maç başı rating ortalamasına göredir.</p><div class="media-tools weekly-award-tools"><label>Ödül türü<select id="award-kind"><option value="weekly">Haftanın oyuncusu</option><option value="monthly">Ayın oyuncusu</option></select></label><label id="award-period-label">Hafta için bir tarih seç<input id="award-period" type="date"></label><button class="action-btn green" id="media-generate">Posteri oluştur ve paylaş</button></div><p id="media-period-hint" class="media-hint"></p><div id="media-preview" class="media-preview"><div class="empty">Ödül türünü ve dönemi seçip posteri oluştur.</div></div></div>';
   const kind=$("award-kind"),period=$("award-period"),label=$("award-period-label"),hint=$("media-period-hint"),btn=$("media-generate");
   const localDate=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const setDefault=()=>{const m=kind.value!=="weekly";period.type=kind.value==="season"?"number":m?"month":"date";label.firstChild.textContent=kind.value==="season"?"Sezon başlangıç yılı":m?"Ay seç":"Hafta için bir tarih seç";period.value=kind.value==="season"?String(new Date().getFullYear()):m?new Date().toISOString().slice(0,7):localDate(new Date());updateHint()};
@@ -953,12 +953,12 @@ async function renderMediaCenter(){
      t.goals+=Number(r.goals||0);t.assists+=Number(r.assists||0);
      totals.set(String(r.player_id),t);
     });
-    const minMatches=kind.value==="weekly"?2:Math.ceil(eligible.length*.15);
-    const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),total:t.total,count:t.count,average:t.count?t.total/t.count:0,goals:t.goals,assists:t.assists}))
+    const minMatches=kind.value==="weekly"?2:5;
+    const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),total:t.total,count:t.count,average:t.count?t.total/t.count:0,goals:t.goals,assists:t.assists,matchDetails:[...t.matchIds].map(mid=>{const match=eligible.find(m=>String(m.id)===mid);const stat=ratings.find(r=>String(r.player_id)===id&&String(r.match_id)===mid);const comp=match?cm.get(String(match.competition_id)):null;return {opponent:match?.opponent||"Rakip belirtilmedi",date:match?.match_date?new Date(match.match_date).toLocaleDateString("tr-TR"):"Tarih yok",competition:comp?.title||match?.competition||"Organizasyon",score:match&&match.goals_for!=null&&match.goals_against!=null?String(match.goals_for)+"-"+String(match.goals_against):"—",rating:Number(stat?.rating||0),goals:Number(stat?.goals||0),assists:Number(stat?.assists||0)}})}))
      .filter(x=>x.player&&x.count>=minMatches)
      .sort((a,b)=>b.average-a.average||(b.goals+b.assists)-(a.goals+a.assists)||b.total-a.total||b.count-a.count);
     const winner=ranked[0];
-    if(!winner)throw new Error(kind.value==="weekly"?"Haftanın oyuncusu için en az 2 maçta ratingi bulunan oyuncu yok.":"Ayın oyuncusu için tamamlanmış takım maçlarının en az %15’ine katılmış ve ratingi girilmiş oyuncu bulunamadı.");
+    if(!winner)throw new Error(kind.value==="weekly"?"Haftanın oyuncusu için en az 2 maçta ratingi bulunan oyuncu yok.":"Ayın oyuncusu için en az 5 maçta ratingi bulunan oyuncu yok.");
     const p=winner.player;
     const {data:latestProfile,error:profileError}=await db.from("profiles")
       .select("id,display_name,username,first_position,second_position,third_position,position,shirt_number")
@@ -969,7 +969,7 @@ async function renderMediaCenter(){
     const shirtNumber=latestProfile.shirt_number;
     if(shirtNumber===null||shirtNumber===undefined||shirtNumber==="")throw new Error((latestProfile.display_name||latestProfile.username||"Kazanan oyuncu")+" için forma numarası kayıtlı görünmüyor. Oyuncu listesinden tekrar kaydet.");
     const blob=await createPlayerAwardPosterJpeg({playerName:latestProfile.display_name||latestProfile.username||p.display_name||p.username||"Oyuncu",shirtNumber,position,averageRating:winner.average,matchCount:winner.count,goals:winner.goals,assists:winner.assists,periodLabel:range.label,awardType:kind.value});
-    const url=URL.createObjectURL(blob);$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Venom FC oyuncu ödülü posteri">';
+    const url=URL.createObjectURL(blob);const matchRows=winner.matchDetails.slice().sort((a,b)=>a.date.localeCompare(b.date,"tr"));$("media-preview").innerHTML='<img class="media-poster-preview weekly-award-preview" src="'+url+'" alt="Venom FC oyuncu ödülü posteri"><section class="panel award-match-breakdown"><h3>Oyuncunun maçları · '+winner.count+'</h3><div class="award-match-list">'+matchRows.map(m=>'<article class="award-match-row"><div><strong>'+escapeHtml(m.opponent)+'</strong><small>'+escapeHtml(m.date)+' · '+escapeHtml(m.competition)+'</small></div><b>'+escapeHtml(m.score)+'</b><span>R '+m.rating.toFixed(1)+' · G '+m.goals+' · A '+m.assists+'</span></article>').join("")+'</div></section>';
     await shareJpeg(blob,"venom-fc-"+(kind.value==="weekly"?"haftanin":"ayin")+"-oyuncusu.jpg","Venom FC · "+(kind.value==="weekly"?"Haftanın":"Ayın")+" Oyuncusu");
    }catch(e){toast(e.message||"Poster oluşturulamadı")}finally{btn.disabled=false;btn.textContent="Posteri oluştur ve paylaş"}
   });
