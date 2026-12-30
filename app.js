@@ -953,12 +953,12 @@ async function renderMediaCenter(){
      t.goals+=Number(r.goals||0);t.assists+=Number(r.assists||0);
      totals.set(String(r.player_id),t);
     });
-    const minMatches=kind.value==="weekly"?2:Math.ceil(eligible.length*.5);
+    const minMatches=kind.value==="weekly"?2:Math.ceil(eligible.length*.15);
     const ranked=[...totals].map(([id,t])=>({player:d.players.find(p=>String(p.id)===id),total:t.total,count:t.count,average:t.count?t.total/t.count:0,goals:t.goals,assists:t.assists}))
      .filter(x=>x.player&&x.count>=minMatches)
      .sort((a,b)=>b.average-a.average||(b.goals+b.assists)-(a.goals+a.assists)||b.total-a.total||b.count-a.count);
     const winner=ranked[0];
-    if(!winner)throw new Error(kind.value==="weekly"?"Haftanın oyuncusu için en az 2 maçta ratingi bulunan oyuncu yok.":"Ayın oyuncusu için tamamlanmış takım maçlarının en az yarısına katılmış ve ratingi girilmiş oyuncu bulunamadı.");
+    if(!winner)throw new Error(kind.value==="weekly"?"Haftanın oyuncusu için en az 2 maçta ratingi bulunan oyuncu yok.":"Ayın oyuncusu için tamamlanmış takım maçlarının en az %15’ine katılmış ve ratingi girilmiş oyuncu bulunamadı.");
     const p=winner.player;
     const {data:latestProfile,error:profileError}=await db.from("profiles")
       .select("id,display_name,username,first_position,second_position,third_position,position,shirt_number")
